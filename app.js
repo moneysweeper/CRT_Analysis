@@ -201,11 +201,6 @@ function draw(){
  const [,o,u,l,c]=v,color=c>=o?green:red
  line(x(i),y(u),x(i),y(l),color)
  ctx.fillStyle=color;ctx.fillRect(x(i)-step*.32,y(Math.max(o,c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))
- if(i&&(d.past||i<n-1)&&$('signals').checked){
- const s=sweep(b[i-1],v)[0]
- if(s==='롱 스윕')text('▲',x(i)-4,y(l)+14,green)
- if(s==='숏 스윕')text('▼',x(i)-4,y(u)-6,red)
- }
  })
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
@@ -222,7 +217,7 @@ function draw(){
 canvas.onpointermove=e=>{hover=e.offsetX;draw()}
 canvas.onpointerleave=()=>{hover=null;draw()}
 $('refresh').onclick=refresh
-$('signals').onchange=$('count').onchange=draw
+$('count').onchange=draw
 window.onresize=draw
 setInterval(clock,1000)
 setInterval(()=>{if(!busy&&!document.hidden)refresh()},10000)
