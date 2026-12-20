@@ -8,12 +8,11 @@
 <div id="status" role="status"></div></header>
 <main>
 <nav id="coins" aria-label="종목"></nav>
-<div class="flex tools"><div class="periods">
-<label>차트 표시 시간봉<select id="chart"></select></label>
-<label>CRT 기준 시간봉<select id="base"></select></label>
-</div><div class="options">
-<label>표시 <select id="count"><option>40</option><option selected>80</option><option>110</option></select> 봉</label>
-</div></div>
+<div class="tools periods">
+<label>차트<span> 표시 시간봉</span><select id="chart"></select></label>
+<label>CRT<span> 기준 시간봉</span><select id="base"></select></label>
+<label><span>표시 </span>봉 수<select id="count"><option>40</option><option selected>80</option><option>110</option></select></label>
+</div>
 <div class="layout">
 <section>
 <div class="flex"><div class="flex"><button id="toggleCRT" aria-controls="crtPanel" aria-expanded="false" aria-label="CRT 기준봉 차트 열기" title="CRT 기준봉 차트 열기">→</button><h1 id="pair"></h1></div><b id="price"></b></div>

@@ -3,11 +3,11 @@
 body{margin:0;background:#0c0e13;color:#edf0f6;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main,header{max-width:1240px;margin:auto}
 header{padding:20px;background:#14161d;border-bottom:1px solid var(--edge)}
-.flex,aside button,#levels div,.options,#ohlc{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.flex,aside button,#levels div,#ohlc{display:flex;align-items:center;justify-content:space-between;gap:10px}
 strong{letter-spacing:3px;font-size:21px}
 strong span,.up,#timer b,a{color:var(--green)}
 .down{color:var(--red)}
-small,#status,#legend,details,#levels,#ohlc,.options,a{font-size:14px;color:#9da7be}
+small,#status,#legend,details,#levels,#ohlc,a{font-size:14px;color:#9da7be}
 #status{margin-top:10px}
 button,select{cursor:pointer;background:none;border:none;border-radius:7px;color:#bbc3d6;padding:9px 14px;font:inherit}
 button:hover,.periods select:focus{background:#26313e;color:white}
@@ -17,10 +17,9 @@ nav button{border-radius:0;border-bottom:3px solid transparent;padding:14px 0}
 nav b,nav span{display:block}nav span{font-size:19px;font-weight:600;color:white}
 nav .active{background:#102725;border-color:var(--green)}
 .tools,nav{border-bottom:1px solid var(--edge)}
-.tools{padding:12px 18px;flex-wrap:wrap}
+.tools{padding:12px 18px}
 aside .active{background:#163531;color:#63e5cd}
 a{text-decoration:none}
-.options{margin-left:auto}
 select{padding:5px}
 input{accent-color:var(--green)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 310px}
@@ -42,20 +41,13 @@ summary{cursor:pointer;color:white}
 }
 @media(max-width:600px){
 body{font-size:13px}header,.tools,section,aside{padding:12px 10px}
-small,#status,#legend,.options,a{font-size:12px}
+small,#status,#legend,a{font-size:12px}
 strong{font-size:16px;letter-spacing:1px}
 button{padding:8px 6px}nav button{font-size:12px}nav span,#ohlc{font-size:clamp(10px,3vw,13px)}
 #price,h1{font-size:18px}.flex,#ohlc{gap:4px}
 canvas{height:370px}
 }
 .calc{display:block;text-align:center;padding:10px;margin-top:16px;border-radius:8px;background:#1b202a;border:1px solid #353b49;color:#63e5cd}.calc:hover{background:#163531}
-.periods{display:flex;gap:20px;color:#bcc7d9}
-.periods select{margin-left:10px;color:var(--green);padding:7px 10px}
-@media(max-width:600px){
-.periods{width:100%;gap:12px;font-size:12px}
-.periods label{flex:1}
-.periods select{display:block;width:100%;margin:5px 0 10px;font-size:15px}
-}
 #toggleCRT,#closeCRT{padding:0;width:34px;height:34px;font-size:21px;line-height:1;background:#163531;color:#63e5cd}
 #charts{height:435px;position:relative;display:flex;overflow:hidden}
 #mainCanvas{min-width:0;flex:1}
@@ -66,3 +58,12 @@ canvas{height:370px}
 @media(max-width:1080px){#crtPanel{position:absolute;inset:0 auto 0 0;width:min(100%,430px);box-shadow:8px 0 20px #0006}}
 @media(prefers-reduced-motion:reduce){#crtPanel{animation:none}}
 @media(max-width:600px){#charts{height:370px}}
+.periods{display:flex;align-items:center;gap:20px;color:#bcc7d9;white-space:nowrap}
+.periods label:last-child{margin-left:auto}
+.periods select{margin-left:8px;color:var(--green);padding:7px 10px;min-height:38px}
+@media(max-width:720px){
+ .periods{justify-content:space-between;gap:4px;font-size:12px;padding:9px 8px}
+ .periods span{display:none}
+ .periods label:last-child{margin:0}
+ .periods select{margin-left:3px;padding:6px 2px;font-size:14px}
+}
