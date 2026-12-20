@@ -1,0 +1,52 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--green:#36d5bb;--red:#ff617e;--edge:#292d38}
+body{margin:0;background:#0c0e13;color:#edf0f6;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header{max-width:1240px;margin:auto}
+header{padding:20px;background:#14161d;border-bottom:1px solid var(--edge)}
+.flex,aside button,#levels div,.options,#ohlc{display:flex;align-items:center;justify-content:space-between;gap:10px}
+strong{letter-spacing:3px;font-size:21px}
+strong span,.up,#timer b,a{color:var(--green)}
+.down{color:var(--red)}
+small,#status,#legend,details,#levels,#ohlc,.options,a{font-size:14px;color:#9da7be}
+#status{margin-top:10px}
+button,select{cursor:pointer;background:none;border:none;border-radius:7px;color:#bbc3d6;padding:9px 14px;font:inherit}
+button:hover,#frames .active{background:#26313e;color:white}
+#refresh,select{margin-left:auto;background:#1b202a;border:1px solid #353b49}
+nav{display:grid;grid-template-columns:repeat(5,1fr)}
+nav button{border-radius:0;border-bottom:3px solid transparent;padding:14px 0}
+nav b,nav span{display:block}nav span{font-size:19px;font-weight:600;color:white}
+nav .active{background:#102725;border-color:var(--green)}
+.tools,nav{border-bottom:1px solid var(--edge)}
+.tools{padding:12px 18px;flex-wrap:wrap}
+#views button{font-weight:bold}
+#views .active,aside .active{background:#163531;color:#63e5cd}
+a{text-decoration:none}
+.options{margin-left:auto}
+select{padding:5px}
+input{accent-color:var(--green)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px}
+section,aside,details{padding:20px}
+aside{border-left:1px solid var(--edge);background:#11141b}
+h1,h2{margin:0;font-size:21px}
+h2{font-size:16px;margin-bottom:10px}
+#price{font-size:25px}
+#ohlc{margin:10px 0;flex-wrap:wrap}
+#legend{margin:12px 0 4px}
+canvas{width:100%;height:435px;display:block;touch-action:pan-y}
+aside button,#levels div{width:100%;padding:10px 8px}
+#levels{margin-bottom:22px;border-bottom:1px solid var(--edge);padding-bottom:12px}
+#levels b{color:white}
+details{border-top:1px solid var(--edge)}
+summary{cursor:pointer;color:white}
+@media(max-width:920px){
+.layout{display:block}aside{border:0;border-top:1px solid var(--edge)}
+}
+@media(max-width:600px){
+body{font-size:13px}header,.tools,section,aside{padding:12px 10px}
+small,#status,#legend,.options,a{font-size:12px}
+strong{font-size:16px;letter-spacing:1px}
+button{padding:8px 6px}nav button{font-size:12px}nav span,#ohlc{font-size:clamp(10px,3vw,13px)}
+#frames{display:flex;justify-content:space-between;width:100%}
+#price,h1{font-size:18px}.flex,#ohlc{gap:4px}
+canvas{height:370px}
+}

@@ -1,0 +1,185 @@
+const $=id=>document.getElementById(id)
+const coins=Object.keys(history15)
+const frames={'5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
+const views=['CRT Sweep','FVG','Liquidity']
+const green='#36d5bb',red='#ff617e',gray='#a6b0c6'
+let coin='BTC',frame='15m',view=0,request=0,busy=false
+let data={},quotes={},hover=null
+const fmt=(n,c=coin)=>n.toLocaleString('en-US',{maximumFractionDigits:{BTC:2,ETH:2,SOL:3,ADA:5,NEAR:4}[c]})
+const time=(t,full=false)=>new Date(t+32400000).toISOString().slice(full?5:11,full?16:19).replace('T',' ')
+const pct=n=>'<b class="'+(n>=0?'up':'down')+'">'+(n>=0?'▲ +':'▼ ')+n.toFixed(2)+'%</b>'
+function sweep(a,b){
+ const high=b[2]>a[2],low=b[3]<a[3]
+ if(high&&low)return ['양방향','']
+ if(b[4]>a[2])return ['상단 돌파','up']
+ if(b[4]<a[3])return ['하단 이탈','down']
+ return low?['롱 스윕','up']:high?['숏 스윕','down']:['범위 내','']
+}
+function signal(b,i=b.length-1){
+ const [label,cls]=sweep(b[i-1],b[i])
+ return '<b class="'+cls+'">'+label+'</b>'
+}
+function buttons(id,items,active,action){
+ $(id).replaceChildren(...items.map((label,i)=>{
+ const btn=document.createElement('button')
+ btn.innerHTML=label
+ btn.className=i===active?'active':''
+ btn.setAttribute('aria-pressed',i===active)
+ btn.onclick=()=>action(i)
+ return btn
+ }))
+}
+function render(){
+ const labels=coins.map(c=>{
+ const b=data[c]?.bars,q=quotes[c]
+ const p=b?.at(-1)[4]??q?.price
+ const change=q?.change??(data[c]?.past&&b?.length>96?(p/b.at(-97)[4]-1)*100:null)
+ return c+(data[c]?.past?' 과거':'')+'<span>'+(p?fmt(p,c):'—')+'</span>'+(change==null?'—':pct(change))
+ })
+ function select(i){coin=coins[i];hover=null;render()}
+ buttons('coins',labels,coins.indexOf(coin),select)
+ buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
+ buttons('frames',Object.values(frames),Object.keys(frames).indexOf(frame),i=>{
+ frame=Object.keys(frames)[i];data={};quotes={};hover=null;refresh()
+ })
+ buttons('views',views,view,i=>{view=i;render()})
+ $('pair').textContent=coin+'/USDT · '+frames[frame]
+ for(const id of ['price','state','levels','legend','ohlc','timer'])$(id).textContent=''
+ const d=data[coin]
+ if(d){
+ const b=d.bars,a=b.at(-2),last=b.at(-1)
+ $('price').textContent=fmt(last[4])
+ $('state').innerHTML=(d.past?'과거 마감 · ':'진행 중 · ')+signal(b)
+ $('levels').innerHTML=[['기준봉 KST',time(a[0],true)],['고가 · H',fmt(a[2])],['중간값 · EQ',fmt((a[2]+a[3])/2)],['저가 · L',fmt(a[3])],['직전 마감 판정',signal(b,b.length-2)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
+ }else $('state').textContent=busy?'조회 중':'시세 연결 실패'
+ clock();draw()
+}
+function clock(){
+ const d=data[coin]
+ if(!d)return
+ const s=Math.max(0,Math.ceil((d.end+1-Date.now())/1000))
+ $('timer').innerHTML=d.past?'과거 자료 · '+time(d.bars.at(-1)[0],true)+' KST':s?'봉 마감까지 <b>'+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')+'</b>':'새 봉 조회 대기'
+}
+async function api(path){
+ for(const host of ['data-api.binance.vision','api.binance.com']){
+ try{
+ const r=await fetch('https://'+host+'/api/v3/'+path,{signal:AbortSignal.timeout(4200),cache:'no-store'})
+ if(r.ok)return await r.json()
+ }catch{}
+ }
+ throw Error('market unavailable')
+}
+async function refresh(){
+ const id=++request,f=frame
+ busy=true
+ $('refresh').disabled=true
+ $('status').textContent='바이낸스 조회 중 · 10초 갱신'
+ render()
+ const next={},ticks={}
+ await Promise.allSettled([...coins.map(async c=>{
+ const rows=await api('klines?symbol='+c+'USDT&interval='+f+'&limit=120')
+ const end=Number(rows.at(-1)[6])
+ if(rows.length<25||!(end>=Date.now()-1000)||rows.at(-1)[0]>Date.now()+5000)return
+ next[c]={bars:rows.map(r=>r.slice(0,5).map(Number)),end}
+ }),api('ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(coins.map(c=>c+'USDT')))).then(rows=>{
+ for(const t of rows)if(Math.abs(Date.now()-t.closeTime)<90000)ticks[t.symbol.slice(0,-4)]={price:+t.lastPrice,change:+t.priceChangePercent}
+ })])
+ if(id!==request)return
+ const n=Object.keys(next).length
+ if(f==='15m')for(const c of coins)if(!next[c]){
+ next[c]={bars:history15[c],past:true};delete ticks[c]
+ }
+ data=next;quotes=ticks;busy=false
+ $('refresh').disabled=false
+ $('status').innerHTML='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신'+(n<5?(f==='15m'?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
+ hover=null;render()
+}
+function gaps(b,closed){
+ const out=[]
+ for(let i=closed-1;i>=2&&out.length<4;i--){
+ const a=b[i-2],z=b[i],up=z[3]>a[2]
+ if(!up&&z[2]>=a[3])continue
+ if(b.slice(i+1).some(v=>up?v[3]<=a[2]:v[2]>=a[3]))continue
+ out.push([i,up?a[2]:z[2],up?z[3]:a[3],up?green:red])
+ }
+ return out
+}
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+function draw(){
+ const W=canvas.clientWidth,H=canvas.clientHeight,r=devicePixelRatio
+ canvas.width=W*r;canvas.height=H*r;ctx.scale(r,r)
+ const d=data[coin]
+ if(!d)return
+ const b=d.bars.slice(-Number($('count').value)),n=b.length
+ const w=W-72,h=H-32,step=w/(n+2),x=i=>(i+.6)*step
+ const high=Math.max(...b.map(v=>v[2])),low=Math.min(...b.map(v=>v[3]))
+ const y=p=>24+(high-p)/(high-low||1)*(h-46)
+ const a=b.at(-2),z=b.at(-1)
+ function line(l,t,u,v,color,dash=[]){
+ ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(l,t);ctx.lineTo(u,v);ctx.stroke()
+ }
+ function text(s,l,t,color=gray){
+ ctx.fillStyle=color;ctx.font='11px system-ui';ctx.fillText(s,l,t)
+ }
+ for(let i=0;i<=5;i++){
+ const p=low+(high-low)*i/5
+ line(0,y(p),w,y(p),'#252935')
+ text(fmt(p),w+6,y(p)+4)
+ }
+ for(let i=0;i<n;i+=Math.ceil(n/(W<550?3:6))){
+ line(x(i),0,x(i),h,'#1e222b')
+ text(time(b[i][0],true).slice(['1d','1w'].includes(frame)?0:6,['1d','1w'].includes(frame)?5:11),x(i),H-9)
+ }
+ function level(p,label,color){
+ line(0,y(p),w,y(p),color,[5,4])
+ text(label,3,y(p)-4,color)
+ }
+ if(view===0){
+ $('legend').textContent='CRT · 직전 마감봉 고가 / EQ / 저가'
+ ctx.fillStyle='#40ddbc0c';ctx.fillRect(0,y(a[2]),w,y(a[3])-y(a[2]))
+ level(a[2],'H','#b998fa');level(a[3],'L','#70bbff');level((a[2]+a[3])/2,'           EQ','#e3b862')
+ }else if(view===1){
+ const zones=gaps(b,d.past?n:n-1)
+ $('legend').textContent='FVG · 미충족 구간 '+zones.length+'개 (최근 최대 4개)'
+ for(const [i,l,u,c] of zones){
+ ctx.fillStyle=c+'29';ctx.fillRect(x(i),y(u),w-x(i),y(l)-y(u))
+ line(x(i),y(u),w,y(u),c);line(x(i),y(l),w,y(l),c)
+ text('FVG',x(i),y(u)-3,c)
+ }
+ }else{
+ const prev=b.slice(-21,-1)
+ $('legend').textContent='Liquidity · 직전 20봉 유동성 후보'
+ level(Math.max(...prev.map(v=>v[2])),'BSL',red)
+ level(Math.min(...prev.map(v=>v[3])),'SSL',green)
+ }
+ b.forEach((v,i)=>{
+ const [,o,u,l,c]=v,color=c>=o?green:red
+ line(x(i),y(u),x(i),y(l),color)
+ ctx.fillStyle=color;ctx.fillRect(x(i)-step*.32,y(Math.max(o,c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))
+ if(i&&(d.past||i<n-1)&&$('signals').checked){
+ const s=sweep(b[i-1],v)[0]
+ if(s==='롱 스윕')text('▲',x(i)-4,y(l)+14,green)
+ if(s==='숏 스윕')text('▼',x(i)-4,y(u)-6,red)
+ }
+ })
+ const color=z[4]>=z[1]?green:red
+ line(0,y(z[4]),w,y(z[4]),color,[2,4])
+ ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)
+ text(fmt(z[4]),w+6,y(z[4])+4,color)
+ const idx=hover==null?n-1:Math.min(n-1,Math.max(0,Math.floor(hover/step)))
+ const [t,o,u,l,c]=b[idx]
+ if(hover!=null){
+ line(x(idx),0,x(idx),h,gray,[3,3])
+ text(time(t,true),Math.max(0,Math.min(w-83,x(idx)-36)),12)
+ }
+ $('ohlc').innerHTML=['종 '+fmt(c),pct((c/o-1)*100),'시 '+fmt(o),'고 '+fmt(u),'저 '+fmt(l)].map(s=>'<span>'+s+'</span>').join('')
+}
+canvas.onpointermove=e=>{hover=e.offsetX;draw()}
+canvas.onpointerleave=()=>{hover=null;draw()}
+$('refresh').onclick=refresh
+$('signals').onchange=$('count').onchange=draw
+window.onresize=draw
+setInterval(clock,1000)
+setInterval(()=>{if(!busy&&!document.hidden)refresh()},10000)
+document.onvisibilitychange=()=>{if(!document.hidden&&!busy)refresh()}
+refresh()
