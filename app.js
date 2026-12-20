@@ -165,6 +165,26 @@ function draw(){
  text(label,3,y(p)-4,color)
  }
  $('legend').textContent='CRT '+frames[frame]+' · 직전 마감봉 고가 / EQ / 저가'
+ // Candle timestamps mark the left edge, half a step before the wick.
+ const start=a[0],end=data[coin].bars.at(-1)[0]
+ const interval=b[1][0]-b[0][0]
+ const edge=t=>x((t-b[0][0])/interval-.5)
+ const left=Math.max(0,edge(start)),right=Math.min(w,edge(end))
+ const visible=right>left
+ if(visible){
+ ctx.fillStyle='rgba(161,124,255,0.17)'
+ ctx.fillRect(left,0,right-left,h)
+ for(const t of [start,end]){
+ const pos=edge(t)
+ if(pos>=0&&pos<=w)line(pos,0,pos,h,'#b998fa',[4,3])
+ }
+ }
+ const range=document.createElement('div')
+ range.style.color='#c4aaff'
+ range.textContent='▥ 기준봉 '+time(start,true)+' – '+time(end,true)+' KST'+
+ (visible?(edge(start)<0?' · 일부 표시':''):' · 표시 범위 밖')
+ $('legend').append(range)
+
  ctx.fillStyle='#40ddbc0c';ctx.fillRect(0,y(a[2]),w,y(a[3])-y(a[2]))
  level(a[2],'H','#b998fa');level(a[3],'L','#70bbff');level((a[2]+a[3])/2,'           EQ','#e3b862')
  b.forEach((v,i)=>{
