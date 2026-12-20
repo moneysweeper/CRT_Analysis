@@ -142,7 +142,10 @@ function draw(){
  const a=data[coin].bars.at(-2)
  const b=d.bars.slice(-Number($('count').value)),n=b.length
  const w=W-72,h=H-32,step=w/(n+2),x=i=>(i+.6)*step
- const high=Math.max(a[2],...b.map(v=>v[2])),low=Math.min(a[3],...b.map(v=>v[3]))
+ const baseBars=data[coin].bars
+ const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
+ const scaled=[...b,...boxes,a]
+ const high=Math.max(...scaled.map(v=>v[2])),low=Math.min(...scaled.map(v=>v[3]))
  const y=p=>24+(high-p)/(high-low||1)*(h-46)
  const z=b.at(-1)
  function line(l,t,u,v,color,dash=[]){
@@ -164,28 +167,35 @@ function draw(){
  line(0,y(p),w,y(p),color,[5,4])
  text(label,3,y(p)-4,color)
  }
- $('legend').textContent='CRT '+frames[frame]+' · 직전 마감봉 고가 / EQ / 저가'
+ $('legend').textContent='CRT '+frames[frame]+' · 보라색은 직전 기준봉, 청회색은 이전 봉'
  // Candle timestamps mark the left edge, half a step before the wick.
  const start=a[0],end=data[coin].bars.at(-1)[0]
  const interval=b[1][0]-b[0][0]
  const edge=t=>x((t-b[0][0])/interval-.5)
  const left=Math.max(0,edge(start)),right=Math.min(w,edge(end))
  const visible=right>left
- if(visible){
- ctx.fillStyle='rgba(161,124,255,0.17)'
- ctx.fillRect(left,0,right-left,h)
- for(const t of [start,end]){
- const pos=edge(t)
- if(pos>=0&&pos<=w)line(pos,0,pos,h,'#b998fa',[4,3])
- }
- }
+ ctx.save()
+ ctx.setLineDash([])
+ boxes.forEach((bar,i)=>{
+ const active=bar===a
+ const from=Math.max(edge(b[0][0]),edge(bar[0]))
+ const to=Math.min(w,edge(boxes[i+1]?.[0]??end))
+ if(to<=from)return
+ const top=y(bar[2]),height=Math.max(1,y(bar[3])-top)
+ ctx.fillStyle=active?'#a17cff30':'#82acdd10'
+ ctx.strokeStyle=active?'#c1a0ff':'#7997baaa'
+ ctx.lineWidth=active?1.8:1
+ ctx.fillRect(from,top,to-from,height)
+ ctx.strokeRect(from,top,to-from,height)
+ })
+ ctx.restore()
  const range=document.createElement('div')
  range.style.color='#c4aaff'
  range.textContent='▥ 기준봉 '+time(start,true)+' – '+time(end,true)+' KST'+
  (visible?(edge(start)<0?' · 일부 표시':''):' · 표시 범위 밖')
  $('legend').append(range)
 
- ctx.fillStyle='#40ddbc0c';ctx.fillRect(0,y(a[2]),w,y(a[3])-y(a[2]))
+
  level(a[2],'H','#b998fa');level(a[3],'L','#70bbff');level((a[2]+a[3])/2,'           EQ','#e3b862')
  b.forEach((v,i)=>{
  const [,o,u,l,c]=v,color=c>=o?green:red
