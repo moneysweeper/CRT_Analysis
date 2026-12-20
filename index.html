@@ -8,9 +8,12 @@
 <div id="status" role="status"></div></header>
 <main>
 <nav id="coins" aria-label="종목"></nav>
-<div class="flex tools"><div id="frames"></div><div class="options">
+<div class="flex tools"><div class="periods">
+<label>CRT 기준 시간봉<select id="base"></select></label>
+<label>차트 표시 시간봉<select id="chart"></select></label>
+</div><div class="options">
 <label>표시 <select id="count"><option>40</option><option selected>80</option><option>110</option></select> 봉</label>
-<label><input type="checkbox" id="signals" checked> 스윕 표시</label></div></div>
+<label><input type="checkbox" id="signals" checked> 차트봉 스윕</label></div></div>
 <div class="layout">
 <section>
 <div class="flex"><h1 id="pair"></h1><b id="price"></b></div>
@@ -24,8 +27,8 @@
 <a class="calc" href="calculator.html">손익비 계산기 ↗</a>
 </aside></div>
 <details><summary>CRT 판정 기준과 차트 읽기</summary>
-<p>각 봉을 바로 앞 봉과 비교합니다. 이전 저가 아래로 내려갔다가 범위 안으로 돌아오면 롱 스윕, 이전 고가 위로 올라갔다가 돌아오면 숏 스윕입니다. 두 경계를 모두 넘으면 양방향으로 분류합니다. 범위 밖 종가는 이탈로 표시합니다.</p>
-<p>진행봉은 마감 전까지 바뀝니다. 차트의 ▲와 ▼는 마감된 봉의 단방향 스윕입니다. EQ는 기준 범위의 중간값입니다. 롱의 반대편 목표는 고가, 숏은 저가입니다.</p>
+<p>H·L·EQ는 CRT 기준 시간봉의 직전 마감봉에서 정합니다. 종목별 스윕은 기준 시간봉에서 각 봉을 바로 앞 봉과 비교합니다. 이전 저가 아래로 내려갔다가 범위 안으로 돌아오면 롱 스윕, 이전 고가 위로 올라갔다가 돌아오면 숏 스윕입니다. 두 경계를 모두 넘으면 양방향으로 분류합니다. 범위 밖 종가는 이탈로 표시합니다.</p>
+<p>진행봉은 마감 전까지 바뀝니다. 차트의 ▲와 ▼는 차트 표시 시간봉에서 마감된 봉의 단방향 스윕입니다. EQ는 기준 범위의 중간값입니다. 롱의 반대편 목표는 고가, 숏은 저가입니다.</p>
 <p>종목 등락률은 최근 24시간 기준입니다. 시간 표시는 한국 시간이며 봉 경계는 바이낸스 UTC 기준입니다. 교육용 분석이며 매매 지시가 아닙니다.</p></details>
 </main>
 <script src="snapshot.js"></script><script src="app.js"></script>

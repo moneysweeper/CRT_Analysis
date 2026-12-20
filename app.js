@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id)
 const coins=Object.keys(history15)
-const frames={'5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
+const frames={'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
 const green='#36d5bb',red='#ff617e',gray='#a6b0c6'
 let coin='BTC',frame='15m',request=0,busy=false
 let data={},quotes={},hover=null
@@ -35,25 +35,56 @@ function render(){
  const change=q?.change??(data[c]?.past&&b?.length>96?(p/b.at(-97)[4]-1)*100:null)
  return c+(data[c]?.past?' 과거':'')+'<span>'+(p?fmt(p,c):'—')+'</span>'+(change==null?'—':pct(change))
  })
- function select(i){coin=coins[i];hover=null;render()}
+ function select(i){coin=coins[i];hover=null;loadChart()}
  buttons('coins',labels,coins.indexOf(coin),select)
  buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
- buttons('frames',Object.values(frames),Object.keys(frames).indexOf(frame),i=>{
- frame=Object.keys(frames)[i];data={};quotes={};hover=null;refresh()
- })
- $('pair').textContent=coin+'/USDT · '+frames[frame]
+ $('pair').textContent=coin+'/USDT · '+frames[display]
  for(const id of ['price','state','levels','legend','ohlc','timer'])$(id).textContent=''
  const d=data[coin]
  if(d){
  const b=d.bars,a=b.at(-2),last=b.at(-1)
  $('price').textContent=fmt(last[4])
- $('state').innerHTML=(d.past?'과거 마감 · ':'진행 중 · ')+signal(b)
+ $('state').innerHTML=(frames[frame]+(d.past?' 과거 · ':' 진행 · '))+signal(b)
  $('levels').innerHTML=[['기준봉 KST',time(a[0],true)],['고가 · H',fmt(a[2])],['중간값 · EQ',fmt((a[2]+a[3])/2)],['저가 · L',fmt(a[3])],['직전 마감 판정',signal(b,b.length-2)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
  }else $('state').textContent=busy?'조회 중':'시세 연결 실패'
  clock();draw()
 }
+let display=frame,chartData,chartId=0,loading=false
+function chartBars(){
+ if(frame===display)return data[coin]
+ if(data[coin]?.past)return
+ return chartData
+}
+async function candles(c,f){
+ const rows=await api('klines?symbol='+c+'USDT&interval='+f+'&limit=120')
+ const end=Number(rows.at(-1)[6])
+ if(rows.length<25||end<Date.now()||rows.at(-1)[0]>Date.now()+5000)throw Error('stale')
+ return {bars:rows.map(r=>r.slice(0,5).map(Number)),end}
+}
+async function loadChart(reset=true){
+ const id=++chartId
+ if(reset)chartData=null
+ loading=display!==frame
+ if(reset)render()
+ if(!loading)return
+ const result=await candles(coin,display).catch(()=>null)
+ if(id!==chartId)return
+ chartData=result
+ loading=false
+ render()
+}
+for(const key of ['base','chart']){
+ for(const [v,label] of Object.entries(frames))$(key).add(new Option(label,v))
+ $(key).value=frame
+}
+$('chart').onchange=e=>{display=e.target.value;hover=null;if(Object.values(data).some(d=>d.past)){data={};refresh(true)}else loadChart()}
+$('base').onchange=e=>{frame=e.target.value;data={};hover=null;refresh(true)}
 function clock(){
- const d=data[coin]
+ const d=chartBars()
+ if(!d){
+ $('timer').textContent=loading||busy?'조회 중':data[coin]?.past?'과거 자료는 동일 시간봉만 지원':'차트 연결 실패'
+ return
+ }
  if(!d)return
  const s=Math.max(0,Math.ceil((d.end+1-Date.now())/1000))
  $('timer').innerHTML=d.past?'과거 자료 · '+time(d.bars.at(-1)[0],true)+' KST':s?'봉 마감까지 <b>'+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')+'</b>':'새 봉 조회 대기'
@@ -67,7 +98,8 @@ async function api(path){
  }
  throw Error('market unavailable')
 }
-async function refresh(){
+async function refresh(reset=false){
+ loadChart(reset===true)
  const id=++request,f=frame
  busy=true
  $('refresh').disabled=true
@@ -75,34 +107,32 @@ async function refresh(){
  render()
  const next={},ticks={}
  await Promise.allSettled([...coins.map(async c=>{
- const rows=await api('klines?symbol='+c+'USDT&interval='+f+'&limit=120')
- const end=Number(rows.at(-1)[6])
- if(rows.length<25||!(end>=Date.now()-1000)||rows.at(-1)[0]>Date.now()+5000)return
- next[c]={bars:rows.map(r=>r.slice(0,5).map(Number)),end}
+ next[c]=await candles(c,f)
  }),api('ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(coins.map(c=>c+'USDT')))).then(rows=>{
  for(const t of rows)if(Math.abs(Date.now()-t.closeTime)<90000)ticks[t.symbol.slice(0,-4)]={price:+t.lastPrice,change:+t.priceChangePercent}
  })])
  if(id!==request)return
  const n=Object.keys(next).length
- if(f==='15m')for(const c of coins)if(!next[c]){
+ if(f==='15m'&&display===f)for(const c of coins)if(!next[c]){
  next[c]={bars:history15[c],past:true};delete ticks[c]
  }
  data=next;quotes=ticks;busy=false
  $('refresh').disabled=false
- $('status').innerHTML='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신'+(n<5?(f==='15m'?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
+ $('status').innerHTML='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신'+(n<5?(f==='15m'&&display===f?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
  hover=null;render()
 }
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 function draw(){
  const W=canvas.clientWidth,H=canvas.clientHeight,r=devicePixelRatio
  canvas.width=W*r;canvas.height=H*r;ctx.scale(r,r)
- const d=data[coin]
- if(!d)return
+ const d=chartBars()
+ if(!d||!data[coin])return
+ const a=data[coin].bars.at(-2)
  const b=d.bars.slice(-Number($('count').value)),n=b.length
  const w=W-72,h=H-32,step=w/(n+2),x=i=>(i+.6)*step
- const high=Math.max(...b.map(v=>v[2])),low=Math.min(...b.map(v=>v[3]))
+ const high=Math.max(a[2],...b.map(v=>v[2])),low=Math.min(a[3],...b.map(v=>v[3]))
  const y=p=>24+(high-p)/(high-low||1)*(h-46)
- const a=b.at(-2),z=b.at(-1)
+ const z=b.at(-1)
  function line(l,t,u,v,color,dash=[]){
  ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(l,t);ctx.lineTo(u,v);ctx.stroke()
  }
@@ -116,13 +146,13 @@ function draw(){
  }
  for(let i=0;i<n;i+=Math.ceil(n/(W<550?3:6))){
  line(x(i),0,x(i),h,'#1e222b')
- text(time(b[i][0],true).slice(['1d','1w'].includes(frame)?0:6,['1d','1w'].includes(frame)?5:11),x(i),H-9)
+ text(time(b[i][0],true).slice(['1d','1w'].includes(display)?0:6,['1d','1w'].includes(display)?5:11),x(i),H-9)
  }
  function level(p,label,color){
  line(0,y(p),w,y(p),color,[5,4])
  text(label,3,y(p)-4,color)
  }
- $('legend').textContent='CRT · 직전 마감봉 고가 / EQ / 저가'
+ $('legend').textContent='CRT '+frames[frame]+' · 직전 마감봉 고가 / EQ / 저가'
  ctx.fillStyle='#40ddbc0c';ctx.fillRect(0,y(a[2]),w,y(a[3])-y(a[2]))
  level(a[2],'H','#b998fa');level(a[3],'L','#70bbff');level((a[2]+a[3])/2,'           EQ','#e3b862')
  b.forEach((v,i)=>{
