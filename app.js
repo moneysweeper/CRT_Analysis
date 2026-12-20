@@ -10,7 +10,7 @@ function readSettings(){
 }
 function saveSettings(){
  try{
- localStorage.setItem(storageKey,JSON.stringify({coin,display,frame,count:$('count').value,open:!panel.hidden}))
+ localStorage.setItem(storageKey,JSON.stringify({coin,display,frame,count:$('count').value,ob:$('ob').checked,open:!panel.hidden}))
  }catch{/* Storage may be disabled. Keep the dashboard usable. */}
 }
 const saved=readSettings()
@@ -86,10 +86,10 @@ function chartBars(){
  return chartData
 }
 async function candles(c,f){
- const rows=await api('klines?symbol='+c+'USDT&interval='+f+'&limit=120')
+ const rows=await api('klines?symbol='+c+'USDT&interval='+f+'&limit=300')
  const end=Number(rows.at(-1)[6])
  if(rows.length<25||end<Date.now()||rows.at(-1)[0]>Date.now()+5000)throw Error('stale')
- return {bars:rows.map(r=>r.slice(0,6).map(Number)),end}
+ return {bars:rows.map(r=>[...r.slice(0,7).map(Number),r[9]==null?NaN:+r[9]]),end}
 }
 async function loadChart(reset=true){
  const id=++chartId
@@ -177,7 +177,80 @@ $('closeCRT').onclick=()=>{showCRT(false);toggle.focus()}
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!panel.hidden)$('closeCRT').click()
 })
+const blockCache=new WeakMap()
+function drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info}){
+ const start=d.bars.length-n
+ if(d.past){
+  if(info)info.textContent='과거 자료에는 오더블록 체결량 정보가 없습니다.'
+  return
+ }
+ let cached=blockCache.get(d)
+ if(cached?.start!==start){
+  const bars=d.bars.slice(0,-1).map(([openTime,o,h,l,c,volume,end,buy])=>({openTime,o,h,l,c,volume,t:end+1,buy}))
+  cached={start,bars,blocks:chartBlocks(bars,start)}
+  blockCache.set(d,cached)
+ }
+ const {blocks,bars}=cached
+ const visible=blocks.filter(z=>z.top>=low&&z.bottom<=high)
+ const gutter=W<480?76:108
+ const edge=z=>Math.max(0,x(z.from-start)-step/2)
+ const top=z=>y(Math.min(high,z.top)),bottom=z=>y(Math.max(low,z.bottom))
+ const color=z=>z.bullish?'#35d5aa':'#ff7489'
+ if(info&&info._cache!==cached){
+  info._cache=cached
+  info.innerHTML=blocks.length?'돌파봉 포함 3봉 체결량 · 점선은 무효화된 구간<br>':'표시 구간에 오더블록 없음'
+  for(const z of blocks){
+   const total=z.flowBars.reduce((sum,i)=>sum+bars[i].volume,0)
+   const flow=z.pct==null?'체결량 없음':flowRows(z).map(r=>'<b style="color:'+r.color+'">'+r.name+' '+r.pct+'%</b>').join(' / ')+' · '+Number(total.toPrecision(4)).toLocaleString('en-US',{maximumFractionDigits:8})+' '+coin
+   info.innerHTML+='<span style="color:'+color(z)+'">'+(z.bullish?'▲ OB ':'▼ OB ')+fmt(z.bottom)+' – '+fmt(z.top)+(z.breaker?' (무효)':'')+' · '+flow+(visible.includes(z)?'':' · 차트 범위 밖')+'</span>'
+  }
+ }
+ ctx.save()
+ for(const z of visible){
+  const left=edge(z),end=Math.min(w,x(z.to-start)+step/2)
+  const rect=[left,top(z),end-left,Math.max(1,bottom(z)-top(z))]
+  ctx.fillStyle=ctx.strokeStyle=color(z)
+  ctx.globalAlpha=z.breaker ? .05 : .17
+  ctx.fillRect(...rect)
+  ctx.globalAlpha=1
+  ctx.setLineDash(z.breaker?[4,4]:[])
+  ctx.strokeRect(...rect)
+  text(z.bullish?'▲ OB':'▼ OB',left+2,top(z)-3,color(z))
+ }
+ visible.sort((a,b)=>(b.top+b.bottom)-(a.top+a.bottom))
+ let prev=-16
+ visible.forEach((z,i)=>{
+  const mid=(top(z)+bottom(z))/2
+  const cy=Math.min(h-16-31*(visible.length-i-1),Math.max(prev+31,mid))
+  prev=cy
+  line(gutter-6,cy,gutter,mid,color(z))
+  line(gutter,mid,Math.max(gutter,edge(z)),mid,color(z),[2,4])
+  ctx.save()
+  ctx.globalAlpha=pointer!=null&&pointer<gutter ? .15 : .85
+  ctx.fillStyle='#101720'
+  ctx.beginPath();ctx.roundRect(0,cy-14,gutter-6,28,4);ctx.fill()
+  if(z.pct==null)text('체결량 없음',4,cy+4)
+  else flowRows(z).forEach((r,j)=>{
+   const t=cy+(j?6:-6),width=gutter-45
+   ctx.fillStyle='#293241';ctx.fillRect(3,t-3,width,6)
+   ctx.fillStyle=r.color;ctx.fillRect(3,t-3,width*r.pct/100,6)
+   ctx.textAlign='right';text(r.pct+'%',gutter-9,t+4,r.color)
+  })
+  ctx.restore()
+ })
+ ctx.restore()
+}
+
+$('ob').checked=saved.ob===true
+$('ob').onchange=()=>{saveSettings();draw()}
 function draw(){
+ const info=$('obInfo')
+ info.hidden=!$('ob').checked
+ if(!chartBars()||!data[coin]||chartBars().past){
+  info.textContent=''
+  info._cache=null
+ }
+
  plot(canvas,false)
  if(panel.hidden)return
  const d=data[coin]
@@ -263,11 +336,12 @@ function plot(canvas,reference){
  line(x(i),y(u),x(i),y(l),color)
  ctx.fillStyle=color;ctx.fillRect(x(i)-step*.32,y(Math.max(o,c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))
  })
+ const pointer=reference?crtHover:hover
+ if($('ob').checked)drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info:reference?null:$('obInfo')})
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
  ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)
  text(fmt(z[4]),w+6,y(z[4])+4,color)
- const pointer=reference?crtHover:hover
  const idx=pointer==null?n-1:Math.min(n-1,Math.max(0,Math.round(pointer/step-.6)))
  line(0,h,w,h,'#343947')
  line(0,bottom,w,bottom,'#252935')
