@@ -191,7 +191,6 @@ function plot(canvas,reference){
  line(0,y(p),w,y(p),color,[5,4])
  text(label,3,y(p)-4,color)
  }
- if(!reference)$('legend').textContent='CRT '+frames[frame]+' · 시가~종가 채움 · 직전 기준봉은 진하게 표시'
  // Candle timestamps mark the left edge, half a step before the wick.
  const start=a[0],end=data[coin].bars.at(-1)[0]
  const interval=b[1][0]-b[0][0]
@@ -225,7 +224,7 @@ function plot(canvas,reference){
  range.style.color='#c4aaff'
  range.textContent='▥ 기준봉 '+time(start,true)+' – '+time(end,true)+' KST'+
  (visible?(edge(start)<0?' · 일부 표시':''):' · 표시 범위 밖')
- $('legend').append(range)
+ $('legend').replaceChildren(range)
  }
 
 
