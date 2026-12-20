@@ -75,7 +75,7 @@ async function candles(c,f){
  const rows=await api('klines?symbol='+c+'USDT&interval='+f+'&limit=120')
  const end=Number(rows.at(-1)[6])
  if(rows.length<25||end<Date.now()||rows.at(-1)[0]>Date.now()+5000)throw Error('stale')
- return {bars:rows.map(r=>r.slice(0,5).map(Number)),end}
+ return {bars:rows.map(r=>r.slice(0,6).map(Number)),end}
 }
 async function loadChart(reset=true){
  const id=++chartId
@@ -181,7 +181,7 @@ function plot(canvas,reference){
  if(!d||!data[coin])return
  const a=data[coin].bars.at(-2)
  const b=d.bars.slice(reference?-24:-Number($('count').value)),n=b.length
- const w=W-72,h=H-32,step=w/(n+2),x=i=>(i+.6)*step
+ const bottom=H-26,w=W-72,h=bottom-Math.round(H*.22),step=w/(n+2),x=i=>(i+.6)*step
  const baseBars=data[coin].bars
  const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
  const scaled=[...b,...boxes,a]
@@ -254,15 +254,35 @@ function plot(canvas,reference){
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
  ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)
  text(fmt(z[4]),w+6,y(z[4])+4,color)
- if(reference)return
- const idx=hover==null?n-1:Math.min(n-1,Math.max(0,Math.floor(hover/step)))
+ const pointer=reference?crtHover:hover
+ const idx=pointer==null?n-1:Math.min(n-1,Math.max(0,Math.round(pointer/step-.6)))
+ line(0,h,w,h,'#343947')
+ line(0,bottom,w,bottom,'#252935')
+ const volume=b[idx][5]
+ if(Number.isFinite(volume)){
+ const peak=Math.max(...b.map(v=>v[5]))
+ const amount=volume.toLocaleString('en-US',{maximumFractionDigits:8})
+ text('거래량  '+amount+' '+coin,3,h+14,b[idx][4]>=b[idx][1]?green:red)
+ text(peak.toLocaleString('en-US',{notation:'compact',maximumFractionDigits:1}),w+6,h+29)
+ text('0',w+6,bottom)
+ b.forEach((bar,i)=>{
+ if(!bar[5])return
+ const size=Math.max(1,(bottom-h-21)*bar[5]/peak)
+ ctx.fillStyle=(bar[4]>=bar[1]?green:red)+'b3'
+ ctx.fillRect(x(i)-step*.32,bottom-size,step*.64,size)
+ })
+ }else text('저장된 거래량 없음',3,h+14)
  const [t,o,u,l,c]=b[idx]
- if(hover!=null){
- line(x(idx),0,x(idx),h,gray,[3,3])
+ if(pointer!=null){
+ line(x(idx),0,x(idx),bottom,gray,[3,3])
  text(time(t,true),Math.max(0,Math.min(w-83,x(idx)-36)),12)
  }
+ if(reference)return
  $('ohlc').innerHTML=['종 '+fmt(c),pct((c/o-1)*100),'시 '+fmt(o),'고 '+fmt(u),'저 '+fmt(l)].map(s=>'<span>'+s+'</span>').join('')
 }
+let crtHover=null
+$('crtCanvas').onpointermove=e=>{crtHover=e.offsetX;draw()}
+$('crtCanvas').onpointerleave=()=>{crtHover=null;draw()}
 canvas.onpointermove=e=>{hover=e.offsetX;draw()}
 canvas.onpointerleave=()=>{hover=null;draw()}
 $('refresh').onclick=refresh
