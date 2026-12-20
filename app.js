@@ -215,6 +215,11 @@ function plot(canvas,reference){
  ctx.strokeStyle=color+(active?'ff':'b3')
  ctx.lineWidth=1
  ctx.strokeRect(from,top,to-from,height)
+ if(active){
+ for(const price of new Set([open,close])){
+ if(price!==bar[2]&&price!==bar[3])line(from,y(price),to,y(price),color)
+ }
+ }
  })
  ctx.restore()
  if(!reference){
