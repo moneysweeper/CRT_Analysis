@@ -10,7 +10,7 @@ function readSettings(){
 }
 function saveSettings(){
  try{
- localStorage.setItem(storageKey,JSON.stringify({coin,display,frame,count:$('count').value,ob:$('ob').checked,open:!panel.hidden}))
+ localStorage.setItem(storageKey,JSON.stringify({coin,display,frame,count:$('count').value,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
  }catch{/* Storage may be disabled. Keep the dashboard usable. */}
 }
 const saved=readSettings()
@@ -241,6 +241,66 @@ function drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info}){
  ctx.restore()
 }
 
+// FVG indicator from moneysweeper/turtlesoup 32e5ea3
+function priceGaps(bars){
+  const gaps=[]
+  for(let i=2;i<bars.length;i++){
+    const a=bars[i-2],b=bars[i]
+    const d=b.l>a.h?1:b.h<a.l?-1:0
+    if(!d)continue
+    const lo=d>0?a.h:b.h,hi=d>0?b.l:a.l
+    const z={i,d,lo,hi}
+    for(let k=i+1;k<bars.length;k++){
+      const r=bars[k]
+      if(d>0?r.l<=hi:r.h>=lo)z.touch??=k
+      if(d>0?r.l<=lo:r.h>=hi){z.fill=k;break}
+    }
+    gaps.push(z)
+  }
+  return gaps
+}
+const gapCache=new WeakMap()
+function drawGaps({ctx,d,n,w,h,x,y,line,text,pointer}){
+ const start=d.bars.length-n
+ let cached=gapCache.get(d)
+ if(cached?.start!==start){
+  const bars=d.bars.slice(0,d.past?undefined:-1).map(r=>({h:r[2],l:r[3]}))
+  const gaps=priceGaps(bars).filter(z=>z.i>=start||(!z.fill&&bars.slice(start).some(b=>b.l<=z.hi&&b.h>=z.lo)))
+  cached={start,gaps:gaps.reverse()}
+  gapCache.set(d,cached)
+ }
+ const labels=[]
+ const hits=[]
+ ctx.save()
+ for(const z of cached.gaps){
+  const a=Math.max(0,x(z.i-2-start)),used=z.fill!=null,end=used?x(z.fill-start):w
+  const top=Math.max(6,y(z.hi)),bottom=Math.min(h,y(z.lo))
+  if(bottom<top)continue
+  const col=z.d>0?'#33cfb2':'#ff657b',mid=(top+bottom)/2
+  const rect=[a,top,end-a,Math.max(2,bottom-top)]
+  ctx.setLineDash([])
+  ctx.fillStyle=ctx.strokeStyle=col
+  ctx.globalAlpha=used ? .06 : .16
+  ctx.fillRect(...rect)
+  ctx.globalAlpha=used ? .23 : .65
+  ctx.strokeRect(...rect)
+  ctx.globalAlpha=1
+  if(!used)line(a,mid,end,mid,col,[3,5])
+  if(!used&&end-3>40&&!labels.some(v=>Math.abs(v-mid)<16)){
+   ctx.textAlign='right'
+   text(z.d>0?'FVG ↑':'FVG ↓',end-3,mid+4,col)
+   labels.push(mid)
+  }
+  if(pointer!=null&&pointer>=a&&pointer<=end&&ctx.canvas.pointerY>=top&&ctx.canvas.pointerY<=top+rect[3]){
+   hits.push((z.d>0?'상승':'하락')+' FVG · '+fmt(z.lo)+' – '+fmt(z.hi)+' · '+(used?'완전 충족':z.touch==null?'미접촉':'부분 접촉'))
+  }
+ }
+ ctx.canvas.title=hits.join('\n')
+ ctx.restore()
+}
+
+$('fvg').checked=saved.fvg===true
+$('fvg').onchange=()=>{saveSettings();draw()}
 $('ob').checked=saved.ob===true
 $('ob').onchange=()=>{saveSettings();draw()}
 function draw(){
@@ -260,6 +320,7 @@ function draw(){
 }
 function plot(canvas,reference){
  const ctx=canvas.getContext('2d')
+ canvas.title=""
  const period=reference?frame:display
  const W=canvas.clientWidth,H=canvas.clientHeight,r=devicePixelRatio
  canvas.width=W*r;canvas.height=H*r;ctx.scale(r,r)
@@ -338,6 +399,7 @@ function plot(canvas,reference){
  })
  const pointer=reference?crtHover:hover
  if($('ob').checked)drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info:reference?null:$('obInfo')})
+ if($('fvg').checked)drawGaps({ctx,d,n,w,h,x,y,line,text,pointer})
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
  ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)
@@ -368,9 +430,9 @@ function plot(canvas,reference){
  $('ohlc').innerHTML=['종 '+fmt(c),pct((c/o-1)*100),'시 '+fmt(o),'고 '+fmt(u),'저 '+fmt(l)].map(s=>'<span>'+s+'</span>').join('')
 }
 let crtHover=null
-$('crtCanvas').onpointermove=e=>{crtHover=e.offsetX;draw()}
+$('crtCanvas').onpointermove=e=>{e.currentTarget.pointerY=e.offsetY;crtHover=e.offsetX;draw()}
 $('crtCanvas').onpointerleave=()=>{crtHover=null;draw()}
-canvas.onpointermove=e=>{hover=e.offsetX;draw()}
+canvas.onpointermove=e=>{e.currentTarget.pointerY=e.offsetY;hover=e.offsetX;draw()}
 canvas.onpointerleave=()=>{hover=null;draw()}
 $('refresh').onclick=refresh
 $('count').onchange=()=>{saveSettings();draw()}
