@@ -242,7 +242,7 @@ function plot(canvas,reference){
  ctx.fillRect(from,bodyTop,to-from,bodyHeight)
  ctx.strokeStyle=color+(active?'ff':'b3')
  ctx.lineWidth=1
- ctx.strokeRect(from,top,to-from,height)
+ if(!reference)ctx.strokeRect(from,top,to-from,height)
  for(const price of new Set([open,close])){
  if(price!==bar[2]&&price!==bar[3])line(from,y(price),to,y(price),ctx.strokeStyle)
  }
