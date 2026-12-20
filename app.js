@@ -153,7 +153,7 @@ function draw(){
  if(panel.hidden)return
  const d=data[coin]
  $('crtTitle').textContent=coin+'/USDT · CRT '+frames[frame]
- $('crtInfo').textContent=d?(d.past?'과거 자료 · ':'')+'굵은 테두리 기준봉 · '+time(d.bars.at(-2)[0],true)+' KST':busy?'조회 중':'기준봉 연결 실패'
+ $('crtInfo').textContent=d?(d.past?'과거 자료 · ':'')+'직전 기준봉 · '+time(d.bars.at(-2)[0],true)+' KST':busy?'조회 중':'기준봉 연결 실패'
  plot($('crtCanvas'),true)
 }
 function plot(canvas,reference){
@@ -191,7 +191,7 @@ function plot(canvas,reference){
  line(0,y(p),w,y(p),color,[5,4])
  text(label,3,y(p)-4,color)
  }
- if(!reference)$('legend').textContent='CRT '+frames[frame]+' · 시가~종가 채움 · 굵은 테두리는 직전 기준봉'
+ if(!reference)$('legend').textContent='CRT '+frames[frame]+' · 시가~종가 채움 · 직전 기준봉은 진하게 표시'
  // Candle timestamps mark the left edge, half a step before the wick.
  const start=a[0],end=data[coin].bars.at(-1)[0]
  const interval=b[1][0]-b[0][0]
@@ -213,7 +213,7 @@ function plot(canvas,reference){
  ctx.fillStyle=color+(active?'40':'2e')
  ctx.fillRect(from,bodyTop,to-from,bodyHeight)
  ctx.strokeStyle=color+(active?'ff':'b3')
- ctx.lineWidth=active?2:1
+ ctx.lineWidth=1
  ctx.strokeRect(from,top,to-from,height)
  })
  ctx.restore()
