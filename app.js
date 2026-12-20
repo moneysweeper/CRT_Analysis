@@ -153,7 +153,7 @@ function draw(){
  if(panel.hidden)return
  const d=data[coin]
  $('crtTitle').textContent=coin+'/USDT · CRT '+frames[frame]
- $('crtInfo').textContent=d?(d.past?'과거 자료 · ':'')+'보라색 기준봉 · '+time(d.bars.at(-2)[0],true)+' KST':busy?'조회 중':'기준봉 연결 실패'
+ $('crtInfo').textContent=d?(d.past?'과거 자료 · ':'')+'굵은 테두리 기준봉 · '+time(d.bars.at(-2)[0],true)+' KST':busy?'조회 중':'기준봉 연결 실패'
  plot($('crtCanvas'),true)
 }
 function plot(canvas,reference){
@@ -191,7 +191,7 @@ function plot(canvas,reference){
  line(0,y(p),w,y(p),color,[5,4])
  text(label,3,y(p)-4,color)
  }
- if(!reference)$('legend').textContent='CRT '+frames[frame]+' · 보라색은 직전 기준봉, 청회색은 이전 봉'
+ if(!reference)$('legend').textContent='CRT '+frames[frame]+' · 시가~종가 채움 · 굵은 테두리는 직전 기준봉'
  // Candle timestamps mark the left edge, half a step before the wick.
  const start=a[0],end=data[coin].bars.at(-1)[0]
  const interval=b[1][0]-b[0][0]
@@ -202,15 +202,18 @@ function plot(canvas,reference){
  ctx.setLineDash([])
  boxes.forEach((bar,i)=>{
  const active=bar===a
- if(reference&&!active)return
  const from=Math.max(edge(b[0][0]),edge(bar[0]))
  const to=Math.min(w,edge(boxes[i+1]?.[0]??end))
  if(to<=from)return
  const top=y(bar[2]),height=Math.max(1,y(bar[3])-top)
- ctx.fillStyle=active?'#a17cff30':'#82acdd10'
- ctx.strokeStyle=active?'#c1a0ff':'#7997baaa'
- ctx.lineWidth=active?1.8:1
- ctx.fillRect(from,top,to-from,height)
+ const open=bar[1],close=bar[4]
+ const color=close>open?'#40d889':close<open?'#ff5866':gray
+ const bodyTop=y(Math.max(open,close))
+ const bodyHeight=Math.max(1,Math.abs(y(open)-y(close)))
+ ctx.fillStyle=color+(active?'40':'2e')
+ ctx.fillRect(from,bodyTop,to-from,bodyHeight)
+ ctx.strokeStyle=color+(active?'ff':'b3')
+ ctx.lineWidth=active?2:1
  ctx.strokeRect(from,top,to-from,height)
  })
  ctx.restore()
