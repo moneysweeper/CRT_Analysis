@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRT Analysis · 캔들 범위 분석</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1018;color:#edf3fa;font:15px/1.6 system-ui,sans-serif;word-break:keep-all}
+main,header{max-width:1130px;margin:auto;padding:22px 5%}header,section,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #253143}header b{font-size:20px}i,small,p,summary{color:#a6b6ca}i{font-style:normal;font:13px monospace;letter-spacing:2px}
+em,.up{color:#50e3bc;font-style:normal}.down{color:#ff8591}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1px;margin:12px 0 0}p{margin:6px 0 22px}h2{font-size:21px;margin:28px 0 12px}
+section{align-items:stretch}article,aside,details,.table{border:1px solid #283446;border-radius:16px;background:#121b28;overflow:hidden}article,aside,details{padding:20px}article{flex:1;min-width:0}aside{width:35%}button,input{color:inherit;background:#0c141f;border:1px solid #34435a;border-radius:8px;padding:10px;font:inherit}button,summary{cursor:pointer}button:hover,button[aria-pressed=true]{color:#58eac5;border-color:#58eac5;background:#11312f}input{width:100%;margin-top:4px;font:16px monospace}label{font-size:13px;color:#b8c7da}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin:16px 0}svg{display:block;width:100%;margin:16px 0}.metric{padding:12px;background:#0c141f;border-radius:9px}.metric b{display:block;font: bold 19px monospace;color:#58eac5}
+.table{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left}td,th{padding:12px 16px;border-bottom:1px solid #263244}th{color:#a6b6ca;font-size:13px}tr:last-child td{border:none}td:last-child,th:last-child{text-align:right}details{margin:18px 0}details p{margin:12px 0 0}summary{color:white;font-weight:bold}
+@media(max-width:760px){section{display:block}aside{width:100%;margin-top:12px}article{padding:12px}td,th{padding:10px 4px;font-size:12px}i{font-size:10px}button{font-size:13px}header b{font-size:17px}}
+</style>
+<header><b><em>▥</em> CRT Analysis</b><i>CANDLE RANGE THEORY</i></header>
+<main>
+<h1>캔들 범위 분석</h1>
+<p>기준 캔들의 고가와 저가를 벗어난 뒤 가격이 되돌아오는 시나리오를 살펴보세요.</p>
+<section>
+<article>
+<div class="row"><strong id="title"></strong><small>가격 구조도 · USD</small></div>
+<div id="plot"></div>
+<div class="grid" id="metrics" aria-live="polite"></div>
+<small>목표까지의 가격 차이를 손절 폭으로 나눈 값입니다. 수수료와 체결 오차는 제외했습니다.</small>
+</article>
+<aside>
+<b>영상 사례 불러오기</b>
+<div class="grid"><button id="gold">01 금 · 매수</button><button id="btc">05 BTC · 매도</button></div>
+<div id="fields" class="grid"></div>
+<small id="note"></small>
+</aside>
+</section>
+<details open><summary>CRT 차트 읽는 법</summary>
+<p id="guide"></p>
+<p>영상에서는 범위 밖에 진입선을 표시합니다. 가격이 범위 안으로 복귀하는지 확인한 뒤 진입하면 진입가와 손익비가 달라집니다. 돌파가 계속되면 손실이 발생할 수 있습니다.</p></details>
+<h2>영상 사례 7건</h2>
+<div class="table"><table><thead><tr><th>영상</th><th>종목</th><th>기준 → 진입</th><th>방향</th><th>진입가 ($)</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p><small>제공된 HoaiFx CRT Premium 과거 재생 영상 기준입니다. 선별된 사례로 승률을 추정할 수 없습니다. 교육용이며 실시간 매매 신호를 제공하지 않습니다.</small></p>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const price=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+const cases=[
+['4시간','5분',3920.76],['4시간','5분',3878.98],['45분','3분',4015.46],
+['1시간','5분',47820.79],['30분','1분',47962.62],['15분','1분',3598.30],['3시간','3분',3918.02]]
+cases.forEach(([a,b,e],i)=>{
+ const buy=[0,2,5].includes(i)
+ el('rows').innerHTML+='<tr><td>0'+(i+1)+'</td><td>'+([3,4].includes(i)?'BTC':'XAU')+'USD</td><td>'+a+' → '+b+'</td><td class="'+(buy?'up':'down')+'">'+(buy?'매수':'매도')+'</td><td>'+price(e)+'</td></tr>'
+})
+const inputs=['기준 고가','기준 저가','진입가','손절가'].map(name=>{
+ const label=document.createElement('label')
+ label.innerHTML=name+'<input type="number" min="0" step="any" inputmode="decimal">'
+ el('fields').append(label)
+ label.firstElementChild.oninput=()=>render(-1)
+ return label.firstElementChild
+})
+function preset(i){
+ const values=i===0?[3962.625,3923.035,3920.76,3917.57]:[47952.90,47352.44,47962.62,48000]
+ inputs.forEach((input,j)=>input.value=values[j])
+ render(i)
+}
+function render(i){
+ const [h,l,e,s]=inputs.map(x=>x.valueAsNumber)
+ const buy=e<l, mid=(h+l)/2, target=buy?h:l, risk=Math.abs(e-s)
+ el('gold').setAttribute('aria-pressed',i===0)
+ el('btc').setAttribute('aria-pressed',i===4)
+ el('note').textContent=i<0?'가격을 바꾸면 진입 방향과 손익비가 자동 계산됩니다.':'영상의 중간값에서 '+(i===0?'저가':'고가')+'를 역산했습니다. 손절가는 추정치입니다.'
+ el('title').textContent=i<0?'사용자 설정':i===0?'XAUUSD · 4H → 5M':'BTCUSD · 30M → 1M'
+ el('metrics').replaceChildren()
+ el('guide').textContent='기준 고가와 저가의 평균이 1차 목표입니다.'
+ if(!(Math.min(h,l,e,s)>0 && h>l && (buy?s<e:e>h&&s>e))){
+ el('plot').textContent='양수로 입력하세요. 매수는 손절가 < 진입가 < 저가 < 고가, 매도는 저가 < 고가 < 진입가 < 손절가 순서입니다.'
+ return
+ }
+ el('guide').textContent+=(buy?' 저가 아래에서 매수한 뒤 고가까지 상승하는':' 고가 위에서 매도한 뒤 저가까지 하락하는')+' 경우를 가정합니다. 빨간 영역은 손절 폭, 초록 영역은 목표까지의 가격 차이입니다.'
+ const y=v=>24+248*(Math.max(h,s)-v)/Math.abs(target-s)
+ const levels=[[h,'High'+(buy?' · TP2':'')],[l,'Low'+(buy?'':' · TP2')],[mid,'EQ · TP1'],[e,buy?'매수':'매도','#50e3bc'],[s,'손절','#ff8591']].sort((a,b)=>b[0]-a[0])
+ let svg='<svg viewBox="0 0 460 296" role="img" aria-label="기준 범위와 진입 및 목표 가격">'
+ for(const [v,color] of [[target,'#15433e'],[s,'#552b38']]){
+ svg+='<rect x="46" width="194" y="'+Math.min(y(v),y(e))+'" height="'+Math.abs(y(v)-y(e))+'" fill="'+color+'"/>'
+ }
+ let last=-10
+ levels.forEach(([v,name,color='#c0cfe2'],j)=>{
+ const pos=Math.min(272-(4-j)*30,Math.max(last+30,y(v)))
+ last=pos
+ svg+='<path d="M8 '+y(v)+' H240 L262 '+pos+' H272" stroke="'+color+'" stroke-dasharray="4 3" fill="none"/><text x="278" y="'+(pos+5)+'" font-size="15" fill="'+color+'">'+name+'</text><text x="458" text-anchor="end" y="'+(pos+5)+'" font-size="15" fill="'+color+'">'+price(v)+'</text>'
+ })
+ el('plot').innerHTML=svg+'</svg>'
+ ;[mid,target].forEach((v,j)=>el('metrics').innerHTML+='<div class="metric"><small>TP'+(j+1)+' 손익비</small><b>1 ∶ '+(Math.abs(v-e)/risk).toFixed(2)+'</b></div>')
+}
+el('gold').onclick=()=>preset(0)
+el('btc').onclick=()=>preset(4)
+preset(0)
+</script>
+</html>
