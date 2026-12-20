@@ -1,9 +1,8 @@
 const $=id=>document.getElementById(id)
 const coins=Object.keys(history15)
 const frames={'5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
-const views=['CRT Sweep','FVG','Liquidity']
 const green='#36d5bb',red='#ff617e',gray='#a6b0c6'
-let coin='BTC',frame='15m',view=0,request=0,busy=false
+let coin='BTC',frame='15m',request=0,busy=false
 let data={},quotes={},hover=null
 const fmt=(n,c=coin)=>n.toLocaleString('en-US',{maximumFractionDigits:{BTC:2,ETH:2,SOL:3,ADA:5,NEAR:4}[c]})
 const time=(t,full=false)=>new Date(t+32400000).toISOString().slice(full?5:11,full?16:19).replace('T',' ')
@@ -42,7 +41,6 @@ function render(){
  buttons('frames',Object.values(frames),Object.keys(frames).indexOf(frame),i=>{
  frame=Object.keys(frames)[i];data={};quotes={};hover=null;refresh()
  })
- buttons('views',views,view,i=>{view=i;render()})
  $('pair').textContent=coin+'/USDT · '+frames[frame]
  for(const id of ['price','state','levels','legend','ohlc','timer'])$(id).textContent=''
  const d=data[coin]
@@ -94,16 +92,6 @@ async function refresh(){
  $('status').innerHTML='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신'+(n<5?(f==='15m'?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
  hover=null;render()
 }
-function gaps(b,closed){
- const out=[]
- for(let i=closed-1;i>=2&&out.length<4;i--){
- const a=b[i-2],z=b[i],up=z[3]>a[2]
- if(!up&&z[2]>=a[3])continue
- if(b.slice(i+1).some(v=>up?v[3]<=a[2]:v[2]>=a[3]))continue
- out.push([i,up?a[2]:z[2],up?z[3]:a[3],up?green:red])
- }
- return out
-}
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 function draw(){
  const W=canvas.clientWidth,H=canvas.clientHeight,r=devicePixelRatio
@@ -134,24 +122,9 @@ function draw(){
  line(0,y(p),w,y(p),color,[5,4])
  text(label,3,y(p)-4,color)
  }
- if(view===0){
  $('legend').textContent='CRT · 직전 마감봉 고가 / EQ / 저가'
  ctx.fillStyle='#40ddbc0c';ctx.fillRect(0,y(a[2]),w,y(a[3])-y(a[2]))
  level(a[2],'H','#b998fa');level(a[3],'L','#70bbff');level((a[2]+a[3])/2,'           EQ','#e3b862')
- }else if(view===1){
- const zones=gaps(b,d.past?n:n-1)
- $('legend').textContent='FVG · 미충족 구간 '+zones.length+'개 (최근 최대 4개)'
- for(const [i,l,u,c] of zones){
- ctx.fillStyle=c+'29';ctx.fillRect(x(i),y(u),w-x(i),y(l)-y(u))
- line(x(i),y(u),w,y(u),c);line(x(i),y(l),w,y(l),c)
- text('FVG',x(i),y(u)-3,c)
- }
- }else{
- const prev=b.slice(-21,-1)
- $('legend').textContent='Liquidity · 직전 20봉 유동성 후보'
- level(Math.max(...prev.map(v=>v[2])),'BSL',red)
- level(Math.min(...prev.map(v=>v[3])),'SSL',green)
- }
  b.forEach((v,i)=>{
  const [,o,u,l,c]=v,color=c>=o?green:red
  line(x(i),y(u),x(i),y(l),color)

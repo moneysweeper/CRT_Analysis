@@ -18,8 +18,7 @@ nav b,nav span{display:block}nav span{font-size:19px;font-weight:600;color:white
 nav .active{background:#102725;border-color:var(--green)}
 .tools,nav{border-bottom:1px solid var(--edge)}
 .tools{padding:12px 18px;flex-wrap:wrap}
-#views button{font-weight:bold}
-#views .active,aside .active{background:#163531;color:#63e5cd}
+aside .active{background:#163531;color:#63e5cd}
 a{text-decoration:none}
 .options{margin-left:auto}
 select{padding:5px}
@@ -50,3 +49,4 @@ button{padding:8px 6px}nav button{font-size:12px}nav span,#ohlc{font-size:clamp(
 #price,h1{font-size:18px}.flex,#ohlc{gap:4px}
 canvas{height:370px}
 }
+.calc{display:block;text-align:center;padding:10px;margin-top:16px;border-radius:8px;background:#1b202a;border:1px solid #353b49;color:#63e5cd}.calc:hover{background:#163531}
