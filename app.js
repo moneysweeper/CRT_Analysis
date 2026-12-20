@@ -2,7 +2,9 @@ const $=id=>document.getElementById(id)
 const coins=Object.keys(history15)
 const frames={'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
 const green='#36d5bb',red='#ff617e',gray='#a6b0c6'
-let coin='BTC',frame='15m',request=0,busy=false
+const autoBase={'1m':'15m','3m':'30m','5m':'1h','15m':'4h','30m':'4h','1h':'1d'}
+let display='5m'
+let coin='BTC',frame=autoBase[display],request=0,busy=false
 let data={},quotes={},hover=null
 const fmt=(n,c=coin)=>n.toLocaleString('en-US',{maximumFractionDigits:{BTC:2,ETH:2,SOL:3,ADA:5,NEAR:4}[c]})
 const time=(t,full=false)=>new Date(t+32400000).toISOString().slice(full?5:11,full?16:19).replace('T',' ')
@@ -49,7 +51,7 @@ function render(){
  }else $('state').textContent=busy?'조회 중':'시세 연결 실패'
  clock();draw()
 }
-let display=frame,chartData,chartId=0,loading=false
+let chartData,chartId=0,loading=false
 function chartBars(){
  if(frame===display)return data[coin]
  if(data[coin]?.past)return
@@ -73,12 +75,22 @@ async function loadChart(reset=true){
  loading=false
  render()
 }
-for(const key of ['base','chart']){
- for(const [v,label] of Object.entries(frames))$(key).add(new Option(label,v))
- $(key).value=frame
+for(const key of Object.keys(autoBase))$('chart').add(new Option(frames[key],key))
+for(const key of new Set(Object.values(autoBase)))$('base').add(new Option(frames[key],key))
+$('chart').value=display
+$('base').value=frame
+function changeBase(value){
+ frame=value
+ $('base').value=frame
+ data={}
+ hover=null
+ refresh(true)
 }
-$('chart').onchange=e=>{display=e.target.value;hover=null;if(Object.values(data).some(d=>d.past)){data={};refresh(true)}else loadChart()}
-$('base').onchange=e=>{frame=e.target.value;data={};hover=null;refresh(true)}
+$('chart').onchange=e=>{
+ display=e.target.value
+ changeBase(autoBase[display])
+}
+$('base').onchange=e=>changeBase(e.target.value)
 function clock(){
  const d=chartBars()
  if(!d){
