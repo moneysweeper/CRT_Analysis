@@ -3,8 +3,22 @@ const coins=Object.keys(history15)
 const frames={'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
 const green='#36d5bb',red='#ff617e',gray='#a6b0c6'
 const autoBase={'1m':'15m','3m':'30m','5m':'1h','15m':'4h','30m':'4h','1h':'1d'}
-let display='5m'
-let coin='BTC',frame=autoBase[display],request=0,busy=false
+const storageKey='crt.dashboard.v1'
+function readSettings(){
+ try{return JSON.parse(localStorage.getItem(storageKey)) || {}}
+ catch{return {}}
+}
+function saveSettings(){
+ try{
+ localStorage.setItem(storageKey,JSON.stringify({coin,display,frame,count:$('count').value,open:!panel.hidden}))
+ }catch{/* Storage may be disabled. Keep the dashboard usable. */}
+}
+const saved=readSettings()
+let display=Object.keys(autoBase).includes(saved.display)?saved.display:'5m'
+let coin=coins.includes(saved.coin)?saved.coin:'BTC'
+let frame=Object.values(autoBase).includes(saved.frame)?saved.frame:autoBase[display]
+let request=0,busy=false
+if([...$('count').options].some(o=>o.value===saved.count))$('count').value=saved.count
 let data={},quotes={},hover=null
 const fmt=(n,c=coin)=>n.toLocaleString('en-US',{maximumFractionDigits:{BTC:2,ETH:2,SOL:3,ADA:5,NEAR:4}[c]})
 const time=(t,full=false)=>new Date(t+32400000).toISOString().slice(full?5:11,full?16:19).replace('T',' ')
@@ -37,7 +51,7 @@ function render(){
  const change=q?.change??(data[c]?.past&&b?.length>96?(p/b.at(-97)[4]-1)*100:null)
  return c+(data[c]?.past?' 과거':'')+'<span>'+(p?fmt(p,c):'—')+'</span>'+(change==null?'—':pct(change))
  })
- function select(i){coin=coins[i];hover=null;loadChart()}
+ function select(i){coin=coins[i];saveSettings();hover=null;loadChart()}
  buttons('coins',labels,coins.indexOf(coin),select)
  buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
  $('pair').textContent=coin+'/USDT · '+frames[display]
@@ -81,6 +95,7 @@ $('chart').value=display
 $('base').value=frame
 function changeBase(value){
  frame=value
+ saveSettings()
  $('base').value=frame
  data={}
  hover=null
@@ -136,6 +151,7 @@ async function refresh(reset=false){
 const canvas=$('mainCanvas'),panel=$('crtPanel'),toggle=$('toggleCRT')
 function showCRT(open){
  panel.hidden=!open
+ saveSettings()
  toggle.setAttribute('aria-expanded',String(open))
  toggle.textContent=open?'←':'→'
  toggle.title='CRT 기준봉 차트 '+(open?'닫기':'열기')
@@ -250,9 +266,10 @@ function plot(canvas,reference){
 canvas.onpointermove=e=>{hover=e.offsetX;draw()}
 canvas.onpointerleave=()=>{hover=null;draw()}
 $('refresh').onclick=refresh
-$('count').onchange=draw
+$('count').onchange=()=>{saveSettings();draw()}
 window.onresize=draw
 setInterval(clock,1000)
 setInterval(()=>{if(!busy&&!document.hidden)refresh()},10000)
 document.onvisibilitychange=()=>{if(!document.hidden&&!busy)refresh()}
+if(saved.open===true)showCRT(true)
 refresh()
