@@ -19,10 +19,24 @@ let coin=coins.includes(saved.coin)?saved.coin:'BTC'
 let frame=Object.values(autoBase).includes(saved.frame)?saved.frame:autoBase[display]
 let request=0,busy=false
 if([...$('count').options].some(o=>o.value===saved.count))$('count').value=saved.count
-let data={},quotes={},hover=null
+let data={},hover=null
+const previousClose={}
 const fmt=(n,c=coin)=>n.toLocaleString('en-US',{maximumFractionDigits:{BTC:2,ETH:2,SOL:3,ADA:5,NEAR:4}[c]})
 const time=(t,full=false)=>new Date(t+32400000).toISOString().slice(full?5:11,full?16:19).replace('T',' ')
-const pct=n=>'<b class="'+(n>=0?'up':'down')+'">'+(n>=0?'▲ +':'▼ ')+n.toFixed(2)+'%</b>'
+function pct(n){
+ const value=Number(n.toFixed(2))
+ if(value===0)return '<b>0.00%</b>'
+ return '<b class="'+(value>0?'up':'down')+'">'+(value>0?'▲ +':'▼ ')+value.toFixed(2)+'%</b>'
+}
+async function loadClose(c){
+ const day=Math.floor(Date.now()/86400000)*86400000
+ if(previousClose[c]?.day===day)return
+ const rows=await api('klines?symbol='+c+'USDT&interval=1d&limit=2')
+ const prev=rows[0],close=Number(prev[4])
+ if(rows[1]?.[0]===day && prev[6]===day-1 && close>0 && Number.isFinite(close)){
+ previousClose[c]={day,close}
+ }
+}
 function sweep(a,b){
  const high=b[2]>a[2],low=b[3]<a[3]
  if(high&&low)return ['양방향','']
@@ -46,9 +60,9 @@ function buttons(id,items,active,action){
 }
 function render(){
  const labels=coins.map(c=>{
- const b=data[c]?.bars,q=quotes[c]
- const p=b?.at(-1)[4]??q?.price
- const change=q?.change??(data[c]?.past&&b?.length>96?(p/b.at(-97)[4]-1)*100:null)
+ const p=data[c]?.bars.at(-1)[4],ref=previousClose[c]
+ const change=p&&!data[c].past&&ref&&Date.now()>=ref.day&&Date.now()<ref.day+86400000
+  ?(p-ref.close)/ref.close*100:null
  return c+(data[c]?.past?' 과거':'')+'<span>'+(p?fmt(p,c):'—')+'</span>'+(change==null?'—':pct(change))
  })
  function select(i){coin=coins[i];saveSettings();hover=null;loadChart()}
@@ -132,20 +146,19 @@ async function refresh(reset=false){
  $('refresh').disabled=true
  $('status').textContent='바이낸스 조회 중 · 10초 갱신'
  render()
- const next={},ticks={}
- await Promise.allSettled([...coins.map(async c=>{
- next[c]=await candles(c,f)
- }),api('ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(coins.map(c=>c+'USDT')))).then(rows=>{
- for(const t of rows)if(Math.abs(Date.now()-t.closeTime)<90000)ticks[t.symbol.slice(0,-4)]={price:+t.lastPrice,change:+t.priceChangePercent}
- })])
+ const next={}
+ await Promise.allSettled([
+ ...coins.map(async c=>{next[c]=await candles(c,f)}),
+ ...coins.map(loadClose)
+ ])
  if(id!==request)return
  const n=Object.keys(next).length
  if(f==='15m'&&display===f)for(const c of coins)if(!next[c]){
- next[c]={bars:history15[c],past:true};delete ticks[c]
+ next[c]={bars:history15[c],past:true}
  }
- data=next;quotes=ticks;busy=false
+ data=next;busy=false
  $('refresh').disabled=false
- $('status').innerHTML='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신'+(n<5?(f==='15m'&&display===f?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
+ $('status').innerHTML='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신 · 전일 대비(09시 KST)'+(n<5?(f==='15m'&&display===f?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
  hover=null;render()
 }
 const canvas=$('mainCanvas'),panel=$('crtPanel'),toggle=$('toggleCRT')
