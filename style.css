@@ -60,11 +60,11 @@ canvas{height:370px}
 @media(prefers-reduced-motion:reduce){#crtPanel{animation:none}}
 @media(max-width:600px){#charts{height:370px}}
 .periods{display:flex;align-items:center;gap:20px;color:#bcc7d9;white-space:nowrap}
-.periods label:last-child{margin-left:auto}
-.periods select{margin-left:8px;color:var(--green);padding:7px 10px;min-height:38px}
+.periods label{display:flex;align-items:center;flex:1 1 auto;min-width:0}
+.periods span{white-space:pre}
+.periods select{flex:1;min-width:0;margin-left:8px;color:var(--green);padding:7px 10px;min-height:38px}
 @media(max-width:720px){
- .periods{justify-content:space-between;gap:4px;font-size:12px;padding:9px 8px}
+ .periods{gap:6px;font-size:12px;padding:9px 6px}
  .periods span{display:none}
- .periods label:last-child{margin:0}
  .periods select{margin-left:3px;padding:6px 2px;font-size:14px}
 }
