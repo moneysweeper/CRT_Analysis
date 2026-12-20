@@ -56,3 +56,13 @@ canvas{height:370px}
 .periods label{flex:1}
 .periods select{display:block;width:100%;margin:5px 0 10px;font-size:15px}
 }
+#toggleCRT,#closeCRT{padding:0;width:34px;height:34px;font-size:21px;line-height:1;background:#163531;color:#63e5cd}
+#charts{height:435px;position:relative;display:flex;overflow:hidden}
+#mainCanvas{min-width:0;flex:1}
+#crtPanel{flex:0 0 42%;min-width:0;padding:8px 12px;background:#111620;border-right:1px solid #353b49;animation:slideCRT .25s ease-out;z-index:1}
+#crtPanel small{display:block;font-size:12px;color:#c4aaff;margin:4px 0}
+#crtCanvas{height:calc(100% - 64px)}
+@keyframes slideCRT{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@media(max-width:1080px){#crtPanel{position:absolute;inset:0 auto 0 0;width:min(100%,430px);box-shadow:8px 0 20px #0006}}
+@media(prefers-reduced-motion:reduce){#crtPanel{animation:none}}
+@media(max-width:600px){#charts{height:370px}}

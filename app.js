@@ -133,14 +133,38 @@ async function refresh(reset=false){
  $('status').innerHTML='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신'+(n<5?(f==='15m'&&display===f?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
  hover=null;render()
 }
-const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const canvas=$('mainCanvas'),panel=$('crtPanel'),toggle=$('toggleCRT')
+function showCRT(open){
+ panel.hidden=!open
+ toggle.setAttribute('aria-expanded',String(open))
+ toggle.textContent=open?'←':'→'
+ toggle.title='CRT 기준봉 차트 '+(open?'닫기':'열기')
+ toggle.setAttribute('aria-label',toggle.title)
+ hover=null
+ draw()
+}
+toggle.onclick=()=>showCRT(panel.hidden)
+$('closeCRT').onclick=()=>{showCRT(false);toggle.focus()}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!panel.hidden)$('closeCRT').click()
+})
 function draw(){
+ plot(canvas,false)
+ if(panel.hidden)return
+ const d=data[coin]
+ $('crtTitle').textContent=coin+'/USDT · CRT '+frames[frame]
+ $('crtInfo').textContent=d?(d.past?'과거 자료 · ':'')+'보라색 기준봉 · '+time(d.bars.at(-2)[0],true)+' KST':busy?'조회 중':'기준봉 연결 실패'
+ plot($('crtCanvas'),true)
+}
+function plot(canvas,reference){
+ const ctx=canvas.getContext('2d')
+ const period=reference?frame:display
  const W=canvas.clientWidth,H=canvas.clientHeight,r=devicePixelRatio
  canvas.width=W*r;canvas.height=H*r;ctx.scale(r,r)
- const d=chartBars()
+ const d=reference?data[coin]:chartBars()
  if(!d||!data[coin])return
  const a=data[coin].bars.at(-2)
- const b=d.bars.slice(-Number($('count').value)),n=b.length
+ const b=d.bars.slice(reference?-24:-Number($('count').value)),n=b.length
  const w=W-72,h=H-32,step=w/(n+2),x=i=>(i+.6)*step
  const baseBars=data[coin].bars
  const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
@@ -161,13 +185,13 @@ function draw(){
  }
  for(let i=0;i<n;i+=Math.ceil(n/(W<550?3:6))){
  line(x(i),0,x(i),h,'#1e222b')
- text(time(b[i][0],true).slice(['1d','1w'].includes(display)?0:6,['1d','1w'].includes(display)?5:11),x(i),H-9)
+ text(time(b[i][0],true).slice(['1d','1w'].includes(period)?0:6,['1d','1w'].includes(period)?5:11),x(i),H-9)
  }
  function level(p,label,color){
  line(0,y(p),w,y(p),color,[5,4])
  text(label,3,y(p)-4,color)
  }
- $('legend').textContent='CRT '+frames[frame]+' · 보라색은 직전 기준봉, 청회색은 이전 봉'
+ if(!reference)$('legend').textContent='CRT '+frames[frame]+' · 보라색은 직전 기준봉, 청회색은 이전 봉'
  // Candle timestamps mark the left edge, half a step before the wick.
  const start=a[0],end=data[coin].bars.at(-1)[0]
  const interval=b[1][0]-b[0][0]
@@ -178,6 +202,7 @@ function draw(){
  ctx.setLineDash([])
  boxes.forEach((bar,i)=>{
  const active=bar===a
+ if(reference&&!active)return
  const from=Math.max(edge(b[0][0]),edge(bar[0]))
  const to=Math.min(w,edge(boxes[i+1]?.[0]??end))
  if(to<=from)return
@@ -189,11 +214,13 @@ function draw(){
  ctx.strokeRect(from,top,to-from,height)
  })
  ctx.restore()
+ if(!reference){
  const range=document.createElement('div')
  range.style.color='#c4aaff'
  range.textContent='▥ 기준봉 '+time(start,true)+' – '+time(end,true)+' KST'+
  (visible?(edge(start)<0?' · 일부 표시':''):' · 표시 범위 밖')
  $('legend').append(range)
+ }
 
 
  level(a[2],'H','#b998fa');level(a[3],'L','#70bbff');level((a[2]+a[3])/2,'           EQ','#e3b862')
@@ -206,6 +233,7 @@ function draw(){
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
  ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)
  text(fmt(z[4]),w+6,y(z[4])+4,color)
+ if(reference)return
  const idx=hover==null?n-1:Math.min(n-1,Math.max(0,Math.floor(hover/step)))
  const [t,o,u,l,c]=b[idx]
  if(hover!=null){
