@@ -364,7 +364,7 @@ function plot(canvas,reference){
  const visible=right>left
  ctx.save()
  ctx.setLineDash([])
- boxes.forEach((bar,i)=>{
+ if($('range').checked)boxes.forEach((bar,i)=>{
  const active=bar===a
  const from=Math.max(edge(b[0][0]),edge(bar[0]))
  const to=Math.min(w,edge(boxes[i+1]?.[0]??end))
@@ -378,7 +378,7 @@ function plot(canvas,reference){
  ctx.fillRect(from,bodyTop,to-from,bodyHeight)
  ctx.strokeStyle=color+(active?'ff':'b3')
  ctx.lineWidth=1
- if(!reference&&$('range').checked)ctx.strokeRect(from,top,to-from,height)
+ if(!reference)ctx.strokeRect(from,top,to-from,height)
  for(const price of new Set([open,close])){
  if(price!==bar[2]&&price!==bar[3])line(from,y(price),to,y(price),ctx.strokeStyle)
  }
