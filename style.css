@@ -15,7 +15,7 @@ button:hover,.periods select:focus{background:#26313e;color:white}
 nav{display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{border-radius:0;border-bottom:3px solid transparent;padding:14px 0}
 nav b,nav span{display:block}nav span{font-size:19px;font-weight:600;color:white}
-nav .active{border-color:var(--green);color:white}
+nav .active{color:#ffcb05;border-color:currentColor;font-weight:700}
 .tools,nav{border-bottom:1px solid var(--edge)}
 .tools{padding:12px 18px}
 aside .active{box-shadow:inset 3px 0 var(--green);color:white}
