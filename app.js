@@ -1,9 +1,5 @@
 const $=id=>document.getElementById(id)
-const cryptoCoins=Object.keys(history15)
-const stocks=['삼성전자','LG전자']
-const coins=cryptoCoins.concat(stocks)
-const isStock=c=>stocks.includes(c)
-const pairName=()=>coin+(isStock(coin)?' · 원':'/USDT')
+const coins=Object.keys(history15)
 const frames={'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
 const green='#36d5bb',red='#ff617e',gray='#a6b0c6'
 const autoBase={'1m':'15m','3m':'30m','5m':'1h','15m':'4h','30m':'4h','1h':'1d','4h':'1d','1d':'1d'}
@@ -25,7 +21,7 @@ let request=0,busy=false
 if([...$('count').options].some(o=>o.value===saved.count))$('count').value=saved.count
 let data={},hover=null
 const previousClose={}
-const fmt=(n,c=coin)=>n.toLocaleString('en-US',{maximumFractionDigits:isStock(c)?0:{BTC:2,ETH:2,SOL:3,ADA:5,NEAR:4}[c]})
+const fmt=(n,c=coin)=>n.toLocaleString('en-US',{maximumFractionDigits:{BTC:2,ETH:2,SOL:3,ADA:5,NEAR:4}[c]})
 const time=(t,full=false)=>new Date(t+32400000).toISOString().slice(full?5:11,full?16:19).replace('T',' ')
 function pct(n){
  const value=Number(n.toFixed(2))
@@ -77,10 +73,6 @@ function buttons(id,items,active,action){
 }
 function render(){
  const labels=coins.map(c=>{
- if(isStock(c)){
-  const p=data[c]?.price,ref=data[c]?.prior
-  return c+(data[c]?.offline?' · 저장':'')+'<span>'+(p?fmt(p,c)+'원':'—')+'</span>'+(p&&ref?pct((p/ref-1)*100):'—')
- }
  const p=data[c]?.bars.at(-1)[4],ref=previousClose[c]
  const change=p&&!data[c].past&&ref&&Date.now()>=ref.day&&Date.now()<ref.day+86400000
   ?(p-ref.close)/ref.close*100:null
@@ -89,23 +81,16 @@ function render(){
  function select(i){coin=coins[i];saveSettings();hover=null;loadChart()}
  buttons('coins',labels,coins.indexOf(coin),select)
  buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
- $('source').textContent=isStock(coin)?'Yahoo Finance':'Binance · 현물'
- $('status').textContent=isStock(coin)?'Yahoo Finance · 시세 지연 가능 · 전 거래일 대비':'Binance · '+cryptoCoins.filter(c=>data[c]&&!data[c].past).length+'/5 연결 · '+time(Date.now())+' KST · 10초 갱신 · 전일 대비(09시 KST)'
- $('pair').textContent=pairName()+' · '+frames[display]
+ $('pair').textContent=coin+'/USDT · '+frames[display]
  for(const id of ['price','state','levels','legend','ohlc','timer'])$(id).textContent=''
  const d=data[coin]
- if(isStock(coin)&&(d?.offline||chartBars()?.offline)){
-  const stamp=q=>new Date(q.asOf+32400000).toISOString().slice(0,16).replace('T',' ')
-  const saved=d?.offline?d:chartBars()
-  $('status').textContent='저장 시세 · '+stamp(saved)+' KST · '+(retryStockApi>Date.now()?'주식 API 미연결':'Yahoo 갱신 실패')+' · 알림 중지'
- }
  if(d){
  const b=d.bars,a=b.at(-2),last=b.at(-1)
  $('price').textContent=fmt(last[4])
- $('state').innerHTML=(frames[frame]+(d.past?' 과거 · ':d.closed?' 마감 · ':' 진행 · '))+signal(b)
- $('levels').innerHTML=[['기준봉 KST',time(a[0],true)],['고가 · H',fmt(a[2])],['중간값 · EQ',fmt((a[2]+a[3])/2)],['저가 · L',fmt(a[3])],['직전 마감 판정',signal(b,b.length-(d.closed?1:2))]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
+ $('state').innerHTML=(frames[frame]+(d.past?' 과거 · ':' 진행 · '))+signal(b)
+ $('levels').innerHTML=[['기준봉 KST',time(a[0],true)],['고가 · H',fmt(a[2])],['중간값 · EQ',fmt((a[2]+a[3])/2)],['저가 · L',fmt(a[3])],['직전 마감 판정',signal(b,b.length-2)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
  }else $('state').textContent=busy?'조회 중':'시세 연결 실패'
- clock();draw();updateObAlert()
+ clock();draw()
 }
 let chartData,chartId=0,loading=false
 function chartBars(){
@@ -113,38 +98,7 @@ function chartBars(){
  if(data[coin]?.past)return
  return chartData
 }
-const stockFiles={삼성전자:'005930.KS.json',LG전자:'066570.KS.json'}
-const savedStocks=new Map(),recentStocks=new Map()
-let retryStockApi=0
-async function stockCandles(name,period){
- const key=name+period
- if(Date.now()>=retryStockApi){
-  try{
-   const r=await fetch('/api/stock?'+new URLSearchParams({name,period}),{signal:AbortSignal.timeout(14000),cache:'no-store'})
-   if(r.status===404||r.headers.get('content-type')?.includes('text/html'))retryStockApi=Date.now()+300000
-   if(!r.ok)throw Error('Stock service unavailable')
-   const quote=await r.json()
-   if(!quote.stock||!quote.bars?.length||!quote.asOf)throw Error('Invalid quote')
-   recentStocks.set(key,quote)
-   return quote
-  }catch{
-   // A failed refresh should not erase the last successful chart.
-  }
- }
- let quote=recentStocks.get(key)
- if(!quote){
-  if(!savedStocks.has(name)){
-   const request=fetch(stockFiles[name],{cache:'no-cache',signal:AbortSignal.timeout(8000)})
-    .then(r=>r.json()).catch(err=>{savedStocks.delete(name);throw err})
-   savedStocks.set(name,request)
-  }
-  quote=(await savedStocks.get(name))[period]
- }
- if(!quote?.stock||!quote.bars?.length||!quote.asOf)throw Error('Missing saved stock')
- return {...quote,offline:true}
-}
 async function candles(c,f){
- if(isStock(c))return stockCandles(c,f)
  const rows=await api('klines?symbol='+c+'USDT&interval='+f+'&limit=300')
  const end=Number(rows.at(-1)[6])
  if(rows.length<25||end<Date.now()||rows.at(-1)[0]>Date.now()+5000)throw Error('stale')
@@ -183,14 +137,10 @@ $('base').onchange=e=>changeBase(e.target.value)
 function clock(){
  const d=chartBars()
  if(!d){
- $('timer').textContent=loading||busy?'조회 중':data[coin]?.past?'과거 자료는 동일 시간봉만 지원':isStock(coin)?'Yahoo 조회 실패 · Web Service 확인':'차트 연결 실패'
+ $('timer').textContent=loading||busy?'조회 중':data[coin]?.past?'과거 자료는 동일 시간봉만 지원':'차트 연결 실패'
  return
  }
  if(!d)return
- if(isStock(coin)){
-  $('timer').textContent=(d.offline?'저장 시세 ':'시세 ')+time(d.asOf,true)+' KST'
-  return
- }
  const s=Math.max(0,Math.ceil((d.end+1-Date.now())/1000))
  $('timer').innerHTML=d.past?'과거 자료 · '+time(d.bars.at(-1)[0],true)+' KST':s?'봉 마감까지 <b>'+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')+'</b>':'새 봉 조회 대기'
 }
@@ -208,18 +158,21 @@ async function refresh(reset=false){
  const id=++request,f=frame
  busy=true
  $('refresh').disabled=true
+ $('status').textContent='바이낸스 조회 중 · 10초 갱신'
  render()
  const next={}
  await Promise.allSettled([
  ...coins.map(async c=>{next[c]=await candles(c,f)}),
- ...cryptoCoins.map(loadClose)
+ ...coins.map(loadClose)
  ])
  if(id!==request)return
- if(f==='15m'&&display===f)for(const c of cryptoCoins)if(!next[c]){
+ const n=Object.keys(next).length
+ if(f==='15m'&&display===f)for(const c of coins)if(!next[c]){
  next[c]={bars:history15[c],past:true}
  }
  data=next;busy=false
  $('refresh').disabled=false
+ $('status').innerHTML='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신 · 전일 대비(09시 KST)'+(n<5?(f==='15m'&&display===f?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
  hover=null;render()
 }
 const canvas=$('mainCanvas'),panel=$('crtPanel'),toggle=$('toggleCRT')
@@ -247,7 +200,7 @@ function drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info}){
  }
  let cached=blockCache.get(d)
  if(cached?.start!==start){
-  const bars=d.bars.slice(0,d.closed?undefined:-1).map(([openTime,o,h,l,c,volume,end,buy])=>({openTime,o,h,l,c,volume,t:end+1,buy}))
+  const bars=d.bars.slice(0,-1).map(([openTime,o,h,l,c,volume,end,buy])=>({openTime,o,h,l,c,volume,t:end+1,buy}))
   cached={start,bars,blocks:chartBlocks(bars,start)}
   blockCache.set(d,cached)
  }
@@ -325,7 +278,7 @@ function drawGaps({ctx,d,n,w,h,x,y,line,text,pointer}){
  const start=d.bars.length-n
  let cached=gapCache.get(d)
  if(cached?.start!==start){
-  const bars=d.bars.slice(0,d.past||d.closed?undefined:-1).map(r=>({h:r[2],l:r[3]}))
+  const bars=d.bars.slice(0,d.past?undefined:-1).map(r=>({h:r[2],l:r[3]}))
   const gaps=priceGaps(bars).filter(z=>z.i>=start||(!z.fill&&bars.slice(start).some(b=>b.l<=z.hi&&b.h>=z.lo)))
   cached={start,gaps:gaps.reverse()}
   gapCache.set(d,cached)
@@ -369,12 +322,7 @@ $('range').onchange=()=>{saveSettings();draw()}
 $('fvg').checked=saved.fvg===true
 $('fvg').onchange=()=>{saveSettings();draw()}
 $('ob').checked=saved.ob===true
-function updateObAlert(){
- const el=$('obAlert')
- el.textContent=data[coin]?.offline?'':obAlert(data[coin]&&chartBars())
- el.hidden=!el.textContent
-}
-$('ob').onchange=()=>{saveSettings();draw();updateObAlert()}
+$('ob').onchange=()=>{saveSettings();draw()}
 function draw(){
  const info=$('obInfo')
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
@@ -387,7 +335,7 @@ function draw(){
  plot(canvas,false)
  if(panel.hidden)return
  const d=data[coin]
- $('crtTitle').textContent=pairName()+' · CRT '+frames[frame]
+ $('crtTitle').textContent=coin+'/USDT · CRT '+frames[frame]
  $('crtInfo').textContent=d?(d.past?'과거 자료 · ':'')+'직전 기준봉 · '+time(d.bars.at(-2)[0],true)+' KST':busy?'조회 중':'기준봉 연결 실패'
  plot($('crtCanvas'),true)
 }
@@ -423,23 +371,17 @@ function plot(canvas,reference){
  }
  for(let i=0;i<n;i+=Math.ceil(n/(W<550?3:6))){
  line(x(i),0,x(i),h,'#1e222b')
- text(d.stock?time(b[i][0],true):time(b[i][0],true).slice(['1d','1w'].includes(period)?0:6,['1d','1w'].includes(period)?5:11),x(i),H-9)
+ text(time(b[i][0],true).slice(['1d','1w'].includes(period)?0:6,['1d','1w'].includes(period)?5:11),x(i),H-9)
  }
  function level(p,label,color){
  line(0,y(p),w,y(p),color,[5,4])
  text(label,3,y(p)-4,color)
  }
  // Candle timestamps mark the left edge, half a step before the wick.
- const start=a[0],end=isStock(coin)?a[6]+1:data[coin].bars.at(-1)[0]
+ const start=a[0],end=data[coin].bars.at(-1)[0]
  const interval=b[1][0]-b[0][0]
- const edge=t=>{
-  if(!d.stock)return x((t-b[0][0])/interval-.5)
-  const i=b.findIndex(r=>r[6]>=t)
-  if(i<0)return x(n-.5)
-  const r=b[i]
-  return x(i-.5+Math.max(0,(t-r[0])/(r[6]+1-r[0])))
- }
- const market=d.stock||period==="1d"?null:{ctx,edge,first:b[0][0],last:z[0],h,w,y,line,past:d.past}
+ const edge=t=>x((t-b[0][0])/interval-.5)
+ const market=period==="1d"?null:{ctx,edge,first:b[0][0],last:z[0],h,w,y,line,past:d.past}
  if(market)sessionFlow.paint(market)
  const left=Math.max(0,edge(start)),right=Math.min(w,edge(end))
  const visible=right>left
@@ -485,7 +427,7 @@ function plot(canvas,reference){
  if($('ob').checked)drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info:reference?null:$('obInfo')})
  if($('fvg').checked)drawGaps({ctx,d,n,w,h,x,y,line,text,pointer})
  if(liq)liquidity.paint(liq,{ctx,w,h,x,y,line,text})
- if(!reference&&$('ict').checked)paintICT({ctx,d:data[coin].offline?{...d,offline:true}:d,n,w,h,x,y,line,text})
+ if(!reference&&$('ict').checked)paintICT({ctx,d,n,w,h,x,y,line,text})
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
  ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)
@@ -520,7 +462,7 @@ $('crtCanvas').onpointermove=e=>{e.currentTarget.pointerY=e.offsetY;crtHover=e.o
 $('crtCanvas').onpointerleave=()=>{crtHover=null;draw()}
 canvas.onpointermove=e=>{e.currentTarget.pointerY=e.offsetY;hover=e.offsetX;draw()}
 canvas.onpointerleave=()=>{hover=null;draw()}
-$('refresh').onclick=()=>{retryStockApi=0;savedStocks.clear();refresh()}
+$('refresh').onclick=refresh
 $('count').onchange=()=>{saveSettings();draw()}
 window.onresize=draw
 setInterval(clock,1000)

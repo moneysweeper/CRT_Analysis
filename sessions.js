@@ -109,9 +109,6 @@ function showReports(base){
 }
 async function update(){
  const token=++serial,c=coin,now=Date.now(),base=dateOf(now)
- $('markets').hidden=isStock(c)
- document.querySelector(".observations").hidden=isStock(c)
- if(isStock(c)){$('marketInfo').hidden=true;return}
  if(owner!==c){reports.clear();older=null;owner=c}
  const {sessions}=schedule(base)
  sessions.forEach(([a,b],i)=>{

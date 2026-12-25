@@ -77,7 +77,7 @@ function qualified(rows,n,d){
   })
 }
 function closed(d){
- return (d.past||d.closed?d.bars:d.bars.slice(0,-1)).map(([openTime,o,h,l,c,volume,end])=>
+ return (d.past?d.bars:d.bars.slice(0,-1)).map(([openTime,o,h,l,c,volume,end])=>
   ({openTime,o,h,l,c,volume,t:end==null?openTime+900000:end+1}))
 }
 function overlay(d,n){
@@ -86,7 +86,7 @@ function overlay(d,n){
  const shifts=minuteShift(bars,3).filter(s=>s.i>=start).slice(-4)
  const targets=[-1,1].map(dir=>qualified(bars,3,dir)[0]).filter(Boolean)
  const levels=targets.map(t=>t.v).concat(events.flatMap(z=>[z.lo,z.hi]))
- return {events,shifts,targets,levels,bars,start,live:d.past||d.closed?null:d.bars.at(-1)}
+ return {events,shifts,targets,levels,bars,start,live:d.past?null:d.bars.at(-1)}
 }
 function paint({events,shifts,targets,bars,start,live},{ctx,w,h,x,y,line,text}){
  ctx.save()

@@ -145,23 +145,3 @@ function chartBlocks(bars,start){
   return calculateOrderBlocks(rows,Date.now()).filter(z=>!z.breaker||z.breakTime>=rows[start].time)
     .map(z=>({...z,pct:flowPercent(bars,z.flowBars),from:rows.findIndex(b=>b.time===z.start),to:z.breaker?rows.findIndex(b=>b.time===z.breakTime):rows.length-1}))
 }
-
-// Capture creation before merging overlapping zones for display.
-function confirmedBlocks(closed,period,now,stock){
- const getStep=typeof module==='undefined'?alertStep:require('./alerts').alertStep
- const step=getStep('ob',period)
- const end=closed.at(-1)?.[6]+1
- if(!step)return []
- if(stock){
-  const valid=typeof module==='undefined'?stockWindow:require('./alerts').stockWindow
-  if(!valid(end,step,now,stock.asOf))return []
- }else if(end!==Math.floor(now/step)*step)return []
- const rows=closed.map(([time,open,high,low,close,volume,closeTime])=>
-  ({time,open,high,low,close,volume,closeTime}))
- const events=[]
- calculateOrderBlocks(rows,now,orderBlockSettings,z=>{
-  if(z.confirmedAt===end)events.push(z)
- })
- return events
-}
-if(typeof module!=='undefined')module.exports=confirmedBlocks
