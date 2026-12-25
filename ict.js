@@ -118,7 +118,7 @@ function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
 }
 
 function paintICT({ctx,d,n,w,h,x,y,line,text}){
- const closed=d.past?d.bars:d.bars.slice(0,-1)
+ const closed=d.past||d.closed?d.bars:d.bars.slice(0,-1)
  const {entries,pending}=scanICT(closed)
  const offset=d.bars.length-n
  const stage=pending.map(ictStage).join(' / ')||'고점·저점 스윕 대기'
@@ -130,7 +130,7 @@ function paintICT({ctx,d,n,w,h,x,y,line,text}){
   label+=' · 최근 '+(last.long?'롱 ':'숏 ')+time(stamp,true)+' KST · 종가 '+fmt(last.price)+' · 손절 기준 '+fmt(last.stop)+(last.long?' 미만':' 초과')
   if(last.target!=null)label+=(last.long?" · 목표 고점 ":" · 목표 저점 ")+fmt(last.target)
  }
- label+=ictAlert(pending,closed,d.past)
+ if(!d.stock)label+=ictAlert(pending,closed,d.past)
  const info=$('ictInfo')
  if(info.textContent!==label)info.textContent=label
  ctx.save()

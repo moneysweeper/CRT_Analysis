@@ -64,6 +64,12 @@ if(require.main===module)http.createServer(async(req,res)=>{
  const finish=(code,body='')=>{res.statusCode=code;res.end(body)}
  try{
   const {pathname,searchParams:q}=new URL(req.url,'http://localhost')
+  if(pathname==='/api/stock'){
+   res.setHeader('Content-Type','application/json')
+   res.setHeader('Cache-Control','no-store')
+   try{return finish(200,JSON.stringify(await require('./stocks').stock(q.get('name'),q.get('period'))))}
+   catch{return finish(502,'{}')}
+  }
   if(pathname==='/api/ict'||pathname==='/api/ob'){
    res.setHeader('Content-Type','application/json')
    if(req.method!=='POST'||(pathname==='/api/ob'?req.headers['x-ob']!=='1':req.headers['x-ict']!=='5'))return finish(403)

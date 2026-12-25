@@ -9,7 +9,7 @@ if(typeof module!=='undefined')module.exports=confirmedFvg
 
 const alertState=new Map()
 function obAlert(d){
- if(!d||d.past||document.hidden||!$('ob').checked||!['1h','4h'].includes(display))return ''
+ if(!d||d.stock||d.past||document.hidden||!$('ob').checked||!['1h','4h'].includes(display))return ''
  const closed=d.bars.slice(0,-1)
  if(!confirmedBlocks(closed,display,Date.now()).length)return ''
  return '오더블록 '+frames[display]+requestAlert('ob',closed.at(-1)[6]+1)
