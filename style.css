@@ -15,10 +15,12 @@ button:hover,.periods select:focus{background:#26313e;color:white}
 nav{display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{border-radius:0;border-bottom:3px solid transparent;padding:14px 0}
 nav b,nav span{display:block}nav span{font-size:19px;font-weight:600;color:white}
-nav .active{background:#102725;border-color:var(--green)}
+nav .active{border-color:var(--green);color:white}
 .tools,nav{border-bottom:1px solid var(--edge)}
 .tools{padding:12px 18px}
-aside .active{background:#163531;color:#63e5cd}
+aside .active{box-shadow:inset 3px 0 var(--green);color:white}
+button.long-sweep{background:rgba(65,215,133,.19)}
+button.short-sweep{background:rgba(255,88,105,.19)}
 a{text-decoration:none}
 select{padding:5px}
 input{accent-color:var(--green)}

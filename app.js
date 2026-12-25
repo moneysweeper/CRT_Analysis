@@ -53,6 +53,12 @@ function buttons(id,items,active,action){
  const btn=document.createElement('button')
  btn.innerHTML=label
  btn.className=i===active?'active':''
+ const bars=data[coins[i]]?.bars
+ if(bars){
+ const [state]=sweep(bars.at(-2),bars.at(-1))
+ if(state==='롱 스윕')btn.classList.add('long-sweep')
+ if(state==='숏 스윕')btn.classList.add('short-sweep')
+ }
  btn.setAttribute('aria-pressed',i===active)
  btn.onclick=()=>action(i)
  return btn
