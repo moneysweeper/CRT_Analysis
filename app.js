@@ -90,7 +90,7 @@ function render(){
  $('state').innerHTML=(frames[frame]+(d.past?' 과거 · ':' 진행 · '))+signal(b)
  $('levels').innerHTML=[['기준봉 KST',time(a[0],true)],['고가 · H',fmt(a[2])],['중간값 · EQ',fmt((a[2]+a[3])/2)],['저가 · L',fmt(a[3])],['직전 마감 판정',signal(b,b.length-2)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
  }else $('state').textContent=busy?'조회 중':'시세 연결 실패'
- clock();draw()
+ clock();draw();updateObAlert()
 }
 let chartData,chartId=0,loading=false
 function chartBars(){
@@ -322,7 +322,12 @@ $('range').onchange=()=>{saveSettings();draw()}
 $('fvg').checked=saved.fvg===true
 $('fvg').onchange=()=>{saveSettings();draw()}
 $('ob').checked=saved.ob===true
-$('ob').onchange=()=>{saveSettings();draw()}
+function updateObAlert(){
+ const el=$('obAlert')
+ el.textContent=obAlert(data[coin]&&chartBars())
+ el.hidden=!el.textContent
+}
+$('ob').onchange=()=>{saveSettings();draw();updateObAlert()}
 function draw(){
  const info=$('obInfo')
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
