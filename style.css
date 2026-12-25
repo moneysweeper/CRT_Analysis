@@ -91,4 +91,3 @@ aside{line-height:1.2;padding-block:8px}
 @media(max-width:375px){#markets{padding-inline:4px;gap:2px}#markets small{font-size:10px}}
 .observations{padding:6px 0;font-size:12px}.observations dd{margin:0 0 6px}
 #ictInfo{font-size:12px;color:#ffc665;padding:4px 0}.overlays{flex-wrap:wrap;column-gap:8px}
-#liquidityInfo{font-size:12px;color:#bb98ff;padding:3px 0}

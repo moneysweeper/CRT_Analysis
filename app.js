@@ -318,7 +318,6 @@ $('ob').checked=saved.ob===true
 $('ob').onchange=()=>{saveSettings();draw()}
 function draw(){
  const info=$('obInfo')
- $('liquidityInfo').hidden=!$('liquidity').checked||!chartBars()||!data[coin]
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
  info.hidden=!$('ob').checked
  if(!chartBars()||!data[coin]||chartBars().past){
