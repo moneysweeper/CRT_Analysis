@@ -3,7 +3,7 @@ const fs=require('node:fs/promises')
 const confirmedBlocks=require('./order-block')
 const scan=require('./ict')
 const confirmedFvg=require('./alerts')
-const assets=new Set('index.html calculator.html style.css app.js ict.js liquidity.js order-block.js sessions.js snapshot.js'.split(' '))
+const assets=new Set('index.html calculator.html style.css app.js crt.js ict.js liquidity.js order-block.js sessions.js snapshot.js'.split(' '))
 const types={html:'text/html',css:'text/css',js:'text/javascript'}
 const kst=t=>new Date(t+32400000).toISOString().slice(0,16).replace('T',' ')+' KST'
 

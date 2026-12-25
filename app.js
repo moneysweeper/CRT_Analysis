@@ -10,13 +10,13 @@ function readSettings(){
 }
 function saveSettings(){
  try{
- localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,coin,display,frame,count:$('count').value,liquidity:$('liquidity').checked,ict:$('ict').checked,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
+ localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,coin,display,frame,count:$('count').value,crtSignal:$('crtSignal').checked,liquidity:$('liquidity').checked,ict:$('ict').checked,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
  }catch{/* Storage may be disabled. Keep the dashboard usable. */}
 }
 const saved=readSettings()
 let display=Object.keys(autoBase).includes(saved.display)?saved.display:'5m'
 let coin=coins.includes(saved.coin)?saved.coin:'BTC'
-let frame=Object.values(autoBase).includes(saved.frame)?saved.frame:autoBase[display]
+let frame=[...Object.values(autoBase),"1w"].includes(saved.frame)?saved.frame:autoBase[display]
 let request=0,busy=false
 if([...$('count').options].some(o=>o.value===saved.count))$('count').value=saved.count
 let data={},hover=null
@@ -118,7 +118,7 @@ async function loadChart(reset=true){
  render()
 }
 for(const key of Object.keys(autoBase))$('chart').add(new Option(frames[key],key))
-for(const key of new Set(Object.values(autoBase)))$('base').add(new Option(frames[key],key))
+for(const key of new Set([...Object.values(autoBase),"1w"]))$('base').add(new Option(frames[key],key))
 $('chart').value=display
 $('base').value=frame
 function changeBase(value){
@@ -131,7 +131,7 @@ function changeBase(value){
 }
 $('chart').onchange=e=>{
  display=e.target.value
- changeBase(autoBase[display])
+ changeBase($('crtSignal').checked&&crtPairs[display]||autoBase[display])
 }
 $('base').onchange=e=>changeBase(e.target.value)
 function clock(){
@@ -315,6 +315,11 @@ function drawGaps({ctx,d,n,w,h,x,y,line,text,pointer}){
 
 $('liquidity').checked=saved.liquidity===true
 $('liquidity').onchange=()=>{saveSettings();draw()}
+$('crtSignal').checked=saved.crtSignal===true
+$('crtSignal').onchange=()=>{
+ if($('crtSignal').checked&&crtPairs[display]&&frame!==crtPairs[display])return changeBase(crtPairs[display])
+ saveSettings();draw()
+}
 $('ict').checked=saved.ict===true
 $('ict').onchange=()=>{saveSettings();draw()}
 $('range').checked=saved.range!==false
@@ -325,6 +330,7 @@ $('ob').checked=saved.ob===true
 $('ob').onchange=()=>{saveSettings();draw()}
 function draw(){
  const info=$('obInfo')
+ $('crtSignalInfo').hidden=!$('crtSignal').checked||!chartBars()||!data[coin]
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
  info.hidden=!$('ob').checked
  if(!chartBars()||!data[coin]||chartBars().past){
@@ -428,6 +434,7 @@ function plot(canvas,reference){
  if($('fvg').checked)drawGaps({ctx,d,n,w,h,x,y,line,text,pointer})
  if(liq)liquidity.paint(liq,{ctx,w,h,x,y,line,text})
  if(!reference&&$('ict').checked)paintICT({ctx,d,n,w,h,x,y,line,text})
+ if(!reference&&$('crtSignal').checked)paintCRT({ctx,d,n,w,h,x,y,line,text})
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
  ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)
