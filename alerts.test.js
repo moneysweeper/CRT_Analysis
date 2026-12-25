@@ -34,33 +34,6 @@ test('no notification before confirmation, on an old gap or at entry',async()=>{
   assert.equal(await post('SOL','30m',end),204)
  }
 })
-test('chart requires visible checked ICT and ignores repeated redraws',async()=>{
- const vm=require('node:vm'),fs=require('node:fs')
- const requests=[],box={checked:false}
- const ctx=vm.createContext({URLSearchParams,AbortSignal,document:{hidden:false},$:()=>box,
-  display:'30m',coin:'ADA',Date:{now:()=>end},draw:()=>{},fetch:async url=>{
-   requests.push(url)
-   return {status:200,headers:{get:()=>'application/json'}}
-  }})
- vm.runInContext(fs.readFileSync('alerts.js','utf8')+'\n'+fs.readFileSync('ict.js','utf8'),ctx)
- const data=bars(rows,1800000)
- const render=past=>ctx.ictAlert(scan(data).pending,data,past)
- render(false)
- box.checked=true
- render(true)
- ctx.document.hidden=true
- render(false)
- ctx.document.hidden=false
- ctx.display='15m'
- render(false)
- assert.equal(requests.length,0)
- ctx.display='30m'
- render(false)
- render(false)
- assert.equal(requests.length,1)
- assert.match(requests[0],/coin=ADA&period=30m/)
-})
-
 function blockRows(up){
  const flat=[11,9,10]
  return [[11,5,10],...Array(10).fill(flat),[15,9,10],...Array(10).fill(flat),up?[17,9,16]:[11,3,4]]
@@ -86,30 +59,6 @@ test('reject other OB intervals, old blocks and intrabar wicks',async()=>{
   assert.equal(await dispatch('BTC','1h',end,'ob'),204)
  }
 })
-test('OB checkbox, live candle exclusion and browser deduplication',async()=>{
- const vm=require('node:vm'),fs=require('node:fs')
- const requests=[],box={checked:false}
- const ctx=vm.createContext({URLSearchParams,AbortSignal,document:{hidden:false},$:()=>box,
-  display:'4h',frames:{'4h':'4시간'},coin:'SOL',Date:{now:()=>end},draw:()=>{},updateObAlert:()=>{},fetch:async url=>{
-   requests.push(url)
-   return {status:200,headers:{get:()=>'application/json'}}
-  }})
- vm.runInContext(fs.readFileSync('alerts.js','utf8')+'\n'+fs.readFileSync('order-block.js','utf8'),ctx)
- const data=bars(blockRows(true),14400000)
- const d={bars:[...data,[]]}
- ctx.obAlert(d)
- box.checked=true
- ctx.obAlert({bars:data})
- ctx.obAlert({...d,past:true})
- ctx.display='30m'
- ctx.obAlert(d)
- assert.equal(requests.length,0)
- ctx.display='4h'
- ctx.obAlert(d)
- ctx.obAlert(d)
- assert.deepEqual(requests,['/api/ob?coin=SOL&period=4h&end='+end])
-})
-
 test('only the five dashboard symbols can trigger either alert',async()=>{
  const post=dispatcher(async()=>bars([[10,8,9]],14400000),async()=>{},()=>end)
  for(const kind of ['ict','ob']){
@@ -117,4 +66,37 @@ test('only the five dashboard symbols can trigger either alert',async()=>{
    assert.equal(await post(symbol,'4h',end,kind),204)
   assert.equal(await post('OTHER','4h',end,kind),400)
  }
+})
+
+test('server scans only due closes for all five symbols without a browser',async()=>{
+ for(const [offset,count] of [[0,20],[1800000,5],[3600000,10],[14400000,15]]){
+  let now=end+offset
+  const calls=[],messages=[]
+  const tick=dispatcher.monitor(async(symbol,period)=>{
+   calls.push(symbol+period)
+   const step=confirmed.alertStep(period==='1d'?'ob':'ict',period)
+   return bars(period==='1d'?blockRows(true):rows,step).map(b=>{
+    b[0]+=offset;b[6]+=offset;return b
+   })
+  },async msg=>messages.push(msg),()=>now)
+  await tick()
+  assert.equal(calls.length,0)
+  now+=6000
+  await Promise.all([tick(),tick()])
+  await tick()
+  assert.equal(calls.length,count)
+  assert.equal(new Set(calls).size,count)
+  assert.equal(messages.length,count)
+ }
+})
+test('failure retries only the failed symbol',async()=>{
+ let now=end+1806000,reads=0
+ const tick=dispatcher.monitor(async()=>{
+  if(++reads===1)throw Error()
+  return [[0,1,1,1,1,0,end+1799999]]
+ },()=>{},()=>now)
+ await tick()
+ now+=10000
+ await tick()
+ assert.equal(reads,6)
 })
