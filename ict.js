@@ -130,7 +130,7 @@ function paintICT({ctx,d,n,w,h,x,y,line,text}){
   label+=' · 최근 '+(last.long?'롱 ':'숏 ')+time(stamp,true)+' KST · 종가 '+fmt(last.price)+' · 손절 기준 '+fmt(last.stop)+(last.long?' 미만':' 초과')
   if(last.target!=null)label+=(last.long?" · 목표 고점 ":" · 목표 저점 ")+fmt(last.target)
  }
- label+=ictAlert(pending,closed,d.past,d.stock?d:null)
+ if(!d.offline)label+=ictAlert(pending,closed,d.past,d.stock?d:null)
  const info=$('ictInfo')
  if(info.textContent!==label)info.textContent=label
  ctx.save()

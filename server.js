@@ -4,8 +4,8 @@ const confirmedBlocks=require('./order-block')
 const {symbols,stock}=require('./stocks')
 const scan=require('./ict')
 const confirmedFvg=require('./alerts')
-const assets=new Set('index.html calculator.html style.css app.js ict.js alerts.js liquidity.js order-block.js sessions.js snapshot.js'.split(' '))
-const types={html:'text/html',css:'text/css',js:'text/javascript'}
+const assets=new Set('index.html calculator.html style.css app.js ict.js alerts.js liquidity.js order-block.js sessions.js snapshot.js 005930.KS.json 066570.KS.json'.split(' '))
+const types={json:'application/json',html:'text/html',css:'text/css',js:'text/javascript'}
 const kst=t=>new Date(t+32400000).toISOString().slice(0,16).replace('T',' ')+' KST'
 
 async function market(symbol,period){
@@ -73,6 +73,7 @@ if(require.main===module)http.createServer(async(req,res)=>{
  const finish=(code,body='')=>{res.statusCode=code;res.end(body)}
  try{
   const {pathname,searchParams:q}=new URL(req.url,'http://localhost')
+  if(pathname==='/health')return finish(200,'ok')
   if(pathname==='/api/stock'){
    res.setHeader('Content-Type','application/json')
    res.setHeader('Cache-Control','no-store')

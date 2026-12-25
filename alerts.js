@@ -25,7 +25,7 @@ if(typeof module!=='undefined')module.exports=Object.assign(confirmedFvg,{stockW
 
 const alertState=new Map()
 function obAlert(d){
- if(!d||d.past||document.hidden||!$('ob').checked||!alertStep('ob',display))return ''
+ if(!d||d.offline||d.past||document.hidden||!$('ob').checked||!alertStep('ob',display))return ''
  const closed=d.closed?d.bars:d.bars.slice(0,-1)
  if(!confirmedBlocks(closed,display,Date.now(),d.stock?d:null).length)return ''
  return '오더블록 '+frames[display]+requestAlert('ob',closed.at(-1)[6]+1)

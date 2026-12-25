@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: crt-analysis-web
+    runtime: node
+    plan: free
+    branch: feature/crt-dashboard
+    buildCommand: node --check server.js
+    startCommand: node server.js
+    healthCheckPath: /health
