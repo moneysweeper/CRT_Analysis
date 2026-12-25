@@ -1,5 +1,5 @@
 // Input consists exclusively of closed candles. Confirm pivots one bar later.
-function scanICT(b){
+function scanICTShort(b){
  const entries=[]
  let high,low,s
  for(let i=2;i<b.length;i++){
@@ -39,36 +39,62 @@ function scanICT(b){
  return {entries,pending:s}
 }
 
+function scanICT(b){
+ // Reflect prices so both directions share exactly the same confirmation rules.
+ const short=scanICTShort(b)
+ const long=scanICTShort(b.map(([t,o,h,l,c])=>[t,-o,-l,-h,-c]))
+ function restore(e){
+  const {gap,stop,protectedLow,floor,lh,price,target,...rest}=e
+  return {...rest,long:true,stop:-stop,protectedHigh:-protectedLow,hl:lh,
+   ceiling:floor==null?undefined:-floor,price:price==null?undefined:-price,
+   target:target==null?undefined:-target,
+   gap:gap && {start:gap.start,lower:-gap.upper,upper:-gap.lower}}
+ }
+ const entries=short.entries.concat(long.entries.map(restore)).sort((a,b)=>a.i-b.i)
+ const pending=[short.pending,long.pending && restore(long.pending)].filter(Boolean)
+ return {entries,pending}
+}
+
+function ictStage(s){
+ const side=s.long?'롱 ':'숏 '
+ if(s.gap)return side+(s.long?'FVG 반등 대기':'FVG 반락 대기')
+ if(s.bos)return side+'FVG 확인 중'
+ if(s.hl||s.lh)return side+(s.long?'상승 BOS 대기':'하락 BOS 대기')
+ if(s.choch)return side+(s.long?'높은 저점 대기':'낮은 고점 대기')
+ return side+'스윕 · CHoCH 대기'
+}
+
 function paintICT({ctx,d,n,w,h,x,y,line,text}){
  const closed=d.past?d.bars:d.bars.slice(0,-1)
- const {entries,pending:s}=scanICT(closed)
+ const {entries,pending}=scanICT(closed)
  const offset=d.bars.length-n
- const stage=s?.gap?'FVG 반락 대기':s?.bos?'FVG 확인 중':s?.lh?'하락 BOS 대기':s?.choch?'CHoCH · 낮은 고점 대기':s?'스윕 · CHoCH 대기':'고점 스윕 대기'
+ const stage=pending.map(ictStage).join(' / ')||'고점·저점 스윕 대기'
  const last=entries.at(-1)
  let label=(d.past?'과거 · ':'')+'ICT '+stage
  if(last && last.i>=offset){
   const bar=closed[last.i]
   const stamp=bar[6]!=null?bar[6]+1:bar[0]+900000
-  label+=' · 최근 숏 '+time(stamp,true)+' KST · 종가 '+fmt(last.price)+' · 손절 기준 '+fmt(last.stop)+' 초과'
-  if(last.target!=null)label+=" · 목표 저점 "+fmt(last.target)
+  label+=' · 최근 '+(last.long?'롱 ':'숏 ')+time(stamp,true)+' KST · 종가 '+fmt(last.price)+' · 손절 기준 '+fmt(last.stop)+(last.long?' 미만':' 초과')
+  if(last.target!=null)label+=(last.long?" · 목표 고점 ":" · 목표 저점 ")+fmt(last.target)
  }
  const info=$('ictInfo')
  if(info.textContent!==label)info.textContent=label
  ctx.save()
  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
- for(const e of s?.gap?[...entries,s]:entries){
+ for(const e of entries.concat(pending.filter(e=>e.gap))){
   if(e.i!=null && e.i<offset)continue
-  const left=x(e.gap.start-offset),right=e===s?w:x(e.i-offset)
+  const left=x(e.gap.start-offset),right=e.i==null?w:x(e.i-offset)
   const upper=y(e.gap.upper),lower=y(e.gap.lower)
-  ctx.fillStyle='rgba(255,177,66,.18)'
+  ctx.fillStyle=e.long?'rgba(54,213,187,.18)':'rgba(255,177,66,.18)'
   ctx.fillRect(left,upper,right-left,lower-upper)
-  line(left,lower,right,lower,'#ffc665',[3,3])
-  if(e===s)continue
-  const t=y(closed[e.i][2])
-  line(right,t,right,t-10,'#ff617e')
+  const edge=e.long?upper:lower
+  line(left,edge,right,edge,e.long?'#36d5bb':'#ffc665',[3,3])
+  if(e.i==null)continue
+  const t=y(closed[e.i][e.long?3:2])
+  line(right,t,right,t+(e.long?10:-10),e.long?'#36d5bb':'#ff617e')
   const l=Math.max(0,Math.min(w-48,right-24))
-  ctx.fillStyle='#88233f';ctx.fillRect(l,t-23,48,14)
-  text('ICT 숏',l+6,t-12,'#fff')
+  ctx.fillStyle=e.long?'#086452':'#88233f';ctx.fillRect(l,t+(e.long?9:-23),48,14)
+  text(e.long?'ICT 롱':'ICT 숏',l+6,t+(e.long?20:-12),'#fff')
  }
  ctx.restore()
 }
