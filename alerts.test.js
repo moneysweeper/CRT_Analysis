@@ -59,3 +59,52 @@ test('chart requires visible checked ICT and ignores repeated redraws',async()=>
  assert.equal(requests.length,1)
  assert.match(requests[0],/coin=ADA&period=30m/)
 })
+
+function blockRows(up){
+ const flat=[11,9,10]
+ return [[11,5,10],...Array(10).fill(flat),[15,9,10],...Array(10).fill(flat),up?[17,9,16]:[11,3,4]]
+}
+for(const [period,step] of [['1h',3600000],['4h',14400000]]){
+ for(const up of [true,false])test(period+' confirmed OB '+(up?'bull':'bear'),async()=>{
+  const data=bars(blockRows(up),step)
+  const messages=[]
+  const post=dispatcher(async()=>data,async text=>messages.push(text),()=>end)
+  if(period==='1h')await post('ETH',period,end,'ict')
+  await Promise.all([1,2,3].map(()=>post('ETH',period,end,'ob')))
+  assert.equal(messages.length,1)
+  assert.match(messages[0],up?/상승 오더블록/:/하락 오더블록/)
+  assert.match(messages[0],period==='1h'?/1시간봉/:/4시간봉/)
+ })
+}
+test('reject other OB intervals, old blocks and intrabar wicks',async()=>{
+ const post=dispatcher(null,null,()=>end)
+ for(const period of ['1m','3m','5m','15m','30m','1d'])
+  assert.equal(await post('BTC',period,end,'ob'),400)
+ for(const rows of [blockRows(true).concat([[17,14,16]]),blockRows(true).with(-1,[17,9,10])]){
+  const dispatch=dispatcher(async()=>bars(rows,3600000),null,()=>end)
+  assert.equal(await dispatch('BTC','1h',end,'ob'),204)
+ }
+})
+test('OB checkbox, live candle exclusion and browser deduplication',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs')
+ const requests=[],box={checked:false}
+ const ctx=vm.createContext({URLSearchParams,AbortSignal,document:{hidden:false},$:()=>box,
+  display:'4h',frames:{'4h':'4시간'},coin:'SOL',Date:{now:()=>end},draw:()=>{},updateObAlert:()=>{},fetch:async url=>{
+   requests.push(url)
+   return {status:200,headers:{get:()=>'application/json'}}
+  }})
+ vm.runInContext(fs.readFileSync('alerts.js','utf8')+'\n'+fs.readFileSync('order-block.js','utf8'),ctx)
+ const data=bars(blockRows(true),14400000)
+ const d={bars:[...data,[]]}
+ ctx.obAlert(d)
+ box.checked=true
+ ctx.obAlert({bars:data})
+ ctx.obAlert({...d,past:true})
+ ctx.display='30m'
+ ctx.obAlert(d)
+ assert.equal(requests.length,0)
+ ctx.display='4h'
+ ctx.obAlert(d)
+ ctx.obAlert(d)
+ assert.deepEqual(requests,['/api/ob?coin=SOL&period=4h&end='+end])
+})

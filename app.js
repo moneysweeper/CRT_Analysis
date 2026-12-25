@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const coins=Object.keys(history15)
 const frames={'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
 const green='#36d5bb',red='#ff617e',gray='#a6b0c6'
-const autoBase={'1m':'15m','3m':'30m','5m':'1h','15m':'4h','30m':'4h','1h':'1d'}
+const autoBase={'1m':'15m','3m':'30m','5m':'1h','15m':'4h','30m':'4h','1h':'1d','4h':'1d'}
 const storageKey='crt.dashboard.v1'
 function readSettings(){
  try{return JSON.parse(localStorage.getItem(storageKey)) || {}}
@@ -83,7 +83,7 @@ function render(){
  $('state').innerHTML=(frames[frame]+(d.past?' 과거 · ':' 진행 · '))+signal(b)
  $('levels').innerHTML=[['기준봉 KST',time(a[0],true)],['고가 · H',fmt(a[2])],['중간값 · EQ',fmt((a[2]+a[3])/2)],['저가 · L',fmt(a[3])],['직전 마감 판정',signal(b,b.length-2)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
  }else $('state').textContent=busy?'조회 중':'시세 연결 실패'
- clock();draw()
+ clock();draw();updateObAlert()
 }
 let chartData,chartId=0,loading=false
 function chartBars(){
@@ -315,7 +315,12 @@ $('range').onchange=()=>{saveSettings();draw()}
 $('fvg').checked=saved.fvg===true
 $('fvg').onchange=()=>{saveSettings();draw()}
 $('ob').checked=saved.ob===true
-$('ob').onchange=()=>{saveSettings();draw()}
+function updateObAlert(){
+ const el=$('obAlert')
+ el.textContent=obAlert(data[coin]&&chartBars())
+ el.hidden=!el.textContent
+}
+$('ob').onchange=()=>{saveSettings();draw();updateObAlert()}
 function draw(){
  const info=$('obInfo')
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]

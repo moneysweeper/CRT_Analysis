@@ -1,5 +1,6 @@
 const http=require('node:http')
 const fs=require('node:fs/promises')
+const confirmedBlocks=require('./order-block')
 const scan=require('./ict')
 const confirmedFvg=require('./alerts')
 const assets=new Set('index.html calculator.html style.css app.js ict.js alerts.js liquidity.js order-block.js sessions.js snapshot.js'.split(' '))
@@ -26,10 +27,10 @@ async function telegram(text){
 }
 function dispatcher(read,send,now=Date.now){
  const jobs=new Map()
- return async (symbol,period,end)=>{
-  const step=period==='30m'?1800000:period==='1h'?3600000:0
+ return async (symbol,period,end,kind="ict")=>{
+  const step=kind==='ob'?(period==='4h'?14400000:period==='1h'?3600000:0):period==='30m'?1800000:period==='1h'?3600000:0
   if(!['BTC','ETH','SOL','ADA','NEAR'].includes(symbol)||!step||end!==Math.floor(now()/step)*step)return 400
-  const key=[symbol,period,end].join('/')
+  const key=[kind,symbol,period,end].join('/')
   for(const [id,item] of jobs)if(item.until<=now())jobs.delete(id)
   if(jobs.has(key))return jobs.get(key).result
   const item={until:end+step}
@@ -38,6 +39,13 @@ function dispatcher(read,send,now=Date.now){
    try{
     const bars=await read(symbol,period)
     if(bars.at(-1)?.[6]+1!==end)throw Error('stale')
+    if(kind==='ob'){
+     const blocks=confirmedBlocks(bars,period,now())
+     if(!blocks.length)return 204
+     const lines=blocks.map(z=>(z.bullish?'🟢 상승':'🔴 하락')+' 오더블록 · '+z.bottom+' ~ '+z.top+' USDT')
+     await send(['오더블록 확정 · '+symbol+'/USDT · '+(period==='4h'?'4시간봉':'1시간봉'),...lines,'확정 '+kst(end)].join('\n'))
+     return 200
+    }
     const signals=confirmedFvg(scan(bars).pending,bars,period,now())
     if(!signals.length)return 204
     const lines=signals.map(s=>(s.long?'🟢 롱 · FVG 반등 대기':'🔴 숏 · FVG 반락 대기')+'\nFVG '+s.gap.lower+' ~ '+s.gap.upper+' USDT')
@@ -56,11 +64,11 @@ if(require.main===module)http.createServer(async(req,res)=>{
  const finish=(code,body='')=>{res.statusCode=code;res.end(body)}
  try{
   const {pathname,searchParams:q}=new URL(req.url,'http://localhost')
-  if(pathname==='/api/ict'){
+  if(pathname==='/api/ict'||pathname==='/api/ob'){
    res.setHeader('Content-Type','application/json')
-   if(req.method!=='POST'||req.headers['x-ict']!=='5')return finish(403)
+   if(req.method!=='POST'||(pathname==='/api/ob'?req.headers['x-ob']!=='1':req.headers['x-ict']!=='5'))return finish(403)
    if(!process.env.TELEGRAM_BOT_TOKEN||!process.env.TELEGRAM_CHAT_ID)return finish(503)
-   return finish(await dispatch(q.get('coin'),q.get('period'),Number(q.get('end'))))
+   return finish(await dispatch(q.get('coin'),q.get('period'),Number(q.get('end')),pathname.slice(5)))
   }
   const file=pathname==='/'?'index.html':pathname.slice(1)
   if(!assets.has(file))return finish(404)
