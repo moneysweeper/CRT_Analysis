@@ -49,7 +49,6 @@ function signal(b,i=b.length-1){
  return '<b class="'+cls+'">'+label+'</b>'
 }
 function buttons(id,items,active,action){
- const scroll=$(id).scrollLeft
  $(id).replaceChildren(...items.map((label,i)=>{
  const btn=document.createElement('button')
  btn.innerHTML=label
@@ -64,12 +63,6 @@ function buttons(id,items,active,action){
  btn.onclick=()=>action(i)
  return btn
  }))
- $(id).scrollLeft=scroll
- if(id==='coins'&&$(id).dataset.selected!==coin){
-  $(id).dataset.selected=coin
-  const btn=$(id).children[active]
-  $(id).scrollLeft=btn.offsetLeft-$(id).offsetLeft-( $(id).clientWidth-btn.offsetWidth)/2
- }
 }
 function render(){
  const labels=coins.map(c=>{
