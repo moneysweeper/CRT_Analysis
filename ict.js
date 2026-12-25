@@ -64,6 +64,59 @@ function ictStage(s){
  return side+'스윕 · CHoCH 대기'
 }
 
+// Place pivots on their source candle and gaps on their third (confirmation) candle.
+function ictSteps(e){
+ const up=!!e.long
+ return [
+  [e.sweep,'1 SWEEP',up],
+  [e.choch,'2 CHoCH',!up],
+  [up?e.hl:e.lh,up?'3 HL':'3 LH',up],
+  [e.bos,'4 BOS',!up],
+  [e.gap && e.gap.start+2,'5 FVG',up],
+  [e.i,up?'6 ICT 롱':'6 ICT 숏',up]
+ ].filter(([i])=>i!=null)
+}
+
+function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
+ const marks=[]
+ ctx.font='11px system-ui'
+ for(const e of setups){
+  for(const [i,label,below] of ictSteps(e)){
+   if(i<offset)continue
+   const px=x(i-offset),py=y(closed[i][below?3:2])
+   const width=Math.ceil(ctx.measureText(label).width)+10
+   const left=Math.max(0,Math.min(w-width,px-width/2))
+   marks.push({px,py,left,width,label,below,long:e.long,entry:i===e.i})
+  }
+ }
+ // Reserve entry labels first. Stagger adjacent steps, including simultaneous BOS/FVG.
+ const placed=[]
+ for(const m of marks.sort((a,b)=>Number(b.entry)-Number(a.entry)||b.px-a.px)){
+  const {px,py,left,width,below}=m
+  findSlot: for(const down of [below,!below]){
+   for(let distance=7;distance<h;distance+=18){
+    const top=Math.round(down?py+distance:py-distance-16)
+    if(top<1||top+16>=h)break
+    if(placed.some(r=>Math.abs(top-r.top)<18 && left<r.left+r.width+2 && left+width+2>r.left))continue
+    m.top=top
+    m.color=m.long?'#36d5bb':'#ff7893'
+    placed.push(m)
+    line(px,py,px,down?top:top+16,m.color,[2,2])
+    ctx.fillStyle=m.color
+    ctx.fillRect(px-1.5,py-1.5,3,3)
+    break findSlot
+   }
+  }
+ }
+ for(const {left,top,width,label,color,entry} of placed){
+  ctx.fillStyle=entry?color:'#101520'
+  ctx.fillRect(left,top,width,16)
+  ctx.fillStyle=color
+  ctx.fillRect(left,top,2,16)
+  text(label,left+5,top+12,entry?'#070d15':color)
+ }
+}
+
 function paintICT({ctx,d,n,w,h,x,y,line,text}){
  const closed=d.past?d.bars:d.bars.slice(0,-1)
  const {entries,pending}=scanICT(closed)
@@ -89,13 +142,9 @@ function paintICT({ctx,d,n,w,h,x,y,line,text}){
   ctx.fillRect(left,upper,right-left,lower-upper)
   const edge=e.long?upper:lower
   line(left,edge,right,edge,e.long?'#36d5bb':'#ffc665',[3,3])
-  if(e.i==null)continue
-  const t=y(closed[e.i][e.long?3:2])
-  line(right,t,right,t+(e.long?10:-10),e.long?'#36d5bb':'#ff617e')
-  const l=Math.max(0,Math.min(w-48,right-24))
-  ctx.fillStyle=e.long?'#086452':'#88233f';ctx.fillRect(l,t+(e.long?9:-23),48,14)
-  text(e.long?'ICT 롱':'ICT 숏',l+6,t+(e.long?20:-12),'#fff')
  }
+ drawICTSteps(entries.concat(pending),closed,offset,{ctx,w,h,x,y,line,text})
  ctx.restore()
 }
 if(typeof module!=='undefined')module.exports=scanICT
+if(typeof module!=='undefined')module.exports.steps=ictSteps

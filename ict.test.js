@@ -23,3 +23,13 @@ assert.equal(run(bullish.with(9,[17,16,16])).entries.length,0)
 assert.equal(run(bullish.slice(0,-1).concat([[17,13,13.5],bullish.at(-1)])).entries.length,0)
 assert.equal(run(bullish.with(3,[11,7,7.5])).entries.length,0)
 assert.equal(run([[19,15,17],[20,14,18],...bullish]).entries.at(-1).target,20)
+
+for(const rows of [bars,bullish]){
+ const steps=scan.steps(run(rows).entries[0])
+ assert.deepEqual(steps.map(([i])=>i),[3,4,6,8,8,9])
+ assert.deepEqual(steps.map(([,label])=>label),[
+  '1 SWEEP','2 CHoCH',rows===bars?'3 LH':'3 HL','4 BOS','5 FVG',rows===bars?'6 ICT 숏':'6 ICT 롱'
+ ])
+ const setup=run(rows.slice(0,-1)).pending.find(e=>e.gap)
+ assert.deepEqual(scan.steps(setup),steps.slice(0,5))
+}
