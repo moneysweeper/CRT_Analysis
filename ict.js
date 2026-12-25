@@ -130,6 +130,7 @@ function paintICT({ctx,d,n,w,h,x,y,line,text}){
   label+=' · 최근 '+(last.long?'롱 ':'숏 ')+time(stamp,true)+' KST · 종가 '+fmt(last.price)+' · 손절 기준 '+fmt(last.stop)+(last.long?' 미만':' 초과')
   if(last.target!=null)label+=(last.long?" · 목표 고점 ":" · 목표 저점 ")+fmt(last.target)
  }
+ label+=ictAlert(pending,closed,d.past)
  const info=$('ictInfo')
  if(info.textContent!==label)info.textContent=label
  ctx.save()
@@ -148,3 +149,22 @@ function paintICT({ctx,d,n,w,h,x,y,line,text}){
 }
 if(typeof module!=='undefined')module.exports=scanICT
 if(typeof module!=='undefined')module.exports.steps=ictSteps
+
+const alertState=new Map()
+function ictAlert(pending,closed,past){
+ if(past||document.hidden||!$('ict').checked||!confirmedFvg(pending,closed,display,Date.now()).length)return ''
+ const key=new URLSearchParams({coin,period:display,end:closed.at(-1)[6]+1}).toString()
+ for(const [id,item] of alertState)if(item.until<=Date.now())alertState.delete(id)
+ if(!alertState.has(key)){
+  const item={text:'전송 중',until:closed.at(-1)[6]+3600001}
+  alertState.set(key,item)
+  fetch('/api/ict?'+key,{method:'POST',headers:{'X-ICT':'5'},signal:AbortSignal.timeout(24000)})
+   .then(r=>{
+    if(r.status===503||[404,405].includes(r.status)||!r.headers.get('content-type')?.includes('application/json'))item.text='서버 설정 필요'
+    else if(r.status===200)item.text='전송 완료'
+    else throw Error()
+   }).catch(()=>{item.text='확인 실패 · 재시도 대기';item.until=Date.now()+30000})
+   .finally(()=>draw())
+ }
+ return ' · 텔레그램 '+alertState.get(key).text
+}

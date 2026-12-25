@@ -1,0 +1,71 @@
+const http=require('node:http')
+const fs=require('node:fs/promises')
+const scan=require('./ict')
+const confirmedFvg=require('./alerts')
+const assets=new Set('index.html calculator.html style.css app.js ict.js alerts.js liquidity.js order-block.js sessions.js snapshot.js'.split(' '))
+const types={html:'text/html',css:'text/css',js:'text/javascript'}
+const kst=t=>new Date(t+32400000).toISOString().slice(0,16).replace('T',' ')+' KST'
+
+async function market(symbol,period){
+ for(const host of ['data-api.binance.vision','api.binance.com']){
+  try{
+   const r=await fetch('https://'+host+'/api/v3/klines?symbol='+symbol+'USDT&interval='+period+'&limit=300',{signal:AbortSignal.timeout(6000)})
+   if(!r.ok)continue
+   const rows=await r.json()
+   if(rows.length===300 && rows.at(-1)[6]>=Date.now())return rows.slice(0,-1).map(r=>r.slice(0,7).map(Number))
+  }catch{}
+ }
+ throw Error('market')
+}
+async function telegram(text){
+ const r=await fetch('https://api.telegram.org/bot'+process.env.TELEGRAM_BOT_TOKEN+'/sendMessage',{
+  method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(8000),
+  body:JSON.stringify({chat_id:process.env.TELEGRAM_CHAT_ID,text})
+ })
+ if(!r.ok||!(await r.json()).ok)throw Error('telegram')
+}
+function dispatcher(read,send,now=Date.now){
+ const jobs=new Map()
+ return async (symbol,period,end)=>{
+  const step=period==='30m'?1800000:period==='1h'?3600000:0
+  if(!['BTC','ETH','SOL','ADA','NEAR'].includes(symbol)||!step||end!==Math.floor(now()/step)*step)return 400
+  const key=[symbol,period,end].join('/')
+  for(const [id,item] of jobs)if(item.until<=now())jobs.delete(id)
+  if(jobs.has(key))return jobs.get(key).result
+  const item={until:end+step}
+  jobs.set(key,item)
+  item.result=(async()=>{
+   try{
+    const bars=await read(symbol,period)
+    if(bars.at(-1)?.[6]+1!==end)throw Error('stale')
+    const signals=confirmedFvg(scan(bars).pending,bars,period,now())
+    if(!signals.length)return 204
+    const lines=signals.map(s=>(s.long?'🟢 롱 · FVG 반등 대기':'🔴 숏 · FVG 반락 대기')+'\nFVG '+s.gap.lower+' ~ '+s.gap.upper+' USDT')
+    await send(['ICT 5단계 확정 · '+symbol+'/USDT · '+(period==='30m'?'30분봉':'1시간봉'),...lines,kst(end),'6단계 진입 전'].join('\n'))
+    return 200
+   }catch{
+    item.until=now()+30000
+    return 502
+   }
+  })()
+  return item.result
+ }
+}
+const dispatch=dispatcher(market,telegram)
+if(require.main===module)http.createServer(async(req,res)=>{
+ const finish=(code,body='')=>{res.statusCode=code;res.end(body)}
+ try{
+  const {pathname,searchParams:q}=new URL(req.url,'http://localhost')
+  if(pathname==='/api/ict'){
+   res.setHeader('Content-Type','application/json')
+   if(req.method!=='POST'||req.headers['x-ict']!=='5')return finish(403)
+   if(!process.env.TELEGRAM_BOT_TOKEN||!process.env.TELEGRAM_CHAT_ID)return finish(503)
+   return finish(await dispatch(q.get('coin'),q.get('period'),Number(q.get('end'))))
+  }
+  const file=pathname==='/'?'index.html':pathname.slice(1)
+  if(!assets.has(file))return finish(404)
+  res.setHeader('Content-Type',types[file.split('.').pop()]+'; charset=utf-8')
+  finish(200,await fs.readFile(__dirname+'/'+file))
+ }catch{finish(500)}
+}).listen(Number(process.env.PORT)||3000,'0.0.0.0')
+module.exports=dispatcher
