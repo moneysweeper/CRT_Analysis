@@ -10,7 +10,7 @@ function readSettings(){
 }
 function saveSettings(){
  try{
- localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,coin,display,frame,count:$('count').value,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
+ localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,coin,display,frame,count:$('count').value,ict:$('ict').checked,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
  }catch{/* Storage may be disabled. Keep the dashboard usable. */}
 }
 const saved=readSettings()
@@ -306,6 +306,8 @@ function drawGaps({ctx,d,n,w,h,x,y,line,text,pointer}){
  ctx.restore()
 }
 
+$('ict').checked=saved.ict===true
+$('ict').onchange=()=>{saveSettings();draw()}
 $('range').checked=saved.range!==false
 $('range').onchange=()=>{saveSettings();draw()}
 $('fvg').checked=saved.fvg===true
@@ -314,6 +316,7 @@ $('ob').checked=saved.ob===true
 $('ob').onchange=()=>{saveSettings();draw()}
 function draw(){
  const info=$('obInfo')
+ $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
  info.hidden=!$('ob').checked
  if(!chartBars()||!data[coin]||chartBars().past){
   info.textContent=''
@@ -412,6 +415,7 @@ function plot(canvas,reference){
  const pointer=reference?crtHover:hover
  if($('ob').checked)drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info:reference?null:$('obInfo')})
  if($('fvg').checked)drawGaps({ctx,d,n,w,h,x,y,line,text,pointer})
+ if(!reference&&$('ict').checked)paintICT({ctx,d,n,w,h,x,y,line,text})
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
  ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)
