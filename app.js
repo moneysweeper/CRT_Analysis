@@ -10,7 +10,7 @@ function readSettings(){
 }
 function saveSettings(){
  try{
- localStorage.setItem(storageKey,JSON.stringify({coin,display,frame,count:$('count').value,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
+ localStorage.setItem(storageKey,JSON.stringify({coin,display,frame,count:$('count').value,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
  }catch{/* Storage may be disabled. Keep the dashboard usable. */}
 }
 const saved=readSettings()
@@ -299,6 +299,8 @@ function drawGaps({ctx,d,n,w,h,x,y,line,text,pointer}){
  ctx.restore()
 }
 
+$('range').checked=saved.range!==false
+$('range').onchange=()=>{saveSettings();draw()}
 $('fvg').checked=saved.fvg===true
 $('fvg').onchange=()=>{saveSettings();draw()}
 $('ob').checked=saved.ob===true
@@ -376,7 +378,7 @@ function plot(canvas,reference){
  ctx.fillRect(from,bodyTop,to-from,bodyHeight)
  ctx.strokeStyle=color+(active?'ff':'b3')
  ctx.lineWidth=1
- if(!reference)ctx.strokeRect(from,top,to-from,height)
+ if(!reference&&$('range').checked)ctx.strokeRect(from,top,to-from,height)
  for(const price of new Set([open,close])){
  if(price!==bar[2]&&price!==bar[3])line(from,y(price),to,y(price),ctx.strokeStyle)
  }
