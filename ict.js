@@ -130,7 +130,7 @@ function paintICT({ctx,d,n,w,h,x,y,line,text}){
   label+=' · 최근 '+(last.long?'롱 ':'숏 ')+time(stamp,true)+' KST · 종가 '+fmt(last.price)+' · 손절 기준 '+fmt(last.stop)+(last.long?' 미만':' 초과')
   if(last.target!=null)label+=(last.long?" · 목표 고점 ":" · 목표 저점 ")+fmt(last.target)
  }
- if(!d.stock)label+=ictAlert(pending,closed,d.past)
+ label+=ictAlert(pending,closed,d.past,d.stock?d:null)
  const info=$('ictInfo')
  if(info.textContent!==label)info.textContent=label
  ctx.save()
@@ -150,7 +150,7 @@ function paintICT({ctx,d,n,w,h,x,y,line,text}){
 if(typeof module!=='undefined')module.exports=scanICT
 if(typeof module!=='undefined')module.exports.steps=ictSteps
 
-function ictAlert(pending,closed,past){
- if(past||document.hidden||!$('ict').checked||!confirmedFvg(pending,closed,display,Date.now()).length)return ''
+function ictAlert(pending,closed,past,stock){
+ if(past||document.hidden||!$('ict').checked||!confirmedFvg(pending,closed,display,Date.now(),stock).length)return ''
  return requestAlert('ict',closed.at(-1)[6]+1)
 }

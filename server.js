@@ -1,6 +1,7 @@
 const http=require('node:http')
 const fs=require('node:fs/promises')
 const confirmedBlocks=require('./order-block')
+const {symbols,stock}=require('./stocks')
 const scan=require('./ict')
 const confirmedFvg=require('./alerts')
 const assets=new Set('index.html calculator.html style.css app.js ict.js alerts.js liquidity.js order-block.js sessions.js snapshot.js'.split(' '))
@@ -25,31 +26,38 @@ async function telegram(text){
  })
  if(!r.ok||!(await r.json()).ok)throw Error('telegram')
 }
-function dispatcher(read,send,now=Date.now){
+function dispatcher(read,send,now=Date.now,readStock=stock){
  const jobs=new Map()
  return async (symbol,period,end,kind="ict")=>{
   const step=kind==='ob'?(period==='4h'?14400000:period==='1h'?3600000:0):period==='30m'?1800000:period==='1h'?3600000:0
-  if(!['BTC','ETH','SOL','ADA','NEAR'].includes(symbol)||!step||end!==Math.floor(now()/step)*step)return 400
+  const equity=Object.hasOwn(symbols,symbol)
+  if(!step)return 400
+  if(equity){
+   if(!confirmedFvg.stockWindow(end,step,now(),end))return 400
+  }else if(!['BTC','ETH','SOL','ADA','NEAR'].includes(symbol)||end!==Math.floor(now()/step)*step)return 400
+  const title=equity?symbol+' ('+symbols[symbol].slice(0,6)+')':symbol+'/USDT'
+  const range=(low,high)=>equity?low.toLocaleString('ko-KR')+' ~ '+high.toLocaleString('ko-KR')+'원':low+' ~ '+high+' USDT'
   const key=[kind,symbol,period,end].join('/')
   for(const [id,item] of jobs)if(item.until<=now())jobs.delete(id)
   if(jobs.has(key))return jobs.get(key).result
-  const item={until:end+step}
+  const item={until:end+step+(equity?1800000:0)}
   jobs.set(key,item)
   item.result=(async()=>{
    try{
-    const bars=await read(symbol,period)
+    const quote=equity?await readStock(symbol,period):null
+    const bars=equity?(quote.closed?quote.bars:quote.bars.slice(0,-1)):await read(symbol,period)
     if(bars.at(-1)?.[6]+1!==end)throw Error('stale')
     if(kind==='ob'){
-     const blocks=confirmedBlocks(bars,period,now())
+     const blocks=confirmedBlocks(bars,period,now(),quote)
      if(!blocks.length)return 204
-     const lines=blocks.map(z=>(z.bullish?'🟢 상승':'🔴 하락')+' 오더블록 · '+z.bottom+' ~ '+z.top+' USDT')
-     await send(['오더블록 확정 · '+symbol+'/USDT · '+(period==='4h'?'4시간봉':'1시간봉'),...lines,'확정 '+kst(end)].join('\n'))
+     const lines=blocks.map(z=>(z.bullish?'🟢 상승':'🔴 하락')+' 오더블록 · '+range(z.bottom,z.top))
+     await send(['오더블록 확정 · '+title+' · '+(period==='4h'?'4시간봉':'1시간봉'),...lines,'확정 '+kst(end)].join('\n'))
      return 200
     }
-    const signals=confirmedFvg(scan(bars).pending,bars,period,now())
+    const signals=confirmedFvg(scan(bars).pending,bars,period,now(),quote)
     if(!signals.length)return 204
-    const lines=signals.map(s=>(s.long?'🟢 롱 · FVG 반등 대기':'🔴 숏 · FVG 반락 대기')+'\nFVG '+s.gap.lower+' ~ '+s.gap.upper+' USDT')
-    await send(['ICT 5단계 확정 · '+symbol+'/USDT · '+(period==='30m'?'30분봉':'1시간봉'),...lines,kst(end),'6단계 진입 전'].join('\n'))
+    const lines=signals.map(s=>(s.long?'🟢 롱 · FVG 반등 대기':'🔴 숏 · FVG 반락 대기')+'\nFVG '+range(s.gap.lower,s.gap.upper))
+    await send(['ICT 5단계 확정 · '+title+' · '+(period==='30m'?'30분봉':'1시간봉'),...lines,kst(end),'6단계 진입 전'].join('\n'))
     return 200
    }catch{
     item.until=now()+30000
@@ -67,7 +75,7 @@ if(require.main===module)http.createServer(async(req,res)=>{
   if(pathname==='/api/stock'){
    res.setHeader('Content-Type','application/json')
    res.setHeader('Cache-Control','no-store')
-   try{return finish(200,JSON.stringify(await require('./stocks').stock(q.get('name'),q.get('period'))))}
+   try{return finish(200,JSON.stringify(await stock(q.get('name'),q.get('period'))))}
    catch{return finish(502,'{}')}
   }
   if(pathname==='/api/ict'||pathname==='/api/ob'){

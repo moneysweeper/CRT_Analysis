@@ -108,3 +108,58 @@ test('OB checkbox, live candle exclusion and browser deduplication',async()=>{
  ctx.obAlert(d)
  assert.deepEqual(requests,['/api/ob?coin=SOL&period=4h&end='+end])
 })
+
+const session=Date.UTC(2026,0,5)
+const minute=60000
+const close=session+390*minute
+function equityBars(input,step,finish){
+ return bars(input,step).map(b=>{
+  const t=finish-end
+  return [b[0]+t,...b.slice(1,6),b[6]+t]
+ })
+}
+for(const [symbol,code] of [['삼성전자','005930'],['LG전자','066570']]){
+ for(const [kind,period,size] of [['ict','30m',30],['ict','1h',60],['ob','1h',60],['ob','4h',240]]){
+  test(symbol+' '+kind+' '+period+' final session bar',async()=>{
+   const data=equityBars(kind==='ict'?rows:blockRows(true),size*minute,close)
+   data.at(-1)[0]=session+Math.floor(389/size)*size*minute
+   const messages=[]
+   const post=dispatcher(null,msg=>messages.push(msg),()=>close+15*minute,
+    async()=>({bars:data,asOf:close,closed:true}))
+   assert.equal(await post(symbol,period,close,kind),200)
+   await post(symbol,period,close,kind)
+   assert.equal(messages.length,1)
+   assert.ok(messages[0].includes(symbol+' ('+code+')'))
+   assert.match(messages[0],/원/)
+   assert.match(messages[0],/15:30 KST/)
+   assert.doesNotMatch(messages[0],/USDT/)
+  })
+ }
+}
+test('delayed stock quotes need confirmation and exclude live bar',async()=>{
+ const finish=session+240*minute
+ const data=equityBars(blockRows(false),240*minute,finish)
+ const messages=[]
+ function post(asOf,now){
+  return dispatcher(null,msg=>messages.push(msg),()=>now,async()=>({
+   bars:[...data,[finish,1,1,1,1,10,close-1]],closed:false,asOf
+  }))('LG전자','4h',finish,'ob')
+ }
+ assert.equal(await post(finish-1,finish+minute),204)
+ assert.equal(await post(finish,finish+15*minute),200)
+ assert.equal(await post(finish,close+31*minute),400)
+ assert.equal(messages.length,1)
+})
+test('stock browser sends checked signals at closing bell',()=>{
+ const vm=require('node:vm'),fs=require('node:fs')
+ const calls=[]
+ const ctx=vm.createContext({URLSearchParams,AbortSignal,document:{hidden:false},$:()=>({checked:true}),
+  display:'1h',frames:{'1h':'1시간'},coin:'삼성전자',Date:{now:()=>close},draw:()=>{},updateObAlert:()=>{},
+  fetch:async url=>{calls.push(url);return {status:200,headers:{get:()=>'application/json'}}}})
+ for(const file of ['alerts.js','order-block.js','ict.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx)
+ const quote={stock:true,closed:true,asOf:close,bars:equityBars(blockRows(true),60*minute,close)}
+ ctx.obAlert(quote)
+ const data=equityBars(rows,60*minute,close)
+ ctx.ictAlert(scan(data).pending,data,false,quote)
+ assert.deepEqual(calls.map(url=>url.split('?')[0]),['/api/ob','/api/ict'])
+})

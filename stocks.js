@@ -49,4 +49,4 @@ async function stock(name,period){
  const prior=interval==='1d'?result.bars.at(-2)[4]:data.meta.previousClose
  return {...result,prior,price:data.meta.regularMarketPrice}
 }
-module.exports={stock,aggregate}
+module.exports={stock,aggregate,symbols}

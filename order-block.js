@@ -147,10 +147,14 @@ function chartBlocks(bars,start){
 }
 
 // Capture creation before merging overlapping zones for display.
-function confirmedBlocks(closed,period,now){
+function confirmedBlocks(closed,period,now,stock){
  const step=period==='1h'?3600000:period==='4h'?14400000:0
  const end=closed.at(-1)?.[6]+1
- if(!step||end!==Math.floor(now/step)*step)return []
+ if(!step)return []
+ if(stock){
+  const valid=typeof module==='undefined'?stockWindow:require('./alerts').stockWindow
+  if(!valid(end,step,now,stock.asOf))return []
+ }else if(end!==Math.floor(now/step)*step)return []
  const rows=closed.map(([time,open,high,low,close,volume,closeTime])=>
   ({time,open,high,low,close,volume,closeTime}))
  const events=[]
