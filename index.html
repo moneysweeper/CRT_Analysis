@@ -19,8 +19,9 @@
 <div class="flex"><div class="flex"><button id="toggleCRT" aria-controls="crtPanel" aria-expanded="false" aria-label="CRT 기준봉 차트 열기" title="CRT 기준봉 차트 열기">→</button><h1 id="pair"></h1></div><b id="price"></b></div>
 <div class="flex"><small id="timer"></small><b id="state"></b></div>
 <div id="ohlc"></div>
-<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label></div></div>
+<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label></div></div>
 <div id="ictInfo" role="status" hidden></div>
+<div id="liquidityInfo" hidden></div>
 <div id="charts">
 <div id="crtPanel" hidden>
 <div class="flex"><b id="crtTitle"></b><button id="closeCRT" aria-label="CRT 기준봉 차트 닫기">×</button></div>
@@ -50,5 +51,5 @@
 <p>진행봉은 마감 전까지 바뀝니다. EQ는 기준 범위의 중간값입니다. 롱의 반대편 목표는 고가, 숏은 저가입니다.</p>
 <p>종목 등락률은 바이낸스 직전 일봉 종가 대비이며 매일 한국 시간 오전 9시에 기준이 바뀝니다. 차트의 종가 옆 등락률은 해당 봉 시가 대비입니다. 시간 표시는 한국 시간이며 봉 경계는 바이낸스 UTC 기준입니다. 교육용 분석이며 매매 지시가 아닙니다.</p></details>
 </main>
-<script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="ict.js"></script><script src="app.js"></script>
+<script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="ict.js"></script><script src="liquidity.js"></script><script src="app.js"></script>
 </html>

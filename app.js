@@ -10,7 +10,7 @@ function readSettings(){
 }
 function saveSettings(){
  try{
- localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,coin,display,frame,count:$('count').value,ict:$('ict').checked,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
+ localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,coin,display,frame,count:$('count').value,liquidity:$('liquidity').checked,ict:$('ict').checked,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
  }catch{/* Storage may be disabled. Keep the dashboard usable. */}
 }
 const saved=readSettings()
@@ -306,6 +306,8 @@ function drawGaps({ctx,d,n,w,h,x,y,line,text,pointer}){
  ctx.restore()
 }
 
+$('liquidity').checked=saved.liquidity===true
+$('liquidity').onchange=()=>{saveSettings();draw()}
 $('ict').checked=saved.ict===true
 $('ict').onchange=()=>{saveSettings();draw()}
 $('range').checked=saved.range!==false
@@ -316,6 +318,7 @@ $('ob').checked=saved.ob===true
 $('ob').onchange=()=>{saveSettings();draw()}
 function draw(){
  const info=$('obInfo')
+ $('liquidityInfo').hidden=!$('liquidity').checked||!chartBars()||!data[coin]
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
  info.hidden=!$('ob').checked
  if(!chartBars()||!data[coin]||chartBars().past){
@@ -344,6 +347,8 @@ function plot(canvas,reference){
  const baseBars=data[coin].bars
  const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
  const scaled=[...b,...boxes,a]
+ const liq=!reference&&$('liquidity').checked&&liquidity.overlay(d,n)
+ if(liq)for(const v of liq.levels)scaled.push([0,0,v,v])
  const high=Math.max(...scaled.map(v=>v[2])),low=Math.min(...scaled.map(v=>v[3]))
  const y=p=>24+(high-p)/(high-low||1)*(h-46)
  const z=b.at(-1)
@@ -415,6 +420,7 @@ function plot(canvas,reference){
  const pointer=reference?crtHover:hover
  if($('ob').checked)drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info:reference?null:$('obInfo')})
  if($('fvg').checked)drawGaps({ctx,d,n,w,h,x,y,line,text,pointer})
+ if(liq)liquidity.paint(liq,{ctx,w,h,x,y,line,text})
  if(!reference&&$('ict').checked)paintICT({ctx,d,n,w,h,x,y,line,text})
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
