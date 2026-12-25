@@ -10,7 +10,7 @@ function readSettings(){
 }
 function saveSettings(){
  try{
- localStorage.setItem(storageKey,JSON.stringify({coin,display,frame,count:$('count').value,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
+ localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,coin,display,frame,count:$('count').value,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
  }catch{/* Storage may be disabled. Keep the dashboard usable. */}
 }
 const saved=readSettings()
@@ -98,6 +98,7 @@ async function candles(c,f){
  return {bars:rows.map(r=>[...r.slice(0,7).map(Number),r[9]==null?NaN:+r[9]]),end}
 }
 async function loadChart(reset=true){
+ sessionFlow.update()
  const id=++chartId
  if(reset)chartData=null
  loading=display!==frame
@@ -366,6 +367,8 @@ function plot(canvas,reference){
  const start=a[0],end=data[coin].bars.at(-1)[0]
  const interval=b[1][0]-b[0][0]
  const edge=t=>x((t-b[0][0])/interval-.5)
+ const market=period==="1d"?null:{ctx,edge,first:b[0][0],last:z[0],h,w,y,line,past:d.past}
+ if(market)sessionFlow.paint(market)
  const left=Math.max(0,edge(start)),right=Math.min(w,edge(end))
  const visible=right>left
  ctx.save()
@@ -405,6 +408,7 @@ function plot(canvas,reference){
  line(x(i),y(u),x(i),y(l),color)
  ctx.fillStyle=color;ctx.fillRect(x(i)-step*.32,y(Math.max(o,c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))
  })
+ if(market)sessionFlow.paint({...market,front:true})
  const pointer=reference?crtHover:hover
  if($('ob').checked)drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info:reference?null:$('obInfo')})
  if($('fvg').checked)drawGaps({ctx,d,n,w,h,x,y,line,text,pointer})
@@ -448,5 +452,6 @@ window.onresize=draw
 setInterval(clock,1000)
 setInterval(()=>{if(!busy&&!document.hidden)refresh()},10000)
 document.onvisibilitychange=()=>{if(!document.hidden&&!busy)refresh()}
+sessionFlow.init(saved.markets)
 if(saved.open===true)showCRT(true)
 refresh()

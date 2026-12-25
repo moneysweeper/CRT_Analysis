@@ -13,6 +13,7 @@
 <label>CRT<span> 기준 시간봉</span><select id="base"></select></label>
 <label><span>표시 </span>봉 수<select id="count"><option>40</option><option selected>80</option><option>110</option></select></label>
 </div>
+<div id="markets" aria-label="시장별 킬존 한국 시간"></div>
 <div class="layout">
 <section>
 <div class="flex"><div class="flex"><button id="toggleCRT" aria-controls="crtPanel" aria-expanded="false" aria-label="CRT 기준봉 차트 열기" title="CRT 기준봉 차트 열기">→</button><h1 id="pair"></h1></div><b id="price"></b></div>
@@ -27,6 +28,15 @@
 </div>
 <canvas id="mainCanvas" aria-label="캔들 차트와 분석 가격선"></canvas>
 </div>
+<div id="marketInfo"></div>
+<details class="observations"><summary>시장별 관찰 포인트 · 한국 시간</summary>
+<dl>
+<div><dt style="color:#f4bb48">아시아</dt><dd>가격이 박스권을 형성하는지 살피고, 유동성이 쌓일 수 있는 고점과 저점을 확인하세요.</dd></div>
+<div><dt style="color:#619fff">런던</dt><dd>아시아 고점이나 저점을 돌파한 뒤 종가가 박스 안으로 돌아오는지 확인하세요.</dd></div>
+<div><dt style="color:#ff7588">뉴욕 오전</dt><dd>개장 15분 범위(ORB)를 돌파한 뒤 경계선을 다시 시험할 때 추세가 이어지는지 살펴보세요.</dd></div>
+<div><dt style="color:#b08bff">뉴욕 오후</dt><dd>오전 추세가 이어지는지, 오전 고점이나 저점 부근에서 방향이 바뀌는지 확인하세요.</dd></div>
+</dl>
+</details>
 <div id="obInfo" hidden></div>
 </section>
 <aside><h2>CRT 기준 범위</h2><div id="levels"></div>
@@ -34,9 +44,10 @@
 <a class="calc" href="calculator.html">손익비 계산기 ↗</a>
 </aside></div>
 <details><summary>CRT 판정 기준과 차트 읽기</summary>
+<p>시장 버튼은 한국 시간 기준 킬존을 표시합니다. 런던·뉴욕 서머타임은 각각 자동 적용하며 주말과 휴장일에도 표시합니다. 아시아 고저선은 오전 9시부터 오후 1시까지 집계합니다. 런던·뉴욕 개장 후 첫 5분봉 3개의 범위를 기준으로 ◆ 돌파, ● 재시험, ★ 재시험 후 같은 방향의 거래량 급증(직전 20봉 평균의 3배 이상)을 표시합니다. 일봉에는 장중 구간을 표시하지 않습니다.</p>
 <p>H·L·EQ는 CRT 기준 시간봉의 직전 마감봉에서 정합니다. 종목별 스윕은 기준 시간봉에서 각 봉을 바로 앞 봉과 비교합니다. 이전 저가 아래로 내려갔다가 범위 안으로 돌아오면 롱 스윕, 이전 고가 위로 올라갔다가 돌아오면 숏 스윕입니다. 두 경계를 모두 넘으면 양방향으로 분류합니다. 범위 밖 종가는 이탈로 표시합니다.</p>
 <p>진행봉은 마감 전까지 바뀝니다. EQ는 기준 범위의 중간값입니다. 롱의 반대편 목표는 고가, 숏은 저가입니다.</p>
 <p>종목 등락률은 바이낸스 직전 일봉 종가 대비이며 매일 한국 시간 오전 9시에 기준이 바뀝니다. 차트의 종가 옆 등락률은 해당 봉 시가 대비입니다. 시간 표시는 한국 시간이며 봉 경계는 바이낸스 UTC 기준입니다. 교육용 분석이며 매매 지시가 아닙니다.</p></details>
 </main>
-<script src="snapshot.js"></script><script src="order-block.js"></script><script src="app.js"></script>
+<script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="app.js"></script>
 </html>

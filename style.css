@@ -81,3 +81,12 @@ aside{line-height:1.2;padding-block:8px}
 #obInfo span{display:inline-block;margin-right:10px}
 .obTools{flex-wrap:wrap}
 .overlays{display:flex;gap:12px;margin-left:auto;align-items:center}
+#markets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:6px 10px;border-bottom:1px solid var(--edge)}
+#markets button{padding:4px 0;color:var(--market);border:1px solid transparent;background:color-mix(in srgb,var(--market) 9%,transparent);font-size:13px}
+#markets button.current{border-color:currentColor}
+#markets button[aria-pressed=false]{background:none;opacity:.5}
+#markets small{display:block;font-size:11px;color:inherit}
+#marketInfo:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px;color:#c2c9d8;font-size:12px}
+.orbBox{background:#151a24;padding:6px 8px;border-radius:6px}
+@media(max-width:375px){#markets{padding-inline:4px;gap:2px}#markets small{font-size:10px}}
+.observations{padding:6px 0;font-size:12px}.observations dd{margin:0 0 6px}
