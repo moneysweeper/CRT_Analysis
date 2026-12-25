@@ -29,7 +29,8 @@ async function telegram(text){
 function dispatcher(read,send,now=Date.now,readStock=stock){
  const jobs=new Map()
  return async (symbol,period,end,kind="ict")=>{
-  const step=kind==='ob'?(period==='4h'?14400000:period==='1h'?3600000:0):period==='30m'?1800000:period==='1h'?3600000:0
+  const step=confirmedFvg.alertStep(kind,period)
+  const frameLabel={'30m':'30분봉','1h':'1시간봉','4h':'4시간봉','1d':'일봉'}[period]
   const equity=Object.hasOwn(symbols,symbol)
   if(!step)return 400
   if(equity){
@@ -51,13 +52,13 @@ function dispatcher(read,send,now=Date.now,readStock=stock){
      const blocks=confirmedBlocks(bars,period,now(),quote)
      if(!blocks.length)return 204
      const lines=blocks.map(z=>(z.bullish?'🟢 상승':'🔴 하락')+' 오더블록 · '+range(z.bottom,z.top))
-     await send(['오더블록 확정 · '+title+' · '+(period==='4h'?'4시간봉':'1시간봉'),...lines,'확정 '+kst(end)].join('\n'))
+     await send(['오더블록 확정 · '+title+' · '+frameLabel,...lines,'확정 '+kst(end)].join('\n'))
      return 200
     }
     const signals=confirmedFvg(scan(bars).pending,bars,period,now(),quote)
     if(!signals.length)return 204
     const lines=signals.map(s=>(s.long?'🟢 롱 · FVG 반등 대기':'🔴 숏 · FVG 반락 대기')+'\nFVG '+range(s.gap.lower,s.gap.upper))
-    await send(['ICT 5단계 확정 · '+title+' · '+(period==='30m'?'30분봉':'1시간봉'),...lines,kst(end),'6단계 진입 전'].join('\n'))
+    await send(['ICT 5단계 확정 · '+title+' · '+frameLabel,...lines,kst(end),'6단계 진입 전'].join('\n'))
     return 200
    }catch{
     item.until=now()+30000

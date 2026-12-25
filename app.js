@@ -6,7 +6,7 @@ const isStock=c=>stocks.includes(c)
 const pairName=()=>coin+(isStock(coin)?' · 원':'/USDT')
 const frames={'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
 const green='#36d5bb',red='#ff617e',gray='#a6b0c6'
-const autoBase={'1m':'15m','3m':'30m','5m':'1h','15m':'4h','30m':'4h','1h':'1d','4h':'1d'}
+const autoBase={'1m':'15m','3m':'30m','5m':'1h','15m':'4h','30m':'4h','1h':'1d','4h':'1d','1d':'1d'}
 const storageKey='crt.dashboard.v1'
 function readSettings(){
  try{return JSON.parse(localStorage.getItem(storageKey)) || {}}

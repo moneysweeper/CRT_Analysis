@@ -148,7 +148,8 @@ function chartBlocks(bars,start){
 
 // Capture creation before merging overlapping zones for display.
 function confirmedBlocks(closed,period,now,stock){
- const step=period==='1h'?3600000:period==='4h'?14400000:0
+ const getStep=typeof module==='undefined'?alertStep:require('./alerts').alertStep
+ const step=getStep('ob',period)
  const end=closed.at(-1)?.[6]+1
  if(!step)return []
  if(stock){
