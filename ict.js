@@ -1,3 +1,64 @@
+// Mirror OHLC so a short setup follows the same sequence as a long setup.
+function weakLiquidity(rows,long){
+ const b=long?rows:rows.map(([t,o,h,l,c])=>[t,-o,-l,-h,-c])
+ const entries=[]
+ let peak,trough,pair,setup
+ function restore(s){
+  if(long)return s
+  const {gap,price,...rest}=s
+  return {...rest,stop:-s.stop,target:-s.target,outer:-s.outer,
+   price:price==null?undefined:-price,
+   gap:gap&&{start:gap.start,lower:-gap.upper,upper:-gap.lower}}
+ }
+ for(let i=2;i<b.length;i++){
+  const a=b[i-2],p=b[i-1],[,o,h,l,c]=b[i]
+  if(p[2]>a[2]&&p[2]>=h){
+   if(!setup&&peak&&p[2]<peak.value&&!pair){
+    pair={first:peak.i,second:i-1,outer:peak.value,target:p[2],long,weak:true}
+   }
+   peak={i:i-1,value:p[2]}
+  }
+  if(p[3]<a[3]&&p[3]<=l)trough={i:i-1,value:p[3]}
+  // Liquidity already taken cannot be a future target.
+  if(pair&&h>=pair.target)pair=null
+  if(peak&&h>peak.value)peak=null
+  if(setup&&(h>=setup.target||l<setup.stop||(setup.gap&&c<setup.gap.lower)))setup=null
+  if(setup){
+   if(!setup.gap){
+    if(i>=setup.sweep+2&&l>a[2]&&p[4]>p[1]&&c>setup.level)
+     setup.gap={start:i-2,lower:a[2],upper:l}
+   }else{
+    const {lower,upper}=setup.gap
+    if(l<=upper&&h>=lower)setup.touch??=i
+    if(setup.touch!=null&&c>upper&&c>o){
+     entries.push(restore({...setup,i,price:c}))
+     setup=null
+     peak=null
+    }
+   }
+  }
+  if(trough&&l<trough.value){
+   if(pair&&!setup&&trough.i>pair.first&&i>pair.second){
+    setup={...pair,sweep:i,stop:l,level:trough.value}
+    pair=null
+   }
+   trough=null
+  }
+ }
+ return {entries,pending:setup?restore(setup):pair}
+}
+
+function videoICT(rows){
+ const sides=[weakLiquidity(rows,true),weakLiquidity(rows,false)]
+ return {entries:sides.flatMap(v=>v.entries).sort((a,b)=>a.i-b.i),
+  pending:sides.map(v=>v.pending).filter(Boolean)}
+}
+function weakStage(e){
+ if(!e.sweep)return '2단계 · 스윕 대기'
+ if(!e.gap)return '3단계 · FVG 대기'
+ if(e.touch==null)return '4단계 · 재접촉 대기'
+ return '5단계 · 반전 대기'
+}
 // Input consists exclusively of closed candles. Confirm pivots one bar later.
 function scanICTShort(b){
  const entries=[]
@@ -67,6 +128,14 @@ function ictStage(s){
 // Place pivots on their source candle and gaps on their third (confirmation) candle.
 function ictSteps(e){
  const up=!!e.long
+ if(e.weak)return [
+  [e.first,up?'① 고점':'① 저점',!up],
+  [e.second,up?'② LH 목표':'② HL 목표',!up],
+  [e.sweep,'③ 스윕',up],
+  [e.gap&&e.gap.start+2,'④ FVG',up],
+  [e.touch,'⑤ 재접촉',up],
+  [e.i,up?'⑥ 롱 반전':'⑥ 숏 반전',up]
+ ].filter(([i])=>i!=null)
  return [
   [e.sweep,'1 SWEEP',up],
   [e.choch,'2 CHoCH',!up],
@@ -119,9 +188,11 @@ function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
 
 function paintICT({ctx,d,n,w,h,x,y,line,text}){
  const closed=d.past||d.closed?d.bars:d.bars.slice(0,-1)
- const {entries,pending}=scanICT(closed)
+ const original=scanICT(closed),video=videoICT(closed)
+ const entries=original.entries.concat(video.entries).sort((a,b)=>a.i-b.i)
+ const pending=original.pending.concat(video.pending)
  const offset=d.bars.length-n
- const stage=pending.map(ictStage).join(' / ')||'고점·저점 스윕 대기'
+ const stage=original.pending.map(ictStage).join(' / ')||'고점·저점 스윕 대기'
  const last=entries.at(-1)
  let label=(d.past?'과거 · ':'')+'ICT '+stage
  if(last && last.i>=offset){
@@ -130,6 +201,10 @@ function paintICT({ctx,d,n,w,h,x,y,line,text}){
   label+=' · 최근 '+(last.long?'롱 ':'숏 ')+time(stamp,true)+' KST · 종가 '+fmt(last.price)+' · 손절 기준 '+fmt(last.stop)+(last.long?' 미만':' 초과')
   if(last.target!=null)label+=(last.long?" · 목표 고점 ":" · 목표 저점 ")+fmt(last.target)
  }
+ const recent=video.entries.at(-1)
+ const progress=video.pending.map(e=>(e.long?'롱 ':'숏 ')+weakStage(e)+' · 목표 '+fmt(e.target))
+ if(recent&&recent.i>=offset)progress.push('⑥ '+(recent.long?'롱':'숏')+' 반전 '+time(closed[recent.i][0],true)+' 봉')
+ label+=' | 약한 유동성 · '+(progress.join(' / ')||'① 스윙 쌍 대기')
  const info=$('ictInfo')
  if(info.textContent!==label)info.textContent=label
  ctx.save()
@@ -143,8 +218,18 @@ function paintICT({ctx,d,n,w,h,x,y,line,text}){
   const edge=e.long?upper:lower
   line(left,edge,right,edge,e.long?'#36d5bb':'#ffc665',[3,3])
  }
+ for(const e of [...video.pending,...video.entries.slice(-1)]){
+  if(!e.sweep&&e.second<offset)continue
+  if(e.i!=null&&e.i<offset)continue
+  const right=e.i==null?w:x(e.i-offset)
+  for(const [j,value] of [[e.first,e.outer],[e.second,e.target]]){
+   line(Math.max(0,x(j-offset)),y(value),right,y(value),e.long?'#36d5bb':'#ff7893',[5,4])
+  }
+ }
  drawICTSteps(entries.concat(pending),closed,offset,{ctx,w,h,x,y,line,text})
  ctx.restore()
 }
 if(typeof module!=='undefined')module.exports=scanICT
 if(typeof module!=='undefined')module.exports.steps=ictSteps
+
+if(typeof module!=='undefined')module.exports.video=videoICT

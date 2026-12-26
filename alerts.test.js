@@ -113,3 +113,34 @@ test('test message is clearly marked and sent once',async()=>{
  assert.equal(out.length,1)
  assert.ok(out[0].startsWith('[CRT_Analysis]\n🔔 텔레그램 연결 테스트'))
 })
+
+const pattern=[
+ [11,13,10,12],[12,20,11,17],[17,18,9,10],[10,16,10,15],
+ [15,17,12,14],[14,15,7,8],[8,10,7.5,9],[9,14,9,13],
+ [13,15,12,14],[14,14,11,11],[11,15,10.5,14]
+]
+function videoBars(step,long=true){
+ return pattern.map(([o,h,l,c],i)=>{
+  const t=end-(pattern.length-i)*step
+  return [t,...(long?[o,h,l,c]:[30-o,30-l,30-h,30-c]),1,t+step-1]
+ })
+}
+for(const [period,step] of [['30m',1800000],['1h',3600000],['4h',14400000]]){
+ for(const long of [true,false])test('weak liquidity reversal '+period+' '+long,async()=>{
+  const data=videoBars(step,long),messages=[]
+  const e=scan.video(data).entries.at(-1)
+  assert.equal(e.long,long)
+  assert.deepEqual(scan.steps(e).map(v=>v[0]),[1,4,5,8,9,10])
+  assert.equal(e.target,long?17:13)
+  const post=dispatcher(async()=>data,text=>messages.push(text),()=>end+6000)
+  await Promise.all([post('BTC',period,end),post('BTC',period,end)])
+  assert.equal(messages.length,1)
+  assert.match(messages[0],long?/FVG 상승 반전/:/FVG 하락 반전/)
+  assert.equal(await post('BTC','1d',end),400)
+ })
+}
+test('touch alone, invalidated gap, consumed target or opposite body cannot signal',()=>{
+ const b=videoBars(3600000)
+ for(const data of [b.slice(0,-1),b.with(9,[9,14,14,8,9]),b.with(8,[8,13,18,12,14]),b.with(10,[10,15,16,11,14])])
+  assert.equal(scan.video(data).entries.length,0)
+})

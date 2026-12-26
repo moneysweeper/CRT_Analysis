@@ -57,7 +57,21 @@ function dispatcher(read,send,now=Date.now){
      await send(header+lines.join('\n\n'))
      return 200
     }
-    const signals=confirmedFvg(scan(bars).pending,bars,period,now())
+    const original=scan(bars),video=scan.video(bars)
+    const last=bars.at(-1)
+    const turns=video.entries.concat(original.entries).filter(e=>
+     e.i===bars.length-1 && (e.long?last[4]>last[1]:last[4]<last[1]))
+    if(turns.length){
+     const e=turns[0]
+     const lines=[e.long?'🟢 롱 · FVG 상승 반전':'🔴 숏 · FVG 하락 반전',
+      symbol+'/USDT · '+frameLabel,e.weak?'ICT 약한 유동성 · ⑥ 반전 확정':'ICT 구조 전환 · 6단계 확정',
+      'FVG '+e.gap.lower+' ~ '+e.gap.upper+' USDT','확정 종가 '+e.price+' USDT']
+     if(e.target!=null)lines.push('목표 '+e.target+' USDT')
+     lines.push(kst(end),'https://crt-analysis.onrender.com')
+     await send(header+lines.join('\n'))
+     return 200
+    }
+    const signals=confirmedFvg(original.pending,bars,period,now())
     if(!signals.length)return 204
     const lines=signals.map(s=>(s.long?'🟢 롱 · FVG 반등 대기':'🔴 숏 · FVG 반락 대기')+'\nFVG '+s.gap.lower+' ~ '+s.gap.upper+' USDT')
     await send(header+['ICT 5단계 확정 · '+symbol+'/USDT · '+frameLabel,...lines,kst(end),'6단계 진입 전'].join('\n'))
