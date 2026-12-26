@@ -19,6 +19,7 @@ for(const [period,step] of [['30m',1800000],['1h',3600000],['4h',14400000]]){
   await Promise.all([1,2,3].map(()=>post('BTC',period,end)))
   assert.equal(messages.length,1)
   if(period==='4h')assert.match(messages[0],/4시간봉/)
+  assert.equal(messages[0].split('\n')[0],'[CRT_Analysis]')
   assert.match(messages[0],long?/롱 · FVG 반등 대기/:/숏 · FVG 반락 대기/)
   assert.equal(confirmed(scan(data).pending,data,period,end+step).length,0)
  })
@@ -46,7 +47,8 @@ for(const [period,step] of [['1h',3600000],['4h',14400000]]){
   if(period==='1h')await post('ETH',period,end,'ict')
   await Promise.all([1,2,3].map(()=>post('ETH',period,end,'ob')))
   assert.equal(messages.length,1)
-  const lines=messages[0].split('\n')
+  const [header,...lines]=messages[0].split('\n')
+  assert.equal(header,'[CRT_Analysis]')
   assert.equal(lines[1],'ETH/USDT · '+(period==='1h'?'1시간봉':'4시간봉'))
   assert.match(lines[2],/^구간 .+ ~ .+ USDT$/)
   assert.equal(lines[3],'확정 2026-01-01 09:00 KST')
@@ -104,4 +106,10 @@ test('failure retries only the failed symbol',async()=>{
  now+=10000
  await tick()
  assert.equal(reads,6)
+})
+test('test message is clearly marked and sent once',async()=>{
+ const out=[]
+ await dispatcher.sendTest(text=>out.push(text))
+ assert.equal(out.length,1)
+ assert.ok(out[0].startsWith('[CRT_Analysis]\n🔔 텔레그램 연결 테스트'))
 })

@@ -18,6 +18,8 @@ async function market(symbol,period){
  }
  throw Error('market')
 }
+const header='[CRT_Analysis]\n'
+const sendTest=(send=telegram)=>send(header+'🔔 텔레그램 연결 테스트\n실제 매매 신호가 아닙니다.\nhttps://crt-analysis.onrender.com')
 async function telegram(text){
  const r=await fetch('https://api.telegram.org/bot'+process.env.TELEGRAM_BOT_TOKEN+'/sendMessage',{
   method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(8000),
@@ -52,13 +54,13 @@ function dispatcher(read,send,now=Date.now){
       '확정 '+kst(end),
       'https://crt-analysis.onrender.com'
      ].join('\n'))
-     await send(lines.join('\n\n'))
+     await send(header+lines.join('\n\n'))
      return 200
     }
     const signals=confirmedFvg(scan(bars).pending,bars,period,now())
     if(!signals.length)return 204
     const lines=signals.map(s=>(s.long?'🟢 롱 · FVG 반등 대기':'🔴 숏 · FVG 반락 대기')+'\nFVG '+s.gap.lower+' ~ '+s.gap.upper+' USDT')
-    await send(['ICT 5단계 확정 · '+symbol+'/USDT · '+frameLabel,...lines,kst(end),'6단계 진입 전'].join('\n'))
+    await send(header+['ICT 5단계 확정 · '+symbol+'/USDT · '+frameLabel,...lines,kst(end),'6단계 진입 전'].join('\n'))
     return 200
    }catch{
     item.until=now()+30000
@@ -107,7 +109,17 @@ function monitor(read,send,now=Date.now){
   }finally{running=false}
  }
 }
-if(require.main===module){
+const testMode=process.argv[2]==='--test-telegram'
+if(require.main===module&&testMode){
+ if(!process.env.TELEGRAM_BOT_TOKEN||!process.env.TELEGRAM_CHAT_ID){
+  console.error('Missing Telegram credentials')
+  process.exitCode=1
+ }else sendTest().then(()=>console.log('Telegram test accepted')).catch(()=>{
+  console.error('Telegram test failed')
+  process.exitCode=1
+ })
+}
+if(require.main===module&&!testMode){
  if(process.env.TELEGRAM_BOT_TOKEN&&process.env.TELEGRAM_CHAT_ID){
   const tick=monitor(market,telegram)
   const run=()=>tick().catch(()=>console.error('Alert scan failed'))
@@ -116,7 +128,7 @@ if(require.main===module){
   console.log('Binance close monitoring enabled')
  }else console.warn('Telegram disabled: missing credentials')
 }
-if(require.main===module)http.createServer(async(req,res)=>{
+if(require.main===module&&!testMode)http.createServer(async(req,res)=>{
  const finish=(code,body='')=>{res.statusCode=code;res.end(body)}
  try{
   const {pathname}=new URL(req.url,'http://localhost')
@@ -129,3 +141,4 @@ if(require.main===module)http.createServer(async(req,res)=>{
 }).listen(Number(process.env.PORT)||3000,'0.0.0.0')
 module.exports=dispatcher
 module.exports.monitor=monitor
+module.exports.sendTest=sendTest
