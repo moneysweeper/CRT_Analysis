@@ -122,6 +122,10 @@ if(require.main===module&&testMode){
 if(require.main===module&&!testMode){
  if(process.env.TELEGRAM_BOT_TOKEN&&process.env.TELEGRAM_CHAT_ID){
   const tick=monitor(market,telegram)
+  const stocks=require("./stocks").stockMonitor(telegram)
+  const pollStocks=()=>stocks().catch(()=>console.warn("Stock scan failed"))
+  pollStocks()
+  setInterval(pollStocks,120000)
   const run=()=>tick().catch(()=>console.error('Alert scan failed'))
   run()
   setInterval(run,10000)
@@ -132,7 +136,7 @@ if(require.main===module&&!testMode)http.createServer(async(req,res)=>{
  const finish=(code,body='')=>{res.statusCode=code;res.end(body)}
  try{
   const {pathname}=new URL(req.url,'http://localhost')
-  if(pathname==='/health')return finish(200,'ok')
+  if(pathname==='/health'){res.setHeader('X-Stock-Alerts','KRX-OB');return finish(200,'ok')}
   const file=pathname==='/'?'index.html':pathname.slice(1)
   if(!assets.has(file))return finish(404)
   res.setHeader('Content-Type',types[file.split('.').pop()]+'; charset=utf-8')

@@ -154,6 +154,10 @@ function confirmedBlocks(closed,period,now){
  if(!step||end!==Math.floor(now/step)*step)return []
  const rows=closed.map(([time,open,high,low,close,volume,closeTime])=>
   ({time,open,high,low,close,volume,closeTime}))
+ return latestBlocks(rows,now)
+}
+function latestBlocks(rows,now){
+ const end=rows.at(-1)?.closeTime+1
  const events=[]
  calculateOrderBlocks(rows,now,orderBlockSettings,z=>{
   if(z.confirmedAt===end)events.push(z)
@@ -161,3 +165,4 @@ function confirmedBlocks(closed,period,now){
  return events
 }
 if(typeof module!=='undefined')module.exports=confirmedBlocks
+if(typeof module!=='undefined')module.exports.latestBlocks=latestBlocks
