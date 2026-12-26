@@ -24,9 +24,9 @@ button.short-sweep{background:rgba(255,88,105,.19)}
 a{text-decoration:none}
 select{padding:5px}
 input{accent-color:var(--green)}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px}
+
 section,aside,details{padding:20px}
-aside{border-left:1px solid var(--edge);background:#11141b}
+aside{border-top:1px solid var(--edge);background:#11141b}
 h1,h2{margin:0;font-size:21px}
 h2{font-size:16px;margin-bottom:3px}
 #price{font-size:25px}
@@ -39,9 +39,6 @@ aside button,#levels div{width:100%;padding:1px 8px}
 #levels b{color:white}
 details{border-top:1px solid var(--edge)}
 summary{cursor:pointer;color:white}
-@media(max-width:920px){
-.layout{display:block}aside{border:0;border-top:1px solid var(--edge)}
-}
 @media(max-width:600px){
 body{font-size:13px}header,.tools,section,aside{padding:12px 10px}
 small,#status,#legend,a{font-size:12px}
@@ -94,3 +91,17 @@ aside{line-height:1.2;padding-block:8px}
 #markets[hidden],#marketInfo[hidden]{display:none}
 #crtSignalInfo{font-size:12px;color:#80dfd0;padding:3px 0}
 @media(max-width:800px){nav#coins{grid-template-columns:repeat(5,20%) repeat(2,minmax(82px,22%))}nav#coins button{font-size:clamp(10px,3vw,13px)}}
+
+@media (min-width:921px){
+ body:has(#charts) :is(header,main){max-width:none}
+ #charts{margin-inline:-20px}
+ .layout aside{
+  display:grid;
+  grid-template-columns:1fr 2fr;
+  gap:4px 40px;
+  padding-block:16px;
+ }
+ #levels{grid-area:2/1;border:0;margin:0;padding:0}
+ #scan{grid-area:2/2/4/3;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+ .layout .calc{grid-area:3/1}
+}
