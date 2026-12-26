@@ -38,7 +38,7 @@ function blockRows(up){
  const flat=[11,9,10]
  return [[11,5,10],...Array(10).fill(flat),[15,9,10],...Array(10).fill(flat),up?[17,9,16]:[11,3,4]]
 }
-for(const [period,step] of [['1h',3600000],['4h',14400000],['1d',86400000]]){
+for(const [period,step] of [['1h',3600000],['4h',14400000]]){
  for(const up of [true,false])test(period+' confirmed OB '+(up?'bull':'bear'),async()=>{
   const data=bars(blockRows(up),step)
   const messages=[]
@@ -46,13 +46,18 @@ for(const [period,step] of [['1h',3600000],['4h',14400000],['1d',86400000]]){
   if(period==='1h')await post('ETH',period,end,'ict')
   await Promise.all([1,2,3].map(()=>post('ETH',period,end,'ob')))
   assert.equal(messages.length,1)
+  const lines=messages[0].split('\n')
+  assert.equal(lines[1],'ETH/USDT · '+(period==='1h'?'1시간봉':'4시간봉'))
+  assert.match(lines[2],/^구간 .+ ~ .+ USDT$/)
+  assert.equal(lines[3],'확정 2026-01-01 09:00 KST')
+  assert.equal(lines[4],'https://crt-analysis.onrender.com')
   assert.match(messages[0],up?/상승 오더블록/:/하락 오더블록/)
-  assert.match(messages[0],period==='1h'?/1시간봉/:period==='1d'?/일봉/:/4시간봉/)
+  assert.match(messages[0],period==='1h'?/1시간봉/:/4시간봉/)
  })
 }
 test('reject other OB intervals, old blocks and intrabar wicks',async()=>{
  const post=dispatcher(null,null,()=>end)
- for(const period of ['1m','3m','5m','15m','30m','1w'])
+ for(const period of ['1m','3m','5m','15m','30m','1d','1w'])
   assert.equal(await post('BTC',period,end,'ob'),400)
  for(const rows of [blockRows(true).concat([[17,14,16]]),blockRows(true).with(-1,[17,9,10])]){
   const dispatch=dispatcher(async()=>bars(rows,3600000),null,()=>end)
@@ -69,13 +74,13 @@ test('only the five dashboard symbols can trigger either alert',async()=>{
 })
 
 test('server scans only due closes for all five symbols without a browser',async()=>{
- for(const [offset,count] of [[0,20],[1800000,5],[3600000,10],[14400000,15]]){
+ for(const [offset,count] of [[0,15],[1800000,5],[3600000,10],[14400000,15]]){
   let now=end+offset
   const calls=[],messages=[]
   const tick=dispatcher.monitor(async(symbol,period)=>{
    calls.push(symbol+period)
-   const step=confirmed.alertStep(period==='1d'?'ob':'ict',period)
-   return bars(period==='1d'?blockRows(true):rows,step).map(b=>{
+   const step=confirmed.alertStep('ict',period)
+   return bars(rows,step).map(b=>{
     b[0]+=offset;b[6]+=offset;return b
    })
   },async msg=>messages.push(msg),()=>now)

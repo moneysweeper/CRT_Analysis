@@ -30,7 +30,7 @@ function dispatcher(read,send,now=Date.now){
  const jobs=new Map()
  return async (symbol,period,end,kind="ict")=>{
   const step=confirmedFvg.alertStep(kind,period)
-  const frameLabel={'30m':'30분봉','1h':'1시간봉','4h':'4시간봉','1d':'일봉'}[period]
+  const frameLabel={'30m':'30분봉','1h':'1시간봉','4h':'4시간봉'}[period]
   if(!symbols.includes(symbol)||!step||end!==Math.floor(now()/step)*step)return 400
   const key=[kind,symbol,period,end].join('/')
   for(const [id,item] of jobs)if(item.until<=now())jobs.delete(id)
@@ -44,8 +44,15 @@ function dispatcher(read,send,now=Date.now){
     if(kind==='ob'){
      const blocks=confirmedBlocks(bars,period,now())
      if(!blocks.length)return 204
-     const lines=blocks.map(z=>(z.bullish?'🟢 상승':'🔴 하락')+' 오더블록 · '+z.bottom+' ~ '+z.top+' USDT')
-     await send(['오더블록 확정 · '+symbol+'/USDT · '+frameLabel,...lines,'확정 '+kst(end)].join('\n'))
+     const price=v=>v.toLocaleString('en-US',{maximumFractionDigits:8})
+     const lines=blocks.map(z=>[
+      (z.bullish?'🟢 상승':'🔴 하락')+' 오더블록 확정',
+      symbol+'/USDT · '+frameLabel,
+      '구간 '+price(z.bottom)+' ~ '+price(z.top)+' USDT',
+      '확정 '+kst(end),
+      'https://crt-analysis.onrender.com'
+     ].join('\n'))
+     await send(lines.join('\n\n'))
      return 200
     }
     const signals=confirmedFvg(scan(bars).pending,bars,period,now())
@@ -76,7 +83,7 @@ function monitor(read,send,now=Date.now){
     completed.clear()
     lastEnd=end
    }
-   for(const period of ['30m','1h','4h','1d']){
+   for(const period of ['30m','1h','4h']){
     const kinds=['ict','ob'].filter(kind=>{
      const step=confirmedFvg.alertStep(kind,period)
      return step && end%step===0

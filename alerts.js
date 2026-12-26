@@ -2,7 +2,6 @@ function alertStep(kind,period){
  if(period==='1h')return 3600000
  if(period==='4h')return 14400000
  if(kind==='ict'&&period==='30m')return 1800000
- if(kind==='ob'&&period==='1d')return 86400000
  return 0
 }
 // Shared by chart and server. A BOS without a confirmed gap is still step 4.
