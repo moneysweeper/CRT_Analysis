@@ -53,3 +53,13 @@ test('weekend and delayed data do not alert',async()=>{
  }
  assert.equal(count,0)
 })
+test('stock charts include partial sessions without changing closed alert bars',()=>{
+ const h=sample(),d=sample(true)
+ h.timestamp.pop()
+ h.meta.regularMarketTime=(start+5.5*hour)/1000
+ const {series}=require('./stocks').stockSeries(h,d)
+ assert.deepEqual(Object.keys(series),['1h','4h','1d','1w'])
+ assert.equal(series['4h'].at(-1)[6],end-1)
+ assert.equal(series['4h'].at(-1)[5],200)
+ assert.equal(bars(h,'4h',end+60000).at(-1).closeTime,start+4*hour-1)
+})

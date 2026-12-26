@@ -18,9 +18,9 @@ async function yahoo(symbol,daily){
  throw Error('Yahoo unavailable')
 }
 
-function bars(result,period,now){
+function bars(result,period,now,live=false){
  const q=result.indicators.quote[0], rows=new Map()
- const through=Math.min(now-60000,result.meta.regularMarketTime*1000)
+ const through=live?Infinity:Math.min(now-60000,result.meta.regularMarketTime*1000)
  result.timestamp.forEach((seconds,i)=>{
   const time=seconds*1000, offset=time%day
   if(offset%hour || offset>=close || (period==='1d' && offset))return
@@ -35,10 +35,11 @@ function bars(result,period,now){
  for(const row of rows.values()){
   const offset=row.time%day
   if(offset!==0 && offset!==4*hour)continue
-  const parts=Array.from({length:offset?3:4},(_,i)=>rows.get(row.time+i*hour))
+  let parts=Array.from({length:offset?3:4},(_,i)=>rows.get(row.time+i*hour))
+  if(live && parts.includes(undefined) && row.time+parts.indexOf(undefined)*hour>result.meta.regularMarketTime*1000)parts=parts.slice(0,parts.indexOf(undefined))
   if(parts.some(b=>!b))continue
   groups.push({...row,high:Math.max(...parts.map(b=>b.high)),low:Math.min(...parts.map(b=>b.low)),
-   close:parts.at(-1).close,closeTime:parts.at(-1).closeTime,volume:parts.reduce((sum,b)=>sum+b.volume,0)})
+   close:parts.at(-1).close,closeTime:row.time+(offset?2.5:4)*hour-1,volume:parts.reduce((sum,b)=>sum+b.volume,0)})
  }
  return groups
 }
@@ -84,3 +85,44 @@ function stockMonitor(send,read=yahoo,clock=Date.now){
  }
 }
 module.exports={bars,stockMonitor,yahoo}
+
+// Chart requests include the forming candle. The alert monitor uses closed rows only.
+function stockSeries(hourly,daily){
+ const series={}
+ for(const period of ['1h','4h','1d']){
+  const source=period==='1d'?daily:hourly
+  const rows=bars(source,period,Infinity,true)
+  series[period]=rows.map(r=>[r.time,r.open,r.high,r.low,r.close,r.volume,r.closeTime])
+ }
+ const weeks=new Map()
+ for(const row of series['1d']){
+  const monday=row[0]-(new Date(row[0]).getUTCDay()+6)%7*day
+  const w=weeks.get(monday)
+  if(!w)weeks.set(monday,[monday,...row.slice(1,6),monday+4*day+close-1])
+  else{
+   w[2]=Math.max(w[2],row[2])
+   w[3]=Math.min(w[3],row[3])
+   w[4]=row[4]
+   w[5]+=row[5]
+  }
+ }
+ series['1w']=[...weeks.values()]
+ const asOf=daily.meta.regularMarketTime*1000
+ if(!Number.isFinite(asOf)||series['1d'].length<3)throw Error('missing stock data')
+ return {series,asOf}
+}
+const cache=new Map()
+async function chartResponse(symbol,res){
+ res.setHeader('Content-Type','application/json')
+ if(!Object.hasOwn(companies,symbol)){res.writeHead(404);return res.end('{}')}
+ let entry=cache.get(symbol)
+ if(!entry||entry.until<Date.now()){
+  entry={until:Date.now()+90000,promise:Promise.all([yahoo(symbol,false),yahoo(symbol,true)])
+   .then(([h,d])=>JSON.stringify(stockSeries(h,d)))}
+  cache.set(symbol,entry)
+ }
+ try{res.end(await entry.promise)}
+ catch{entry.until=Date.now()+15000;res.writeHead(503);res.end('{}')}
+}
+module.exports.chartResponse=chartResponse
+module.exports.stockSeries=stockSeries

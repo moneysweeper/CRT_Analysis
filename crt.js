@@ -137,7 +137,7 @@ function paintCRT({ctx,d,n,w,h,x,y,line,text}){
   info.textContent='CRT 차트 → 기준봉  1·3분 → 1시간 / 5분 → 4시간 / 1시간 → 1일 / 4시간 → 1주'
   return
  }
- const {signals,stage}=scanCRT(data[coin].bars.slice(0,-1),d.bars.slice(0,-1),frame)
+ const {signals,stage}=scanCRT(data[coin].closed?data[coin].bars:data[coin].bars.slice(0,-1),d.closed?d.bars:d.bars.slice(0,-1),frame)
  let smtStatus=''
  if(display==='5m'){
   const peer=coin==='BTC'?'ETH':'BTC'

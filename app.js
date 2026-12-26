@@ -1,5 +1,30 @@
 const $=id=>document.getElementById(id)
-const coins=Object.keys(history15)
+const cryptoCoins=Object.keys(history15)
+const krx={'삼성전자':'005930.KS','LG전자':'066570.KS'}
+const coins=[...cryptoCoins,...Object.keys(krx)]
+const stockData={}
+const isStock=()=>Object.hasOwn(krx,coin)
+const stockFrames=['1h','4h','1d']
+function stockView(c,f){
+ const quote=stockData[c]
+ if(!quote)return
+ const period=stockFrames.includes(f)||f==='1w'?f:'1d'
+ const bars=quote.series[period]
+ if(!bars||bars.length<3)return
+ const end=bars.at(-1)[6]
+ return {bars,end,asOf:quote.asOf,closed:end<quote.asOf}
+}
+async function loadStocks(){
+ await Promise.allSettled(Object.entries(krx).map(async ([name,symbol])=>{
+  try{
+   const r=await fetch('/api/stocks/'+symbol,{signal:AbortSignal.timeout(24000)})
+   if(!r.ok)throw Error()
+   stockData[name]=await r.json()
+  }catch{if(stockData[name])stockData[name].stale=true}
+  data[name]=stockView(name,frame)
+  render()
+ }))
+}
 const frames={'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'1일','1w':'1주'}
 const green='#36d5bb',red='#ff617e',gray='#a6b0c6'
 const autoBase={'1m':'15m','3m':'30m','5m':'1h','15m':'4h','30m':'4h','1h':'1d','4h':'1d','1d':'1d'}
@@ -10,13 +35,14 @@ function readSettings(){
 }
 function saveSettings(){
  try{
- localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,coin,display,frame,count:$('count').value,crtSignal:$('crtSignal').checked,liquidity:$('liquidity').checked,ict:$('ict').checked,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
+ localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,cryptoPrefs,stockPrefs,coin,display,frame,count:$('count').value,crtSignal:$('crtSignal').checked,liquidity:$('liquidity').checked,ict:$('ict').checked,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
  }catch{/* Storage may be disabled. Keep the dashboard usable. */}
 }
 const saved=readSettings()
 let display=Object.keys(autoBase).includes(saved.display)?saved.display:'5m'
 let coin=coins.includes(saved.coin)?saved.coin:'BTC'
 let frame=[...Object.values(autoBase),"1w"].includes(saved.frame)?saved.frame:autoBase[display]
+let cryptoPrefs=saved.cryptoPrefs||['5m','1h'],stockPrefs=saved.stockPrefs||['1h','1d']
 let request=0,busy=false
 if([...$('count').options].some(o=>o.value===saved.count))$('count').value=saved.count
 let data={},hover=null
@@ -66,27 +92,46 @@ function buttons(id,items,active,action){
 }
 function render(){
  const labels=coins.map(c=>{
+ if(krx[c]){
+  const daily=stockData[c]?.series['1d']
+  const price=daily?.at(-1)[4]
+  return c+'<span>'+(price?fmt(price,c):'—')+'</span>'+(price?pct((price/daily.at(-2)[4]-1)*100):'—')
+ }
  const p=data[c]?.bars.at(-1)[4],ref=previousClose[c]
  const change=p&&!data[c].past&&ref&&Date.now()>=ref.day&&Date.now()<ref.day+86400000
   ?(p-ref.close)/ref.close*100:null
  return c+(data[c]?.past?' 과거':'')+'<span>'+(p?fmt(p,c):'—')+'</span>'+(change==null?'—':pct(change))
  })
- function select(i){coin=coins[i];saveSettings();hover=null;loadChart()}
+ function select(i){
+  const switchMarket=isStock()!==!!krx[coins[i]]
+  if(isStock())stockPrefs=[display,frame]
+  else cryptoPrefs=[display,frame]
+  coin=coins[i]
+  if(switchMarket){
+   ;[display,frame]=isStock()?stockPrefs:cryptoPrefs
+   setOptions()
+   changeBase(frame)
+  }else{saveSettings();hover=null;loadChart()}
+  revealCoin()
+ }
  buttons('coins',labels,coins.indexOf(coin),select)
  buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
- $('pair').textContent=coin+'/USDT · '+frames[display]
+ $('source').textContent=isStock()?'Yahoo Finance':'Binance · 현물'
+ $('status').innerHTML=isStock()?'Yahoo Finance · 전 거래일 대비 · 지연 가능'+(stockData[coin]?.stale?' · 재조회 실패':''):cryptoStatus
+ $('pair').textContent=coin+(isStock()?' · 원 · ':'/USDT · ')+frames[display]
  for(const id of ['price','state','levels','legend','ohlc','timer'])$(id).textContent=''
  const d=data[coin]
  if(d){
  const b=d.bars,a=b.at(-2),last=b.at(-1)
  $('price').textContent=fmt(last[4])
- $('state').innerHTML=(frames[frame]+(d.past?' 과거 · ':' 진행 · '))+signal(b)
+ $('state').innerHTML=(frames[frame]+(d.past?' 과거 · ':d.closed?' 마감 · ':' 진행 · '))+signal(b)
  $('levels').innerHTML=[['기준봉 KST',time(a[0],true)],['고가 · H',fmt(a[2])],['중간값 · EQ',fmt((a[2]+a[3])/2)],['저가 · L',fmt(a[3])],['직전 마감 판정',signal(b,b.length-2)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
  }else $('state').textContent=busy?'조회 중':'시세 연결 실패'
  clock();draw()
 }
 let chartData,chartId=0,loading=false
 function chartBars(){
+ if(isStock())return stockView(coin,display)
  if(frame===display)return data[coin]
  if(data[coin]?.past)return
  return chartData
@@ -101,7 +146,7 @@ async function loadChart(reset=true){
  sessionFlow.update()
  const id=++chartId
  if(reset)chartData=null
- loading=display!==frame
+ loading=!isStock()&&display!==frame
  if(reset)render()
  if(!loading)return
  const result=await candles(coin,display).catch(()=>null)
@@ -110,30 +155,48 @@ async function loadChart(reset=true){
  loading=false
  render()
 }
-for(const key of Object.keys(autoBase))$('chart').add(new Option(frames[key],key))
-for(const key of new Set([...Object.values(autoBase),"1w"]))$('base').add(new Option(frames[key],key))
-$('chart').value=display
-$('base').value=frame
+function revealCoin(){
+ const nav=$('coins'),btn=nav.querySelector('.active')
+ if(!btn)return
+ const x=btn.getBoundingClientRect().left-nav.getBoundingClientRect().left
+ nav.scrollLeft+=Math.min(0,x)+Math.max(0,x+btn.offsetWidth-nav.clientWidth)
+}
+function setOptions(){
+ const charts=isStock()?stockFrames:Object.keys(autoBase)
+ const bases=isStock()?[...stockFrames,'1w']:[...new Set([...Object.values(autoBase),'1w'])]
+ if(!charts.includes(display))display=charts[0]
+ if(!bases.includes(frame))frame=autoBase[display]
+ $('chart').replaceChildren(...charts.map(k=>new Option(frames[k],k)))
+ $('base').replaceChildren(...bases.map(k=>new Option(frames[k],k)))
+ $('chart').value=display
+ $('base').value=frame
+}
+setOptions()
 function changeBase(value){
  frame=value
  saveSettings()
  $('base').value=frame
  data={}
+ for(const c of Object.keys(krx))data[c]=stockView(c,frame)
  hover=null
  refresh(true)
 }
 $('chart').onchange=e=>{
  display=e.target.value
+ if(isStock()&&display==='1d')return changeBase('1w')
  changeBase($('crtSignal').checked&&crtPairs[display]||autoBase[display])
 }
 $('base').onchange=e=>changeBase(e.target.value)
 function clock(){
  const d=chartBars()
  if(!d){
- $('timer').textContent=loading||busy?'조회 중':data[coin]?.past?'과거 자료는 동일 시간봉만 지원':'차트 연결 실패'
+ $('timer').textContent=isStock()&&!stockData[coin]?'Yahoo 시세 확인 중':loading||busy?'조회 중':data[coin]?.past?'과거 자료는 동일 시간봉만 지원':'차트 연결 실패'
  return
  }
- if(!d)return
+ if(isStock()){
+  $('timer').textContent=time(d.asOf,true)+' KST 기준'
+  return
+ }
  const s=Math.max(0,Math.ceil((d.end+1-Date.now())/1000))
  $('timer').innerHTML=d.past?'과거 자료 · '+time(d.bars.at(-1)[0],true)+' KST':s?'봉 마감까지 <b>'+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')+'</b>':'새 봉 조회 대기'
 }
@@ -146,26 +209,32 @@ async function api(path){
  }
  throw Error('market unavailable')
 }
+let cryptoStatus='바이낸스 조회 중',lastStocks=0
 async function refresh(reset=false){
+ if(Date.now()-lastStocks>90000||reset?.type==='click'){
+  lastStocks=Date.now()
+  loadStocks()
+ }
  loadChart(reset===true)
  const id=++request,f=frame
  busy=true
  $('refresh').disabled=true
- $('status').textContent='바이낸스 조회 중 · 10초 갱신'
+
  render()
  const next={}
  await Promise.allSettled([
- ...coins.map(async c=>{next[c]=await candles(c,f)}),
- ...coins.map(loadClose)
+ ...cryptoCoins.map(async c=>{next[c]=await candles(c,f)}),
+ ...cryptoCoins.map(loadClose)
  ])
  if(id!==request)return
  const n=Object.keys(next).length
- if(f==='15m'&&display===f)for(const c of coins)if(!next[c]){
+ if(f==='15m'&&display===f)for(const c of cryptoCoins)if(!next[c]){
  next[c]={bars:history15[c],past:true}
  }
+ for(const c of Object.keys(krx))next[c]=stockView(c,f)
  data=next;busy=false
  $('refresh').disabled=false
- $('status').innerHTML='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신 · 전일 대비(09시 KST)'+(n<5?(f==='15m'&&display===f?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
+ cryptoStatus='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신 · 전일 대비(09시 KST)'+(n<5?(f==='15m'&&display===f?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
  hover=null;render()
 }
 const canvas=$('mainCanvas'),panel=$('crtPanel'),toggle=$('toggleCRT')
@@ -193,7 +262,7 @@ function drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info}){
  }
  let cached=blockCache.get(d)
  if(cached?.start!==start){
-  const bars=d.bars.slice(0,-1).map(([openTime,o,h,l,c,volume,end,buy])=>({openTime,o,h,l,c,volume,t:end+1,buy}))
+  const bars=(d.closed?d.bars:d.bars.slice(0,-1)).map(([openTime,o,h,l,c,volume,end,buy])=>({openTime,o,h,l,c,volume,t:end+1,buy}))
   cached={start,bars,blocks:chartBlocks(bars,start)}
   blockCache.set(d,cached)
  }
@@ -334,7 +403,7 @@ function draw(){
  plot(canvas,false)
  if(panel.hidden)return
  const d=data[coin]
- $('crtTitle').textContent=coin+'/USDT · CRT '+frames[frame]
+ $('crtTitle').textContent=coin+(isStock()?' · 원 · CRT ':'/USDT · CRT ')+frames[frame]
  $('crtInfo').textContent=d?(d.past?'과거 자료 · ':'')+'직전 기준봉 · '+time(d.bars.at(-2)[0],true)+' KST':busy?'조회 중':'기준봉 연결 실패'
  plot($('crtCanvas'),true)
 }
@@ -377,10 +446,15 @@ function plot(canvas,reference){
  text(label,3,y(p)-4,color)
  }
  // Candle timestamps mark the left edge, half a step before the wick.
- const start=a[0],end=data[coin].bars.at(-1)[0]
+ const start=a[0],end=isStock()?a[6]+1:data[coin].bars.at(-1)[0]
  const interval=b[1][0]-b[0][0]
- const edge=t=>x((t-b[0][0])/interval-.5)
- const market=period==="1d"?null:{ctx,edge,first:b[0][0],last:z[0],h,w,y,line,past:d.past}
+ const edge=t=>{
+  if(!isStock())return x((t-b[0][0])/interval-.5)
+  if(t<b[0][0])return -step
+  const i=b.findIndex(v=>v[6]>=t)
+  return x((i<0?n:i+Math.max(0,t-b[i][0])/(b[i][6]+1-b[i][0]))-.5)
+ }
+ const market=isStock()||period==="1d"?null:{ctx,edge,first:b[0][0],last:z[0],h,w,y,line,past:d.past}
  if(market)sessionFlow.paint(market)
  const left=Math.max(0,edge(start)),right=Math.min(w,edge(end))
  const visible=right>left
@@ -439,7 +513,7 @@ function plot(canvas,reference){
  if(Number.isFinite(volume)){
  const peak=Math.max(...b.map(v=>v[5]))
  const amount=volume.toLocaleString('en-US',{maximumFractionDigits:8})
- text('거래량  '+amount+' '+coin,3,h+14,b[idx][4]>=b[idx][1]?green:red)
+ text('거래량  '+amount+' '+(isStock()?'주':coin),3,h+14,b[idx][4]>=b[idx][1]?green:red)
  text(peak.toLocaleString('en-US',{notation:'compact',maximumFractionDigits:1}),w+6,h+29)
  text('0',w+6,bottom)
  b.forEach((bar,i)=>{
@@ -471,3 +545,5 @@ document.onvisibilitychange=()=>{if(!document.hidden&&!busy)refresh()}
 sessionFlow.init(saved.markets)
 if(saved.open===true)showCRT(true)
 refresh()
+
+revealCoin()

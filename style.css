@@ -12,7 +12,7 @@ small,#status,#legend,details,#levels,#ohlc,a{font-size:14px;color:#9da7be}
 button,select{cursor:pointer;background:none;border:none;border-radius:7px;color:#bbc3d6;padding:9px 14px;font:inherit}
 button:hover,.periods select:focus{background:#26313e;color:white}
 #refresh,select{margin-left:auto;background:#1b202a;border:1px solid #353b49}
-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow-x:auto;overscroll-behavior-x:contain}
 nav button{min-width:0;white-space:nowrap;border-radius:0;border-bottom:3px solid transparent;padding:14px 0}
 nav b,nav span{display:block}nav span{font-size:19px;font-weight:600;color:white}
 nav .active{color:#ffcb05;border-color:currentColor;font-weight:700}
@@ -93,3 +93,4 @@ aside{line-height:1.2;padding-block:8px}
 #ictInfo{font-size:12px;color:#ffc665;padding:4px 0}.overlays{flex-wrap:wrap;column-gap:8px}
 #markets[hidden],#marketInfo[hidden]{display:none}
 #crtSignalInfo{font-size:12px;color:#80dfd0;padding:3px 0}
+@media(max-width:800px){nav#coins{grid-template-columns:repeat(5,20%) repeat(2,minmax(82px,22%))}nav#coins button{font-size:clamp(10px,3vw,13px)}}

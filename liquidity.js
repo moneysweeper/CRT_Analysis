@@ -77,7 +77,7 @@ function qualified(rows,n,d){
   })
 }
 function closed(d){
- return (d.past?d.bars:d.bars.slice(0,-1)).map(([openTime,o,h,l,c,volume,end])=>
+ return (d.past||d.closed?d.bars:d.bars.slice(0,-1)).map(([openTime,o,h,l,c,volume,end])=>
   ({openTime,o,h,l,c,volume,t:end==null?openTime+900000:end+1}))
 }
 function overlay(d,n){

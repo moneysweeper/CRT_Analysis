@@ -136,6 +136,7 @@ if(require.main===module&&!testMode)http.createServer(async(req,res)=>{
  const finish=(code,body='')=>{res.statusCode=code;res.end(body)}
  try{
   const {pathname}=new URL(req.url,'http://localhost')
+  if(pathname.startsWith('/api/stocks/'))return require('./stocks').chartResponse(pathname.slice(12),res)
   if(pathname==='/health'){res.setHeader('X-Stock-Alerts','KRX-OB');return finish(200,'ok')}
   const file=pathname==='/'?'index.html':pathname.slice(1)
   if(!assets.has(file))return finish(404)

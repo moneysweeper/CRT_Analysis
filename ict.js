@@ -118,7 +118,7 @@ function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
 }
 
 function paintICT({ctx,d,n,w,h,x,y,line,text}){
- const closed=d.past?d.bars:d.bars.slice(0,-1)
+ const closed=d.past||d.closed?d.bars:d.bars.slice(0,-1)
  const {entries,pending}=scanICT(closed)
  const offset=d.bars.length-n
  const stage=pending.map(ictStage).join(' / ')||'고점·저점 스윕 대기'
