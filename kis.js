@@ -142,8 +142,7 @@ async function load(symbol){
  const result=stockSeries(format(intraday,asOf),format(days,asOf))
  return {...result,history:!!history}
 }
-async function respond(symbol,res){
- if(!require('./krx-list').has(symbol)){res.writeHead(404);return res.end('{}')}
+function chartEntry(symbol){
  let entry=cache.get(symbol)
  if(!entry||entry.until<Date.now()){
   entry={until:Date.now()+90000,promise:load(symbol).catch(async error=>{
@@ -154,6 +153,11 @@ async function respond(symbol,res){
   if(cache.size>=64)cache.delete(cache.keys().next().value)
   cache.set(symbol,entry)
  }
+ return entry
+}
+async function respond(symbol,res){
+ if(!require('./krx-list').has(symbol)){res.writeHead(404);return res.end('{}')}
+ const entry=chartEntry(symbol)
  res.setHeader('Content-Type','application/json')
  try{res.end(JSON.stringify(await entry.promise))}
  catch{res.writeHead(503);res.end('{}')}
@@ -191,22 +195,8 @@ module.exports.halfResponse=function(symbol,res){
  res.setHeader('X-Source','KIS')
  if(!require('./krx-list').has(symbol)){res.writeHead(404);return res.end('{}')}
  if(!configured()){res.writeHead(503);return res.end('{}')}
- let entry=halfHistory.get(symbol)
- if(!entry||(!entry.busy&&entry.until<=Date.now())){
-  if([...halfHistory.values()].filter(e=>e.busy).length>=6){res.writeHead(429);return res.end('{}')}
-  entry={rows:entry?.rows||[],busy:true}
-  if(halfHistory.size>=64&&!halfHistory.has(symbol)){
-   const idle=[...halfHistory].find(([,e])=>!e.busy)
-   halfHistory.delete(idle[0])
-  }
-  halfHistory.set(symbol,entry)
-  fillHistory(symbol.slice(0,6),entry).catch(error=>{
-   entry.failed=['KIS minutes','KIS prices','KIS quotation','KIS token','KIS days','KIS incomplete history','KIS history empty'].includes(error.message)?error.message:'KIS network'
-  }).finally(()=>{
-   entry.busy=false
-   entry.until=Date.now()+(entry.failed?30000:90000)
-  })
- }
+ const entry=historyEntry(symbol)
+ if(!entry){res.writeHead(429);return res.end('{}')}
  if(entry.failed){
   res.setHeader('X-History-Error',entry.failed)
   res.setHeader('X-History-Days',entry.completed||0)
@@ -216,4 +206,38 @@ module.exports.halfResponse=function(symbol,res){
  }
  res.setHeader('X-History',entry.busy?'loading':'ready')
  res.end(JSON.stringify(entry.rows))
+}
+
+function historyEntry(symbol){
+ let entry=halfHistory.get(symbol)
+ if(!entry||(!entry.busy&&entry.until<=Date.now())){
+  if([...halfHistory.values()].filter(e=>e.busy).length>=6)return null
+  entry={rows:entry?.rows||[],busy:true}
+  if(halfHistory.size>=64&&!halfHistory.has(symbol)){
+   const idle=[...halfHistory].find(([,e])=>!e.busy)
+   halfHistory.delete(idle[0])
+  }
+  halfHistory.set(symbol,entry)
+  entry.ready=fillHistory(symbol.slice(0,6),entry).catch(error=>{
+   entry.failed=['KIS minutes','KIS prices','KIS quotation','KIS token','KIS days','KIS incomplete history','KIS history empty'].includes(error.message)?error.message:'KIS network'
+  }).finally(()=>{
+   entry.busy=false
+   entry.until=Date.now()+(entry.failed?30000:90000)
+  })
+ }
+ return entry
+}
+
+// Use the same cached feed as /kis. Never send on a partial backfill.
+module.exports.alertBars=async function(symbol,period){
+ if(!require('./krx-list').has(symbol))throw Error('Unknown stock')
+ if(period==='30m'){
+  if(!configured())return []
+  const entry=historyEntry(symbol)
+  if(!entry)return []
+  await entry.ready
+  return entry.failed?[]:entry.rows
+ }
+ const quote=await chartEntry(symbol).promise
+ return quote.series[period].filter(row=>row[6]<quote.asOf)
 }
