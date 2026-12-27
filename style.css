@@ -94,6 +94,21 @@ aside{line-height:1.2;padding-block:8px}
 
 @media (min-width:921px){
  body:has(#charts) :is(header,main){max-width:none}
+ main:has(>#coins){
+  display:grid;
+  grid-template-columns:minmax(0,7fr) minmax(0,4fr);
+  grid-template-areas:"symbols sessions" "periods periods";
+ }
+ #coins{grid-area:symbols;background:#10131a}
+ #coins button{font-size:12px;line-height:1.4;padding:7px 0}
+ #coins span{font-size:14px;margin:1px 0}
+ #markets{grid-area:sessions;border-left:1px solid var(--edge);padding:8px;gap:6px}
+ #markets button{font-weight:600;line-height:1.5}
+ #markets small{font-weight:400;font-variant-numeric:tabular-nums}
+ #markets button[aria-pressed=false]{border-color:var(--edge);opacity:.65}
+ #markets button[aria-pressed=true]::before{content:"✓ ";font-size:11px}
+ .periods{grid-area:periods}
+ main:has(>#coins)>:is(.layout,details){grid-column:1/-1;min-width:0}
  #charts{margin-inline:-20px}
  .layout aside{
   display:grid;
