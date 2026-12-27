@@ -1,17 +1,11 @@
 // Only the two KRX symbols and read-only quotation endpoints are exposed.
-const {timingSafeEqual,createHash}=require('node:crypto')
 const {stockSeries,yahoo}=require('./stocks')
 const root='https://openapi.koreainvestment.com:9443'
 const day=86400000
 const cache=new Map()
 let auth,refreshAt=0
 function configured(){
- return !!(process.env.KIS_APP_KEY&&process.env.KIS_APP_SECRET&&process.env.KIS_VIEW_PASSWORD?.length>=16)
-}
-function authorized(header){
- if(!configured())return false
- const hash=s=>createHash('sha256').update(s).digest()
- return timingSafeEqual(hash(header||''),hash('Basic '+Buffer.from('kis:'+process.env.KIS_VIEW_PASSWORD).toString('base64')))
+ return !!(process.env.KIS_APP_KEY&&process.env.KIS_APP_SECRET)
 }
 async function json(path,options){
  const res=await fetch(root+path,{...options,redirect:'error',signal:AbortSignal.timeout(6000)})
@@ -125,4 +119,4 @@ async function respond(symbol,res){
  try{res.end(JSON.stringify(await entry.promise))}
  catch{res.writeHead(503);res.end('{}')}
 }
-module.exports={configured,authorized,respond,hourly}
+module.exports={configured,respond,hourly}

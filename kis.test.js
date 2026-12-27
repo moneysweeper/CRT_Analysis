@@ -22,7 +22,9 @@ test('KIS paginates in 120-minute pages and includes the closing auction once',a
   assert.deepEqual(hours.get(6),[900,931,899,930,62])
  }
 })
-test('KIS denies anonymous access and rejects missing price history',async()=>{
- assert.equal(kis.authorized(),false)
+test('KIS restricts symbols and rejects missing price history',async()=>{
+ let status
+ await kis.respond('OTHER',{writeHead(code){status=code},end(){}})
+ assert.equal(status,404)
  await assert.rejects(kis.hourly('005930','20260105',async()=>[]))
 })

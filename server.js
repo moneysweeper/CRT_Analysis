@@ -154,10 +154,6 @@ if(require.main===module&&!testMode)http.createServer(async(req,res)=>{
    const kis=require('./kis')
    res.setHeader('Cache-Control','private, no-store')
    if(!kis.configured())return finish(503,'KIS configuration required')
-   if(!kis.authorized(req.headers.authorization)){
-    res.setHeader('WWW-Authenticate','Basic realm="KIS"')
-    return finish(401)
-   }
    if(pathname!=='/kis')return kis.respond(pathname.slice('/kis/stocks/'.length),res)
    res.setHeader('Content-Type','text/html; charset=utf-8')
    return finish(200,await fs.readFile(__dirname+'/index.html'))
