@@ -112,7 +112,11 @@ async function respond(symbol,res){
  if(!['005930.KS','066570.KS'].includes(symbol)){res.writeHead(404);return res.end('{}')}
  let entry=cache.get(symbol)
  if(!entry||entry.until<Date.now()){
-  entry={until:Date.now()+90000,promise:load(symbol)}
+  entry={until:Date.now()+90000,promise:load(symbol).catch(async error=>{
+   console.warn('KIS unavailable',symbol,/^KIS [a-zA-Z0-9 ]+$/.test(error.message)?error.message:'request failed')
+   const [h,d]=await Promise.all([yahoo(symbol,false),yahoo(symbol,true)])
+   return {...stockSeries(h,d),fallback:true}
+  })}
   cache.set(symbol,entry)
  }
  res.setHeader('Content-Type','application/json')

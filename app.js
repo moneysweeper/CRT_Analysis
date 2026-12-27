@@ -301,8 +301,10 @@ function render(){
  renderSlots()
  if(desktopTools.matches)renderSweeps()
  else buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
- $('source').textContent=isStock()?stockSource:'Binance · 현물'
- $('status').innerHTML=isStock()?stockSource+(kisMode?(stockData[coin]?.history?' · 이전 시간봉 Yahoo':' · 최근 거래일 시간봉'):'')+' · 전 거래일 대비 · 지연 가능'+(stockData[coin]?.stale?' · 재조회 실패':''):cryptoStatus
+ const fallback=kisMode&&stockData[coin]?.fallback
+ const provider=fallback?'Yahoo Finance':stockSource
+ $('source').textContent=isStock()?provider:'Binance · 현물'
+ $('status').innerHTML=isStock()?provider+(fallback?' · 한국투자증권 조회 실패':kisMode?(stockData[coin]?.history?' · 이전 시간봉 Yahoo':' · 최근 거래일 시간봉'):'')+' · 전 거래일 대비 · 지연 가능'+(stockData[coin]?.stale?' · 재조회 실패':''):cryptoStatus
  $('pair').textContent=coin+(isStock()?' · 원 · ':'/USDT · ')+frames[display]
  for(const id of ['price','state','levels','legend','ohlc','timer'])$(id).textContent=''
  const d=data[coin]
