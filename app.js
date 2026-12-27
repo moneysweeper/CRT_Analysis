@@ -668,15 +668,15 @@ function openMAPalette(color){
  for(const swatch of palette.children)swatch.checked=swatch.value===color.toLowerCase()
  previewMAColor(color)
 }
-const averages=maPeriods.map((period,i)=>{
+function lineControl(period,label,defaultColor,legend){
  const saved=maPrefs[period]||{}
  const button=document.createElement('button')
  button.type='button'
  button.setAttribute('aria-haspopup','dialog')
- button.innerHTML='<i></i>MA '+period
- $('maLegend').append(button)
+ button.innerHTML='<i></i>'+label
+ legend.append(button)
  const style={
-  color:/^#[a-f0-9]{6}$/i.test(saved.color)?saved.color:['#ffcf54','#46ceff','#f283bc','#ac96ff'][i],
+  color:/^#[a-f0-9]{6}$/i.test(saved.color)?saved.color:defaultColor,
   width:[1,1.5,2,3,4,5].includes(saved.width)?saved.width:1.5,
   type:Object.hasOwn(maDashes,saved.type)?saved.type:'solid'
  }
@@ -687,7 +687,7 @@ const averages=maPeriods.map((period,i)=>{
  }
  swatch()
  button.onclick=()=>{
-  $('maTitle').textContent='MA '+period+' · 이동평균선 설정'
+  $('maTitle').textContent=label+' · 선 설정'
   openMAPalette(style.color)
   $('maWidth').value=style.width
   $('maType').value=style.type
@@ -701,7 +701,9 @@ const averages=maPeriods.map((period,i)=>{
   $('maDialog').showModal()
  }
  return {period,button,style}
-})
+}
+const averages=maPeriods.map((period,i)=>lineControl(period,'MA '+period,
+ ['#ffcf54','#46ceff','#f283bc','#ac96ff'][i],$('maLegend')))
 function saveMA(){
  maPrefs.enabled=$('ma').checked
  try{localStorage.setItem(maKey,JSON.stringify(maPrefs))}catch{}
@@ -741,6 +743,86 @@ function paintMA(ctx,series,x,y){
  }
  ctx.restore()
 }
+const oscillatorPanels=[
+ ['cci','CCI 20',[['cci','CCI','#46dfc0']],[-100,0,100]],
+ ['macd','MACD 12 · 26 · 9',[['macd','MACD','#64bcff'],['signal','Signal','#ffc15c']],[0]],
+ ['rsi','RSI 14',[['rsi','RSI','#ba94ff']],[30,50,70]]
+].map(([key,title,lines,levels])=>{
+ const box=document.createElement('div')
+ box.className='oscPanel'
+ box.innerHTML='<div class="oscHead"><b>'+title+'</b></div><canvas aria-label="'+title+' 차트"></canvas>'
+ $('oscillators').append(box)
+ const plot=box.lastChild,head=box.firstChild
+ const series=lines.map(([id,name,color])=>{
+  const line=lineControl(id,name,color,head)
+  const value=document.createElement('span')
+  line.button.append(value)
+  return {...line,id,value}
+ })
+ const input=$(key)
+ input.checked=maPrefs[key+'Enabled']===true
+ input.onchange=()=>{maPrefs[key+'Enabled']=input.checked;saveMA()}
+ plot.onpointermove=e=>{hover=e.offsetX;draw()}
+ plot.onpointerleave=()=>{hover=null;draw()}
+ return {key,box,plot,series,levels,input}
+})
+const oscCache=new WeakMap()
+function drawOscillators(){
+ const d=chartBars()
+ for(const {key,box,plot,series,levels,input} of oscillatorPanels){
+  box.hidden=!input.checked
+  if(box.hidden)continue
+  box.style.marginLeft=canvas.offsetLeft+'px'
+  const W=canvas.clientWidth,H=plot.clientHeight,r=devicePixelRatio
+  plot.width=W*r;plot.height=H*r
+  const ctx=plot.getContext('2d')
+  ctx.scale(r,r)
+  if(!d||!data[coin]){
+   for(const line of series)line.value.textContent='—'
+   continue
+  }
+  if(!oscCache.has(d.bars))oscCache.set(d.bars,oscillatorValues(d.bars))
+  const values=oscCache.get(d.bars)
+  const n=Math.min(d.bars.length,Number($('count').value))
+  const w=W-72,step=w/(n+2),x=i=>(i+.6)*step
+  const index=hover==null?n-1:Math.min(n-1,Math.max(0,Math.round(hover/step-.6)))
+  const format=v=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:key==='macd'?6:2})
+  const paths=series.map(({id,style,value})=>{
+   const visible=values[id].slice(-n)
+   value.textContent=format(visible[index])
+   const points=[]
+   visible.forEach((v,i)=>{if(Number.isFinite(v))points.push([i,v])})
+   return {style,points}
+  })
+  const hist=key==='macd'?values.histogram.slice(-n):[]
+  const range=[...levels,...hist.filter(Number.isFinite),...paths.flatMap(l=>l.points.map(p=>p[1]))]
+  const hi=key==='rsi'?100:Math.max(...range)
+  const lo=key==='rsi'?0:Math.min(...range)
+  const y=v=>hi===lo?H/2:10+(hi-v)/(hi-lo)*(H-20)
+  ctx.font='11px Pretendard, sans-serif'
+  if(key!=='macd'){
+   ctx.fillStyle='#779bff0c'
+   ctx.fillRect(0,y(levels[2]),w,y(levels[0])-y(levels[2]))
+  }
+  for(const level of levels){
+   ctx.fillStyle='#9eafc9';ctx.fillText(format(level),w+6,y(level)+4)
+   ctx.strokeStyle='#38455a';ctx.setLineDash([4,4])
+   ctx.beginPath();ctx.moveTo(0,y(level));ctx.lineTo(w,y(level));ctx.stroke()
+  }
+  hist.forEach((v,i)=>{
+   if(v==null)return
+   ctx.fillStyle=v>=0?'#38d5b88c':'#ff617e8c'
+   ctx.fillRect(x(i)-step*.34,y(0),step*.68,y(v)-y(0))
+  })
+  paintMA(ctx,paths,x,y)
+  if(!paths[0].points.length)ctx.fillText('계산할 봉이 부족합니다',10,H/2-7)
+  if(hover!=null){
+   ctx.strokeStyle=gray;ctx.setLineDash([3,3]);ctx.beginPath()
+   ctx.moveTo(x(index),0);ctx.lineTo(x(index),H);ctx.stroke()
+  }
+ }
+}
+
 function draw(){
  $('maLegend').hidden=!$('ma').checked
  const info=$('obInfo')
@@ -753,6 +835,7 @@ function draw(){
  }
 
  plot(canvas,false)
+ drawOscillators()
  if(panel.hidden)return
  const d=data[coin]
  $('crtTitle').textContent=coin+(isStock()?' · 원 · CRT ':'/USDT · CRT ')+frames[frame]

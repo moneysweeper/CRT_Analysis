@@ -399,3 +399,24 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #obRows button[aria-pressed=true] span:nth-child(2){
  color:#ffce50;justify-self:start;box-shadow:0 2px #ffce50
 }
+
+#oscillators{margin-inline:-20px}
+.oscPanel{background:#0a111c;border-bottom:1px solid var(--edge)}
+.oscHead,.oscHead button{display:flex;align-items:center;gap:6px}
+.oscHead{flex-wrap:wrap;padding:5px 9px;color:#b1c2dc;font-size:12px}
+.oscHead b{margin-right:6px}
+.oscHead button{padding:4px 8px;border:1px solid #2a394e;background:#131f30;font-size:12px;font-weight:600}
+.oscHead button:hover{border-color:currentColor}
+.oscHead i{width:18px}
+.oscHead span{font-variant-numeric:tabular-nums}
+.oscPanel canvas{height:118px}
+@media(max-width:920px){
+ #oscillators{margin-inline:-10px}
+ .periods .overlays{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));overflow:visible}
+ .overlays label{grid-column:span 3;padding:0}
+ .overlays label:nth-child(n+5){grid-column:span 4}
+ .oscHead{gap:4px;padding:4px 6px;font-size:11px}
+ .oscHead button{min-height:34px;font-size:11px;padding:4px 6px;gap:4px}
+ .oscHead i{width:11px}
+ .oscPanel canvas{height:100px}
+}

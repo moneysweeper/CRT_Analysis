@@ -1,0 +1,27 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const indicators=require('./oscillators')
+function series(values){return values.map((v,i)=>[i,v,v+1,v-1,v])}
+test('indicator warm-up and linear prices',()=>{
+ const result=indicators(series(Array.from({length:50},(_,i)=>i+1)))
+ for(const [key,start] of Object.entries({cci:19,rsi:14,macd:25,signal:33,histogram:33})){
+  assert.equal(result[key].findIndex(Number.isFinite),start)
+ }
+ assert.equal(result.rsi.at(-1),100)
+ assert.ok(Math.abs(result.cci.at(-1)-9.5/.075)<1e-8)
+ assert.equal(result.macd.at(-1),7)
+ assert.equal(result.signal.at(-1),7)
+ assert.equal(result.histogram.at(-1),0)
+})
+test('flat prices and a sudden decline',()=>{
+ const data=indicators(series([...Array(40).fill(100),90]))
+ assert.equal(data.cci[39],0)
+ assert.equal(data.rsi[39],50)
+ assert.equal(data.rsi[40],0)
+ assert.ok(data.macd[40]<data.signal[40])
+ assert.equal(data.histogram[40],data.macd[40]-data.signal[40])
+})
+test('RSI uses Wilder smoothing after the first 14 changes',()=>{
+ const data=indicators(series([...Array.from({length:15},(_,i)=>i+10),11]))
+ assert.equal(data.rsi[15],50)
+})

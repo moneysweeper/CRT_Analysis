@@ -24,7 +24,7 @@
 <div class="flex"><div class="flex"><button id="toggleCRT" aria-controls="crtPanel" aria-expanded="false" aria-label="CRT 기준봉 차트 열기" title="CRT 기준봉 차트 열기">→</button><h1 id="pair"></h1></div><b id="price"></b></div>
 <div class="flex"><small id="timer"></small><b id="state"></b></div>
 <div id="ohlc"></div>
-<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label></div></div>
+<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><label><input type="checkbox" id="rsi"> RSI</label></div></div>
 </div><div class="signalInfo">
 <div id="crtSignalInfo" role="status" hidden></div>
 <div id="ictInfo" role="status" hidden></div>
@@ -38,6 +38,7 @@
 <div id="maLegend" hidden role="group" aria-label="이동평균선 설정"></div>
 <canvas id="mainCanvas" aria-label="캔들 차트와 분석 가격선"></canvas>
 </div>
+<div id="oscillators"></div>
 <div id="marketInfo"></div>
 <details class="observations"><summary>시장별 관찰 포인트 · 한국 시간</summary>
 <dl>
@@ -78,7 +79,7 @@
 <form id="maForm">
 <h2 id="maTitle"></h2>
 <label>선 색상 · 256색<output id="maColor"></output></label>
-<section id="maPalette" role="radiogroup" aria-label="이동평균선 색상"></section>
+<section id="maPalette" role="radiogroup" aria-label="선 색상"></section>
 <label>선 두께<select id="maWidth"><option value="1">1 px</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="5">5 px</option></select></label>
 <label>선 종류<select id="maType"><option value="solid">실선</option><option value="dashed">파선</option><option value="dotted">점선</option></select></label>
 <div><button type="button" id="maCancel">취소</button><button type="submit">적용</button></div>
@@ -91,5 +92,5 @@
 <div><button id="slotDelete">삭제</button><button id="slotCancel">취소</button><button id="slotSave">저장</button></div>
 </dialog>
 
-<script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="crt.js"></script><script src="ict.js"></script><script src="liquidity.js"></script><script src="krx-list.js"></script><script src="app.js"></script>
+<script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="crt.js"></script><script src="ict.js"></script><script src="liquidity.js"></script><script src="krx-list.js"></script><script src="oscillators.js"></script><script src="app.js"></script>
 </html>
