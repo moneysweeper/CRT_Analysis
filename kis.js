@@ -25,11 +25,16 @@ function token(){
  }
  return auth
 }
+// Space KIS calls across concurrent chart and history requests.
+let nextCall=0
 async function quote(code,daily,params){
  const endpoint=daily?'inquire-daily-itemchartprice':'inquire-time-dailychartprice'
  const query=new URLSearchParams({FID_COND_MRKT_DIV_CODE:'J',FID_INPUT_ISCD:code,...params})
  const headers={authorization:'Bearer '+await token(),appkey:process.env.KIS_APP_KEY,appsecret:process.env.KIS_APP_SECRET,
   custtype:'P',tr_id:daily?'FHKST03010100':'FHKST03010230'}
+ const delay=Math.max(0,nextCall-Date.now())
+ nextCall=Date.now()+delay+120
+ if(delay)await new Promise(resolve=>setTimeout(resolve,delay))
  const r=await json('/uapi/domestic-stock/v1/quotations/'+endpoint+'?'+query,{headers})
  if(r.rt_cd!=='0'||!Array.isArray(r.output2))throw Error('KIS quotation')
  return r.output2
@@ -51,17 +56,20 @@ async function hourly(code,stamp,read=quote){
    if(r.stck_bsop_date!==stamp)continue
    const t=r.stck_cntg_hour,m=+t.slice(0,2)*60 + Number(t.slice(2,4))
    if(m>=540&&m<=cursor){
-    minutes.set(m,prices(r,false))
+    if(+r.stck_prpr>0)minutes.set(m,prices(r,false))
     first=Math.min(first,m)
    }
   }
   if(!Number.isFinite(first))break
   cursor=first-1
  }
- if(!minutes.size||Math.min(...minutes.keys())>541)throw Error('KIS minutes')
+ if(!minutes.size)throw Error('KIS minutes')
+ return {hours:aggregate(minutes,60),halves:aggregate(minutes,30),last:Math.max(...minutes.keys())}
+}
+function aggregate(minutes,width){
  const hours=new Map()
  for(const [minute,p] of [...minutes].sort(([a],[b])=>a-b)){
-  const offset=Math.min(6,Math.floor((minute-540)/60))
+  const offset=Math.floor((Math.min(minute,929)-540)/width)
   const bar=hours.get(offset)
   if(!bar)hours.set(offset,[...p])
   else{
@@ -69,7 +77,7 @@ async function hourly(code,stamp,read=quote){
    bar[3]=p[3];bar[4]+=p[4]
   }
  }
- return {hours,last:Math.max(...minutes.keys())}
+ return hours
 }
 function format(rows,asOf){
  const ordered=[...rows].sort(([a],[b])=>a-b)
@@ -77,8 +85,8 @@ function format(rows,asOf){
  ;['open','high','low','close','volume'].forEach((key,i)=>q[key]=ordered.map(([,p])=>p[i]))
  return {meta:{regularMarketTime:asOf/1000},timestamp:ordered.map(([t])=>t/1000),indicators:{quote:[q]}}
 }
-async function load(symbol){
- const now=Date.now(),code=symbol.slice(0,6),days=new Map()
+async function tradingDays(code){
+ const now=Date.now(),days=new Map()
  const rows=await quote(code,true,{FID_INPUT_DATE_1:date(now-120*day),FID_INPUT_DATE_2:date(now+9*3600000),FID_PERIOD_DIV_CODE:'D',FID_ORG_ADJ_PRC:'1'})
  for(const r of rows){
   const s=r.stck_bsop_date
@@ -86,8 +94,25 @@ async function load(symbol){
   days.set(Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6)),prices(r,true))
  }
  if(days.size<3)throw Error('KIS days')
+ return days
+}
+const sessions=new Map()
+function session(code,start){
+ const key=code+':'+start
+ const hit=sessions.get(key)
+ if(hit&&hit.until>Date.now())return hit.promise
+ const entry={until:Date.now()+90000,promise:hourly(code,date(start))}
+ entry.promise.then(data=>{
+  if(data.last===930&&Date.now()>start+23520000)entry.until=Date.now()+day
+ },()=>sessions.delete(key))
+ if(sessions.size>=512)sessions.delete(sessions.keys().next().value)
+ sessions.set(key,entry)
+ return entry.promise
+}
+async function load(symbol){
+ const code=symbol.slice(0,6),days=await tradingDays(code)
  const start=Math.max(...days.keys())
- const [{hours,last},history]=await Promise.all([hourly(code,date(start)),Promise.race([
+ const [{hours,last},history]=await Promise.all([session(code,start),Promise.race([
   yahoo(symbol,false).catch(()=>null),new Promise(resolve=>setTimeout(resolve,5500,null).unref())
  ])])
  const intraday=new Map()
@@ -99,7 +124,7 @@ async function load(symbol){
  }
  if(!intraday.size){
   for(const previous of [...days.keys()].sort((a,b)=>b-a).slice(1,3)){
-   const prior=await hourly(code,date(previous))
+   const prior=await session(code,previous)
    for(const [i,p] of prior.hours)intraday.set(previous+i*3600000,p)
   }
  }
@@ -125,3 +150,54 @@ async function respond(symbol,res){
  catch{res.writeHead(503);res.end('{}')}
 }
 module.exports={configured,respond,hourly}
+
+// Serve the newest sessions first while progressively filling the 300-bar window.
+const halfHistory=new Map()
+function closedHalves(start,{halves,last},now){
+ const through=Math.min(now,start+(last-540)*60000)
+ const rows=[]
+ for(const [index,p] of halves){
+  const t=start+index*1800000,end=t+1800000
+  if(end<=through)rows.push([t,...p,end-1])
+ }
+ return rows
+}
+async function fillHistory(code,entry){
+ const days=await tradingDays(code)
+ const rows=[]
+ for(const start of [...days.keys()].sort((a,b)=>b-a).slice(0,25)){
+  const data=await session(code,start)
+  rows.unshift(...closedHalves(start,data,Date.now()))
+  if(rows.length>=300)break
+  if(rows.length>=26&&rows.length>entry.rows.length)entry.rows=rows.slice()
+ }
+ if(!rows.length)throw Error('KIS history empty')
+ entry.rows=rows.slice(-300)
+}
+module.exports.closedHalves=closedHalves
+module.exports.halfResponse=function(symbol,res){
+ res.setHeader('Content-Type','application/json')
+ res.setHeader('Cache-Control','no-store')
+ res.setHeader('X-Source','KIS')
+ if(!require('./krx-list').has(symbol)){res.writeHead(404);return res.end('{}')}
+ if(!configured()){res.writeHead(503);return res.end('{}')}
+ let entry=halfHistory.get(symbol)
+ if(!entry||(!entry.busy&&entry.until<=Date.now())){
+  if([...halfHistory.values()].filter(e=>e.busy).length>=6){res.writeHead(429);return res.end('{}')}
+  entry={rows:entry?.rows||[],busy:true}
+  if(halfHistory.size>=64&&!halfHistory.has(symbol)){
+   const idle=[...halfHistory].find(([,e])=>!e.busy)
+   halfHistory.delete(idle[0])
+  }
+  halfHistory.set(symbol,entry)
+  fillHistory(symbol.slice(0,6),entry).catch(()=>{
+   entry.failed=true
+  }).finally(()=>{
+   entry.busy=false
+   entry.until=Date.now()+(entry.failed?30000:90000)
+  })
+ }
+ if(entry.failed){res.writeHead(503);return res.end('{}')}
+ res.setHeader('X-History',entry.busy?'loading':'ready')
+ res.end(JSON.stringify(entry.rows))
+}

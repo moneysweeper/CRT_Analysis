@@ -4,7 +4,7 @@ const kis=require('./kis')
 test('KIS paginates in 120-minute pages and includes the closing auction once',async()=>{
  for(const code of ['005930','066570']){
   let calls=0
-  const {hours,last}=await kis.hourly(code,'20260105',async(symbol,daily,q)=>{
+  const {hours,halves,last}=await kis.hourly(code,'20260105',async(symbol,daily,q)=>{
    calls++
    assert.equal(symbol,code)
    assert.equal(daily,false)
@@ -18,6 +18,12 @@ test('KIS paginates in 120-minute pages and includes the closing auction once',a
   assert.equal(calls,4)
   assert.equal(last,930)
   assert.equal(hours.size,7)
+  assert.equal(halves.size,13)
+  assert.deepEqual(halves.get(0),[540,570,539,569,60])
+  assert.deepEqual(halves.get(12),[900,931,899,930,62])
+  assert.equal(kis.closedHalves(0,{halves,last},1800000-1).length,0)
+  assert.equal(kis.closedHalves(0,{halves,last},1800000).length,1)
+  assert.equal(kis.closedHalves(0,{halves,last},86400000).length,13)
   assert.deepEqual(hours.get(0),[540,600,539,599,120])
   assert.deepEqual(hours.get(6),[900,931,899,930,62])
  }

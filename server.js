@@ -158,7 +158,7 @@ if(require.main===module&&!testMode)http.createServer(async(req,res)=>{
    res.setHeader('Content-Type','text/html; charset=utf-8')
    return finish(200,await fs.readFile(__dirname+'/index.html'))
   }
-  if(pathname.startsWith('/api/half/'))return require('./stocks').halfResponse(pathname.slice(10),res)
+  if(pathname.startsWith('/api/half/'))return require('./kis').halfResponse(pathname.slice(10),res)
   if(pathname.startsWith('/api/stocks/'))return require('./stocks').chartResponse(pathname.slice(12),res)
   if(pathname==='/health'){res.setHeader('X-Stock-Alerts','KRX-OB');return finish(200,'ok')}
   const file=pathname==='/'?'index.html':pathname.slice(1)

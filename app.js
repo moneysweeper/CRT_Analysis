@@ -981,14 +981,17 @@ async function updateBoardItem(item){
  if(krx[c]&&period==='30m'){
   if(item.busy||item.retryAt>Date.now())return
   item.busy=true
+  let interval=30000
   try{
    const res=await fetch('/api/half/'+krx[c],{signal:AbortSignal.timeout(22000)})
    if(!res.ok)throw Error()
    const rows=await res.json()
-   if(!rows.length)throw Error()
-   paintBoardItem(item,rows)
+   const pending=res.headers.get('X-History')==='loading'
+   interval=pending?9000:90000
+   if(!rows.length&&!pending)throw Error()
+   paintBoardItem(item,rows.length?rows:null,pending?'조회 중':'')
   }catch{paintBoardItem(item,null,'조회 실패')}
-  finally{item.busy=false;item.retryAt=Date.now()+90000}
+  finally{item.busy=false;item.retryAt=Date.now()+interval}
   return
  }
  if(krx[c]){
