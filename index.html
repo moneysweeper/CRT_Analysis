@@ -60,7 +60,8 @@
 <dialog id="maDialog" aria-labelledby="maTitle">
 <form id="maForm">
 <h2 id="maTitle"></h2>
-<label>선 색상<input type="color" id="maColor"></label>
+<label>선 색상 · 256색<output id="maColor"></output></label>
+<section id="maPalette" role="radiogroup" aria-label="이동평균선 색상"></section>
 <label>선 두께<select id="maWidth"><option value="1">1 px</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="5">5 px</option></select></label>
 <label>선 종류<select id="maType"><option value="solid">실선</option><option value="dashed">파선</option><option value="dotted">점선</option></select></label>
 <div><button type="button" id="maCancel">취소</button><button type="submit">적용</button></div>

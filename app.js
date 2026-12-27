@@ -583,6 +583,54 @@ const maKey='crt.desktop.ma.v1'
 let maPrefs={}
 try{maPrefs=JSON.parse(localStorage.getItem(maKey))||{}}catch{}
 $('ma').checked=maPrefs.enabled===true
+// Grayscale, then 15 brightness levels across 16 hues including the MA defaults.
+const maColors=`ffffff eeeeee dddddd cccccc bbbbbb aaaaaa 999999 888888 777777 666666 555555 444444 333333 222222 111111 000000
+ffd6d6 ffe6d6 fff5d6 faffd6 ebffd6 dbffd6 d6ffe0 d6fff0 d6ffff d6f0ff d6e0ff dbd6ff ebd6ff fad6ff ffd6f5 ffd6e6
+ffb8b8 ffd2b8 ffedb8 f6ffb8 dbffb8 c1ffb8 b8ffc9 b8ffe4 b8ffff b8e4ff b8c9ff c1b8ff dbb8ff f6b8ff ffb8ed ffb8d2
+ff9999 ffbf99 ffcf54 f2ff99 ccff99 a6ff99 99ffb3 99ffd9 99ffff 99d9ff 99b2ff a699ff ac96ff f299ff ff99e5 ff99bf
+ff7a7a ffac7a ffde7a eeff7a bdff7a 8bff7a 7aff9c 7affcd 7affff 46ceff 7a9cff 8b7aff bd7aff ee7aff ff7ade ff7aac
+ff5c5c ff995c ffd65c ebff5c adff5c 70ff5c 5cff85 5cffc2 5cffff 5cc2ff 5c85ff 705cff ad5cff eb5cff ff5cd6 f283bc
+ff3d3d ff863d ffcf3d e7ff3d 9eff3d 55ff3d 3dff6e 3dffb6 3dffff 3db6ff 3d6eff 553dff 9e3dff e73dff ff3dcf ff3d86
+ff1f1f ff731f ffc71f e3ff1f 8fff1f 3bff1f 1fff57 1fffab 1fffff 1fabff 1f57ff 3b1fff 8f1fff e31fff ff1fc7 ff1f73
+ff0000 ff6000 ffbf00 dfff00 80ff00 20ff00 00ff40 00ff9f 00ffff 009fff 0040ff 2000ff 7f00ff df00ff ff00bf ff0060
+e00000 e05400 e0a800 c4e000 70e000 1ce000 00e038 00e08c 00e0e0 008ce0 0038e0 1c00e0 7000e0 c400e0 e000a8 e00054
+c20000 c24900 c29100 aac200 61c200 18c200 00c230 00c279 00c2c2 0079c2 0030c2 1800c2 6100c2 aa00c2 c20091 c20049
+a30000 a33d00 a37a00 8fa300 52a300 14a300 00a329 00a366 00a3a3 0066a3 0029a3 1400a3 5200a3 8f00a3 a3007a a3003d
+850000 853200 856300 748500 428500 118500 008521 008553 008585 005385 002185 110085 420085 740085 850063 850032
+660000 662600 664d00 596600 336600 0d6600 00661a 006640 006666 004066 001966 0d0066 330066 590066 66004c 660026
+470000 471b00 473600 3e4700 244700 094700 004712 00472d 004747 002d47 001247 090047 240047 3e0047 470036 47001b
+290000 290f00 291f00 242900 142900 052900 00290a 00291a 002929 001a29 000a29 050029 140029 240029 29001f 29000f`.split(/\s+/)
+function previewMAColor(color){
+ $('maColor').value=color
+ $('maColor').style.setProperty('--preview',color)
+}
+function openMAPalette(color){
+ const palette=$('maPalette')
+ if(!palette.childElementCount){
+  for(const hex of maColors){
+   const swatch=document.createElement('input')
+   swatch.type='radio'
+   swatch.name='maSwatch'
+   swatch.value=swatch.title='#'+hex
+   swatch.setAttribute('aria-label',swatch.value)
+   swatch.style.backgroundColor=swatch.value
+   swatch.onchange=()=>previewMAColor(swatch.value)
+   palette.append(swatch)
+  }
+  palette.onkeydown=e=>{
+   const offset={ArrowUp:-16,ArrowDown:16,ArrowLeft:-1,ArrowRight:1}[e.key]
+   if(!offset)return
+   e.preventDefault()
+   const index=maColors.indexOf(e.target.value.slice(1))
+   const next=palette.children[(index+offset+256)%256]
+   next.focus()
+   next.click()
+  }
+ }
+ // Preserve previously saved custom colors until a new swatch is chosen.
+ for(const swatch of palette.children)swatch.checked=swatch.value===color.toLowerCase()
+ previewMAColor(color)
+}
 const averages=maPeriods.map((period,i)=>{
  const saved=maPrefs[period]||{}
  const button=document.createElement('button')
@@ -603,7 +651,7 @@ const averages=maPeriods.map((period,i)=>{
  swatch()
  button.onclick=()=>{
   $('maTitle').textContent='MA '+period+' · 이동평균선 설정'
-  $('maColor').value=style.color
+  openMAPalette(style.color)
   $('maWidth').value=style.width
   $('maType').value=style.type
   $('maForm').onsubmit=e=>{
