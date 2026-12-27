@@ -1,3 +1,4 @@
+const desktopTools=matchMedia('(min-width:921px)')
 const $=id=>document.getElementById(id)
 const cryptoCoins=Object.keys(history15)
 const krx={'삼성전자':'005930.KS','LG전자':'066570.KS'}
@@ -483,8 +484,12 @@ function plot(canvas,reference){
  if(!reference){
  const range=document.createElement('div')
  range.style.color='#c4aaff'
- range.textContent='▥ 기준봉 '+time(start,true)+' – '+time(end,true)+' KST'+
- (visible?(edge(start)<0?' · 일부 표시':''):' · 표시 범위 밖')
+ const note=visible?(edge(start)<0?' · 일부 표시':''):' · 표시 범위 밖'
+ const summary='▥ 기준봉 '+time(start,true)+' – '+time(end,true)+' KST'+note
+ range.title=summary
+ range.textContent=desktopTools.matches
+  ?['▥ 기준봉 KST'+note,'시작 '+time(start,true),'종료 '+time(end,true)].join('\n')
+  :summary
  $('legend').replaceChildren(range)
  }
 
@@ -548,12 +553,14 @@ refresh()
 
 revealCoin()
 
-const desktopTools=matchMedia('(min-width:921px)')
 function positionIndicators(){
  const row=document.querySelector(desktopTools.matches?'.periods':'.obTools')
  row.append(document.querySelector('.overlays'))
  const timerRow=desktopTools.matches?document.querySelector('.signalInfo'):$('state').parentElement
  timerRow.prepend($('timer'))
+ if(desktopTools.matches)$('price').before($('legend'))
+ else document.querySelector('.obTools').prepend($('legend'))
+ draw()
 }
 desktopTools.addEventListener('change',positionIndicators)
 positionIndicators()

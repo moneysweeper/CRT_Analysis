@@ -137,3 +137,10 @@ aside{line-height:1.2;padding-block:8px}
  .periods .overlays{padding-left:10px;gap:8px}
  .overlays label{font-size:12px;gap:3px}
 }
+@media (min-width:921px){
+ .quoteInfo #legend{font-size:12px;line-height:1.25;white-space:pre;margin:0}
+}
+@media (min-width:921px) and (max-width:1100px){
+ .quoteInfo #legend{font-size:11px}
+ .quoteInfo #pair,.quoteInfo #price{font-size:17px}
+}
