@@ -320,7 +320,7 @@ function chartBars(){
  return chartData
 }
 async function candles(c,f){
- const rows=await api('klines?symbol='+c+'USDT&interval='+f+'&limit=300')
+ const rows=await api('klines?symbol='+c+'USDT&interval='+f+'&limit=310')
  const end=Number(rows.at(-1)[6])
  if(rows.length<25||end<Date.now()||rows.at(-1)[0]>Date.now()+5000)throw Error('stale')
  return {bars:rows.map(r=>[...r.slice(0,7).map(Number),r[9]==null?NaN:+r[9]]),end}
@@ -577,7 +577,88 @@ $('fvg').checked=saved.fvg===true
 $('fvg').onchange=()=>{saveSettings();draw()}
 $('ob').checked=saved.ob===true
 $('ob').onchange=()=>{saveSettings();draw()}
+const maPeriods=[10,20,50,200]
+const maDashes={solid:[],dashed:[8,5],dotted:[2,4]}
+const maKey='crt.desktop.ma.v1'
+let maPrefs={}
+try{maPrefs=JSON.parse(localStorage.getItem(maKey))||{}}catch{}
+$('ma').checked=maPrefs.enabled===true
+const averages=maPeriods.map((period,i)=>{
+ const saved=maPrefs[period]||{}
+ const button=document.createElement('button')
+ button.type='button'
+ button.setAttribute('aria-haspopup','dialog')
+ button.innerHTML='<i></i>MA '+period
+ $('maLegend').append(button)
+ const style={
+  color:/^#[a-f0-9]{6}$/i.test(saved.color)?saved.color:['#ffcf54','#46ceff','#f283bc','#ac96ff'][i],
+  width:[1,1.5,2,3,4,5].includes(saved.width)?saved.width:1.5,
+  type:Object.hasOwn(maDashes,saved.type)?saved.type:'solid'
+ }
+ maPrefs[period]=style
+ function swatch(){
+  button.style.color=style.color
+  button.firstChild.style.borderTop=style.width+'px '+style.type+' currentColor'
+ }
+ swatch()
+ button.onclick=()=>{
+  $('maTitle').textContent='MA '+period+' · 이동평균선 설정'
+  $('maColor').value=style.color
+  $('maWidth').value=style.width
+  $('maType').value=style.type
+  $('maForm').onsubmit=e=>{
+   e.preventDefault()
+   Object.assign(style,{color:$('maColor').value,width:Number($('maWidth').value),type:$('maType').value})
+   swatch()
+   $('maDialog').close()
+   saveMA()
+  }
+  $('maDialog').showModal()
+ }
+ return {period,button,style}
+})
+function saveMA(){
+ maPrefs.enabled=$('ma').checked
+ try{localStorage.setItem(maKey,JSON.stringify(maPrefs))}catch{}
+ draw()
+}
+$('ma').onchange=saveMA
+$('maCancel').onclick=()=>$('maDialog').close()
+function movingAverages(bars,n,scaled){
+ return averages.map(({period,button,style})=>{
+  const points=[]
+  const first=bars.length-n
+  let sum=0
+  for(let i=0;i<bars.length;i++){
+   sum+=bars[i][4]
+   if(i>=period)sum-=bars[i-period][4]
+   if(i<first||i<period-1)continue
+   const price=sum/period
+   points.push([i-first,price])
+   scaled.push([0,0,price,price])
+  }
+  const note=points.length?'종가 단순이동평균':'데이터 부족 · '+period+'봉 필요'
+  if(button.title!==note)button.title=note
+  button.classList.toggle('shortHistory',!points.length)
+  return {points,style}
+ })
+}
+function paintMA(ctx,series,x,y){
+ ctx.save()
+ for(const {points,style} of series){
+  ctx.strokeStyle=style.color
+  ctx.lineWidth=style.width
+  ctx.lineJoin='round'
+  ctx.setLineDash(maDashes[style.type])
+  ctx.beginPath()
+  for(const [index,price] of points)ctx.lineTo(x(index),y(price))
+  ctx.stroke()
+ }
+ ctx.restore()
+}
 function draw(){
+ $('maLegend').hidden=!desktopTools.matches||!$('ma').checked
+ if(!desktopTools.matches)$('maDialog').close()
  const info=$('obInfo')
  $('crtSignalInfo').hidden=!$('crtSignal').checked||!chartBars()||!data[coin]
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
@@ -608,6 +689,7 @@ function plot(canvas,reference){
  const baseBars=data[coin].bars
  const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
  const scaled=[...b,...boxes,a]
+ const series=!reference&&!$('maLegend').hidden?movingAverages(d.bars,n,scaled):null
  const liq=!reference&&$('liquidity').checked&&liquidity.overlay(d,n)
  if(liq)for(const v of liq.levels)scaled.push([0,0,v,v])
  const high=Math.max(...scaled.map(v=>v[2])),low=Math.min(...scaled.map(v=>v[3]))
@@ -692,6 +774,7 @@ function plot(canvas,reference){
  line(x(i),y(u),x(i),y(l),color)
  ctx.fillStyle=color;ctx.fillRect(x(i)-step*.32,y(Math.max(o,c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))
  })
+ if(series)paintMA(ctx,series,x,y)
  if(market)sessionFlow.paint({...market,front:true})
  const pointer=reference?crtHover:hover
  if($('ob').checked)drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info:reference?null:$('obInfo')})

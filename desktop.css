@@ -243,3 +243,18 @@ main:has(>#coins){grid-template-columns:minmax(0,1fr) clamp(204px,24vw,510px)}
 #ictBoard{min-width:0;overflow-x:auto}
 #ictBoard table:has(tr>:nth-child(10)){min-width:1050px}
 #scan table:has(tr>:nth-child(9)){min-width:790px}
+
+#maLegend:not([hidden]){position:absolute;top:3px;right:10px;display:flex;gap:5px}
+#maLegend:not([hidden]) + #mainCanvas{margin-top:32px;height:calc(100% - 32px)}
+#maLegend button{display:flex;align-items:center;gap:6px;font-weight:600;font-size:12px;padding:4px 8px;border-radius:6px;background:#121e30;border:1px solid #26364d;cursor:pointer}
+#maLegend button:hover{border-color:currentColor}
+#maLegend i{width:22px}
+#maLegend .shortHistory:after{content:"자료 부족";color:#acb9cd}
+#maDialog{margin:auto;width:320px;padding:22px;background:var(--panel);color:#ecf2fb;border:1px solid #354862;border-radius:16px;box-shadow:0 22px 70px #0008}
+#maDialog::backdrop{background:#050a13ad;backdrop-filter:blur(3px)}
+#maTitle{font-size:18px;margin:0 0 18px}
+#maForm label,#maForm div{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px}
+#maForm :is(input,select){width:140px;height:36px;background:#0b1421;color:inherit;border:1px solid #354862;border-radius:7px;padding:4px;cursor:pointer}
+#maForm div{justify-content:flex-end;gap:8px;margin-top:22px}
+#maForm button{padding:8px 18px}
+#maForm button[type=submit]{background:var(--green);color:#07191d;font-weight:700}

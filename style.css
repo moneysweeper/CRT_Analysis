@@ -149,3 +149,4 @@ aside{line-height:1.2;padding-block:8px}
  .rangeCard,.sweepCard{display:contents}
  .layout .calc{order:1}
 }
+@media not all and (min-width:921px){#maLabel{display:none}}

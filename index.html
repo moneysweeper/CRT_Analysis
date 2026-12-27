@@ -21,7 +21,7 @@
 <div class="flex"><div class="flex"><button id="toggleCRT" aria-controls="crtPanel" aria-expanded="false" aria-label="CRT 기준봉 차트 열기" title="CRT 기준봉 차트 열기">→</button><h1 id="pair"></h1></div><b id="price"></b></div>
 <div class="flex"><small id="timer"></small><b id="state"></b></div>
 <div id="ohlc"></div>
-<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label></div></div>
+<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label></div></div>
 </div><div class="signalInfo">
 <div id="crtSignalInfo" role="status" hidden></div>
 <div id="ictInfo" role="status" hidden></div>
@@ -32,6 +32,7 @@
 <small id="crtInfo"></small>
 <canvas id="crtCanvas" aria-label="CRT 기준 시간봉 차트"></canvas>
 </div>
+<div id="maLegend" hidden role="group" aria-label="이동평균선 설정"></div>
 <canvas id="mainCanvas" aria-label="캔들 차트와 분석 가격선"></canvas>
 </div>
 <div id="marketInfo"></div>
@@ -56,6 +57,14 @@
 <p>종목 등락률은 바이낸스 직전 일봉 종가 대비이며 매일 한국 시간 오전 9시에 기준이 바뀝니다. 차트의 종가 옆 등락률은 해당 봉 시가 대비입니다. 시간 표시는 한국 시간이며 봉 경계는 바이낸스 UTC 기준입니다. 교육용 분석이며 매매 지시가 아닙니다.</p></details>
 <div id="ictBoard" hidden><h2>ICT</h2><p>최근 마감봉 기준 · ✓ 6단계 확정 · 대기 중인 신호는 진행 단계 표시 · 국내 주식 30분봉 미지원</p><table aria-label="ICT 전략별 시간봉 분석"></table></div>
 </main>
+<dialog id="maDialog" aria-labelledby="maTitle">
+<form id="maForm">
+<h2 id="maTitle"></h2>
+<label>선 색상<input type="color" id="maColor"></label>
+<label>선 두께<select id="maWidth"><option value="1">1 px</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="5">5 px</option></select></label>
+<label>선 종류<select id="maType"><option value="solid">실선</option><option value="dashed">파선</option><option value="dotted">점선</option></select></label>
+<div><button type="button" id="maCancel">취소</button><button type="submit">적용</button></div>
+</form></dialog>
 <dialog id="slotDialog" aria-labelledby="slotTitle">
 <h2 id="slotTitle">암호화폐 추가</h2>
 <input id="tickerSearch" type="search" aria-label="종목 검색" placeholder="종목 검색 (예: XRP)" autocomplete="off" autofocus>
