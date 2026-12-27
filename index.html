@@ -56,5 +56,13 @@
 <p>종목 등락률은 바이낸스 직전 일봉 종가 대비이며 매일 한국 시간 오전 9시에 기준이 바뀝니다. 차트의 종가 옆 등락률은 해당 봉 시가 대비입니다. 시간 표시는 한국 시간이며 봉 경계는 바이낸스 UTC 기준입니다. 교육용 분석이며 매매 지시가 아닙니다.</p></details>
 <div id="ictBoard" hidden><h2>ICT</h2><p>최근 마감봉 기준 · ✓ 6단계 확정 · 대기 중인 신호는 진행 단계 표시 · 국내 주식 30분봉 미지원</p><table aria-label="ICT 전략별 시간봉 분석"></table></div>
 </main>
+<dialog id="slotDialog" aria-labelledby="slotTitle">
+<h2 id="slotTitle">암호화폐 추가</h2>
+<input id="tickerSearch" type="search" aria-label="종목 검색" placeholder="종목 검색 (예: XRP)" autocomplete="off" autofocus>
+<p id="slotStatus" role="status"></p>
+<select id="tickerOptions" size="8" aria-label="바이낸스 현물 종목"></select>
+<div><button id="slotDelete">삭제</button><button id="slotCancel">취소</button><button id="slotSave">저장</button></div>
+</dialog>
+
 <script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="crt.js"></script><script src="ict.js"></script><script src="liquidity.js"></script><script src="app.js"></script>
 </html>

@@ -1,8 +1,112 @@
 const desktopTools=matchMedia('(min-width:921px)')
 const $=id=>document.getElementById(id)
-const cryptoCoins=Object.keys(history15)
+let cryptoCoins,coins
 const krx={'삼성전자':'005930.KS','LG전자':'066570.KS'}
-const coins=[...cryptoCoins,...Object.keys(krx)]
+const slotKey='crt.desktop.watchlist.v1'
+const defaults=Object.keys(history15)
+const validTicker=c=>typeof c==='string'&&/^[A-Z0-9]{1,20}$/.test(c)
+const slots=['','','']
+try{
+ const stored=JSON.parse(localStorage.getItem(slotKey))
+ if(Array.isArray(stored))slots.forEach((_,i)=>{
+  const c=stored[i]
+  if(validTicker(c)&&!defaults.includes(c)&&!slots.includes(c))slots[i]=c
+ })
+}catch{}
+const slotDialog=$('slotDialog')
+let catalog,editing
+function updateSymbols(){
+ cryptoCoins=[...defaults,...(desktopTools.matches?slots.filter(Boolean):[])]
+ coins=[...cryptoCoins,...Object.keys(krx)]
+}
+function resetWatchlist(){
+ updateSymbols()
+ if(!coins.includes(coin))coin='BTC'
+ boardCache.clear()
+ $('ictBoard').querySelector('table').replaceChildren()
+ saveSettings()
+ refresh(true)
+ revealCoin()
+}
+function saveSlot(value){
+ const next=slots.with(editing,value)
+ try{localStorage.setItem(slotKey,JSON.stringify(next))}
+ catch{$('slotStatus').textContent='브라우저 저장 권한을 확인해 주세요.';return}
+ const previous=slots[editing]
+ slots[editing]=value
+ if(previous&&coin===previous)coin=value||'BTC'
+ slotDialog.close()
+ resetWatchlist()
+ if(value&&coin!==value)$('coins').querySelector('[data-symbol="'+value+'"]').click()
+}
+function showOptions(){
+ const query=$('tickerSearch').value.trim().toUpperCase()
+ const matches=catalog.filter(c=>c.includes(query)&&!defaults.includes(c)&&(!slots.includes(c)||c===slots[editing]))
+ const list=$('tickerOptions')
+ list.replaceChildren(...matches.map(c=>new Option(c+' / USDT',c)))
+ list.value=!query&&matches.includes(slots[editing])?slots[editing]:matches.includes(query)?query:matches[0]||''
+ $('slotSave').disabled=!list.value
+ $('slotStatus').textContent=matches.length?'Binance 현물 · USDT 기준':'일치하는 미등록 종목이 없습니다.'
+}
+async function editSlot(i){
+ editing=i
+ $('slotTitle').textContent=slots[i]?slots[i]+' 종목 변경':'암호화폐 추가'
+ $('slotDelete').hidden=!slots[i]
+ $('slotSave').disabled=true
+ $('tickerSearch').value=''
+ $('tickerOptions').replaceChildren()
+ $('slotStatus').textContent='종목 목록 조회 중…'
+ slotDialog.showModal()
+ if(!catalog){
+  try{
+   const info=await api('exchangeInfo?permissions=SPOT&showPermissionSets=false')
+   const tickers=info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT'&&validTicker(s.baseAsset)).map(s=>s.baseAsset)
+   if(!tickers.length)throw Error()
+   catalog=tickers.sort()
+  }catch{
+   $('slotStatus').textContent='종목 조회 실패 · 창을 닫고 다시 시도해 주세요.'
+   return
+  }
+ }
+ if(slotDialog.open){showOptions();$('tickerSearch').focus()}
+}
+$('tickerSearch').oninput=()=>{if(catalog)showOptions()}
+$('slotCancel').onclick=()=>slotDialog.close()
+$('slotDelete').onclick=()=>saveSlot('')
+$('slotSave').onclick=()=>{
+ const value=$('tickerOptions').value
+ if(value&&catalog?.includes(value))saveSlot(value)
+}
+function renderSlots(){
+ const nav=$('coins')
+ const stock=nav.children[cryptoCoins.length]
+ const buttons=Array.from(nav.children)
+ buttons.forEach((btn,i)=>btn.dataset.symbol=coins[i])
+ if(!desktopTools.matches)return
+ slots.forEach((symbol,i)=>{
+  const box=document.createElement('div')
+  box.className='watchSlot'
+  const edit=document.createElement('button')
+  edit.type='button'
+  edit.setAttribute('aria-haspopup','dialog')
+  edit.title=symbol?symbol+' 변경 또는 삭제':'암호화폐 추가 '+(i+1)
+  edit.setAttribute('aria-label',edit.title)
+  edit.onclick=()=>editSlot(i)
+  if(symbol){
+   const tile=buttons[coins.indexOf(symbol)]
+   tile.title=symbol+'/USDT'
+   box.append(tile)
+   edit.className='editSlot'
+   edit.textContent='✎'
+  }else{
+   edit.className='addSlot'
+   edit.textContent='+'
+  }
+  box.append(edit)
+  nav.insertBefore(box,stock)
+ })
+}
+updateSymbols()
 const stockData={}
 const isStock=()=>Object.hasOwn(krx,coin)
 const stockFrames=['1h','4h','1d']
@@ -48,7 +152,7 @@ let request=0,busy=false
 if([...$('count').options].some(o=>o.value===saved.count))$('count').value=saved.count
 let data={},hover=null
 const previousClose={}
-const fmt=(n,c=coin)=>n.toLocaleString('en-US',{maximumFractionDigits:{BTC:2,ETH:2,SOL:3,ADA:5,NEAR:4}[c]})
+const fmt=(n,c=coin)=>n.toLocaleString('en-US',{maximumFractionDigits:{BTC:2,ETH:2,SOL:3,ADA:5,NEAR:4}[c]??(krx[c]?3:8)})
 const time=(t,full=false)=>new Date(t+32400000).toISOString().slice(full?5:11,full?16:19).replace('T',' ')
 function pct(n){
  const value=Number(n.toFixed(2))
@@ -138,7 +242,7 @@ function renderSweeps(){
   th.scope='col'
   button.textContent=c
   button.setAttribute('aria-pressed',coin===c)
-  button.onclick=()=>$('coins').children[i].click()
+  button.onclick=()=>$('coins').querySelector('[data-symbol="'+c+'"]').click()
   th.append(button)
   header.append(th)
  }
@@ -192,6 +296,7 @@ function render(){
   revealCoin()
  }
  buttons('coins',labels,coins.indexOf(coin),select)
+ renderSlots()
  if(desktopTools.matches)renderSweeps()
  else buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
  $('source').textContent=isStock()?'Yahoo Finance':'Binance · 현물'
@@ -281,7 +386,7 @@ function clock(){
 async function api(path){
  for(const host of ['data-api.binance.vision','api.binance.com']){
  try{
- const r=await fetch('https://'+host+'/api/v3/'+path,{signal:AbortSignal.timeout(4200),cache:'no-store'})
+ const r=await fetch('https://'+host+'/api/v3/'+path,{signal:AbortSignal.timeout(path.startsWith('exchangeInfo')?15000:4200),cache:'no-store'})
  if(r.ok)return await r.json()
  }catch{}
  }
@@ -310,13 +415,13 @@ async function refresh(reset=false){
  ])
  if(id!==request)return
  const n=Object.keys(next).length
- if(f==='15m'&&display===f)for(const c of cryptoCoins)if(!next[c]){
+ if(f==='15m'&&display===f)for(const c of defaults)if(!next[c]){
  next[c]={bars:history15[c],past:true}
  }
  for(const c of Object.keys(krx))next[c]=stockView(c,f)
  data=next;busy=false
  $('refresh').disabled=false
- cryptoStatus='<b class="'+(n===5?'up':'down')+'">● '+n+'/5 연결</b> · '+time(Date.now())+' KST · 10초 갱신 · 전일 대비(09시 KST)'+(n<5?(f==='15m'&&display===f?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
+ cryptoStatus='<b class="'+(n===cryptoCoins.length?'up':'down')+'">● '+n+'/'+cryptoCoins.length+' 연결</b> · '+time(Date.now())+' KST · 10초 갱신 · 전일 대비(09시 KST)'+(n<cryptoCoins.length?(f==='15m'&&display===f?' · 미연결 종목은 과거 자료':' · 미연결 종목은 재시도 중'):'')
  hover=null;render()
 }
 const canvas=$('mainCanvas'),panel=$('crtPanel'),toggle=$('toggleCRT')
@@ -333,7 +438,7 @@ function showCRT(open){
 toggle.onclick=()=>showCRT(panel.hidden)
 $('closeCRT').onclick=()=>{showCRT(false);toggle.focus()}
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!panel.hidden)$('closeCRT').click()
+ if(e.key==='Escape'&&!slotDialog.open&&!panel.hidden)$('closeCRT').click()
 })
 const blockCache=new WeakMap()
 function drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info}){
@@ -649,7 +754,7 @@ function positionIndicators(){
  else document.querySelector('.obTools').prepend($('legend'))
  draw()
 }
-desktopTools.addEventListener('change',()=>{positionIndicators();render();refreshSweeps()})
+desktopTools.addEventListener('change',()=>{slotDialog.close();positionIndicators();resetWatchlist()})
 positionIndicators()
 document.fonts.ready.then(()=>draw())
 

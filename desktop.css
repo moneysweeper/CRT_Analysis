@@ -162,7 +162,7 @@ main:has(>#coins){grid-template-columns:minmax(0,1fr) clamp(204px,24vw,510px)}
  --tile-gap:clamp(5px,.6vw,12px);
  gap:var(--tile-gap);align-items:center;
  /* Keep the former row height (49% of each original column). */
- grid-template-columns:repeat(7,max(60px,calc((100% - 6 * var(--tile-gap)) * .07)));
+ grid-template-columns:repeat(10,max(60px,calc((100% - 6 * var(--tile-gap)) * .07)));
 }
 #coins button{
  width:100%;aspect-ratio:1;container-type:inline-size;line-height:1.2;display:flex;flex-direction:column;
@@ -212,3 +212,34 @@ main:has(>#coins){grid-template-columns:minmax(0,1fr) clamp(204px,24vw,510px)}
 #ictBoard .bull{color:var(--green);background:#113630}
 #ictBoard .bear{color:var(--red);background:#391f2e}
 #ictBoard tbody tr:hover td{filter:brightness(1.22)}
+
+.watchSlot{position:relative;min-width:0}
+#coins .watchSlot .addSlot{
+ background:#101c2b;border:1px dashed #52677f;color:#92acc7;
+ font-size:clamp(22px,1.6vw,32px);font-weight:400
+}
+#coins .watchSlot .editSlot{
+ position:absolute;top:1px;right:1px;width:20px;height:20px;
+ font-size:14px;border:none;border-radius:50%;color:#b8c9dd;background:transparent
+}
+#coins .watchSlot :is(.editSlot,.addSlot):hover{color:var(--green);border-color:var(--green);background:#183035}
+#coins .watchSlot span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#slotDialog{
+ width:360px;padding:22px;border:1px solid #354862;border-radius:16px;
+ color:#ecf2fb;background:var(--panel);box-shadow:0 22px 70px #0008
+}
+#slotDialog::backdrop{background:#050a13ad;backdrop-filter:blur(3px)}
+#slotDialog h2{font-size:19px;margin-bottom:14px}
+#slotDialog :is(input,select){width:100%;font:inherit;color:inherit;background:#0b1421;border:1px solid #31405a;border-radius:8px;padding:9px}
+#slotDialog p{color:var(--muted);font-size:13px;margin:10px 0}
+#tickerOptions option{padding:6px 10px;border-radius:4px}
+#slotDialog>div{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#slotDelete{margin-right:auto;color:var(--red)}
+#slotSave{background:var(--green);color:#081f1e;font-weight:700}
+#slotSave:disabled{opacity:.4}
+#scan{overflow-x:auto}
+#scan table{min-width:calc(68px * 8)}
+#scan th{min-width:68px}
+#ictBoard{min-width:0;overflow-x:auto}
+#ictBoard table:has(tr>:nth-child(10)){min-width:1050px}
+#scan table:has(tr>:nth-child(9)){min-width:790px}
