@@ -144,3 +144,8 @@ aside{line-height:1.2;padding-block:8px}
  .quoteInfo #legend{font-size:11px}
  .quoteInfo #pair,.quoteInfo #price{font-size:17px}
 }
+@media(max-width:920px){
+ .layout aside{display:flex;flex-direction:column}
+ .rangeCard,.sweepCard{display:contents}
+ .layout .calc{order:1}
+}
