@@ -3,8 +3,8 @@ const fs=require('node:fs/promises')
 const confirmedBlocks=require('./order-block')
 const scan=require('./ict')
 const confirmedFvg=require('./alerts')
-const assets=new Set('index.html calculator.html style.css app.js crt.js ict.js liquidity.js order-block.js sessions.js snapshot.js'.split(' '))
-const types={html:'text/html',css:'text/css',js:'text/javascript'}
+const assets=new Set('index.html desktop.css PretendardVariable.woff2 Pretendard-LICENSE.txt calculator.html style.css app.js crt.js ict.js liquidity.js order-block.js sessions.js snapshot.js'.split(' '))
+const types={txt:"text/plain",html:'text/html',css:'text/css',js:'text/javascript'}
 const kst=t=>new Date(t+32400000).toISOString().slice(0,16).replace('T',' ')+' KST'
 
 async function market(symbol,period){
@@ -154,6 +154,11 @@ if(require.main===module&&!testMode)http.createServer(async(req,res)=>{
   if(pathname==='/health'){res.setHeader('X-Stock-Alerts','KRX-OB');return finish(200,'ok')}
   const file=pathname==='/'?'index.html':pathname.slice(1)
   if(!assets.has(file))return finish(404)
+  if(file.endsWith(".woff2")){
+   res.setHeader("Content-Type","font/woff2")
+   res.setHeader("Cache-Control","public, max-age=604800")
+   return res.end(await fs.readFile(__dirname+"/"+file))
+  }
   res.setHeader('Content-Type',types[file.split('.').pop()]+'; charset=utf-8')
   finish(200,await fs.readFile(__dirname+'/'+file))
  }catch{finish(500)}

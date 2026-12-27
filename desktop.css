@@ -1,0 +1,98 @@
+@font-face{
+ font-family:Pretendard;
+ src:url("PretendardVariable.woff2") format("woff2");
+ font-weight:100 900;
+ font-display:swap;
+}
+:root{
+ --green:#46dfc0;--red:#ff728b;--edge:#243043;
+ --panel:#101926;--field:#162234;--muted:#9fadc3;
+}
+body{
+ font-family:Pretendard,"Malgun Gothic",sans-serif;
+ font-variant-numeric:tabular-nums;
+ background:#0a111c;color:#ecf2fb;
+ letter-spacing:-.012em;
+}
+button,select,input,summary,a{transition:background-color .15s,border-color .15s,color .15s}
+:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+body:not(:has(#charts)) :is(input,.metric b,i){font-family:inherit;font-variant-numeric:tabular-nums}
+body:has(#charts) header{
+ display:flex;align-items:center;justify-content:space-between;
+ padding:12px 20px;background:#0e1724;position:relative;
+}
+header strong{font-size:18px;font-weight:790;letter-spacing:.075em;display:flex;align-items:center;gap:10px}
+header strong span{
+ font-size:0;width:32px;height:32px;border-radius:9px;background:#40dec1;
+ position:relative
+}
+header strong span:before,header strong span:after{
+ content:"";position:absolute;left:8px;top:14px;width:4px;height:9px;
+ border-radius:1px;background:#0c2130;box-shadow:6px -6px #0c2130,12px -3px #0c2130
+}
+header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
+#source{font-size:12px;font-weight:550;margin-left:5px;border-left:1px solid #344258;padding-left:15px}
+#status{font-size:13px;margin:0 125px 0 10px;color:var(--muted)}
+#refresh{position:absolute;right:20px;padding:6px 13px;font-size:13px;border-radius:8px;font-weight:600}
+#refresh,.periods select{background-color:var(--field);border-color:#2b3b52}
+#refresh:hover,.periods select:hover,#scan button:hover{background-color:#203149}
+#coins,#markets{background:#101a29}
+#coins button{font-weight:650;letter-spacing:.025em;padding-block:9px;border-right:1px solid var(--edge);color:#b7c7dc}
+#coins span{font-size:clamp(14px,1vw,17px);font-weight:650;letter-spacing:0;color:#f2f6ff}
+#coins b{font-weight:600;letter-spacing:0}
+#coins .active{color:#ffce50;border-bottom-color:#ffce50;background-image:linear-gradient(0deg,#f8c14a16,transparent)}
+#coins .active span{color:#ffdf86}
+#coins button:hover{box-shadow:inset 0 0 0 100px #ffffff09}
+#markets{gap:8px;padding:11px 14px;border-left:0}
+#markets button{border-radius:9px;border-color:color-mix(in srgb,var(--market) 22%,transparent)}
+#markets button.current{border-color:var(--market)}
+#markets button:hover{filter:brightness(1.24)}
+#markets small{font-size:12px;margin-top:2px}
+.periods{background:#0f1825;font-weight:550;padding-block:10px;font-size:13px}
+.periods select{font-size:14px;color:#e5eefb;min-height:34px;padding-block:5px}
+.overlays label{font-weight:550}
+.overlays input{
+ appearance:none;background:#101926;border:1px solid #60728b;border-radius:4px;cursor:pointer;
+ display:grid;place-content:center
+}
+.overlays input:checked{background:var(--green);border-color:var(--green)}
+.overlays input:checked:after{content:"";width:7px;height:4px;border:solid #092327;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.layout section{padding-block:14px 10px}
+.chartSummary{margin-bottom:10px}
+#toggleCRT,#closeCRT{background:#143735;color:var(--green);border:1px solid #265651;border-radius:9px}
+#toggleCRT:hover,#closeCRT:hover,.layout .calc:hover{background:#1b4644}
+#pair{font-weight:670;letter-spacing:-.025em}
+#price{font-weight:720;letter-spacing:-.025em}
+#state{font-size:13px;font-weight:600}
+#ohlc{font-weight:500;color:#bdcbe0;margin:5px 0 0}
+.signalInfo{border-left:1px solid var(--edge);margin-left:20px;min-height:76px}
+#timer{font-weight:550;color:#b8c8dd}
+#timer b{font-size:16px;letter-spacing:.035em;margin-left:4px}
+#crtSignalInfo,#ictInfo{font-size:13px;line-height:1.45;word-break:keep-all}
+#charts{height:clamp(435px,55vh,850px);background:#0a111c;border-block:1px solid #1a2839}
+#mainCanvas{height:100%}
+#crtPanel,.layout aside,.orbBox{background:var(--panel)}
+#marketInfo:not([hidden]){margin-block:10px;gap:12px}
+.orbBox{padding:10px 14px;border:1px solid var(--edge);border-radius:9px}
+.observations,main>details{font-size:13px}
+summary{color:#b1c1d9;font-weight:550}
+summary:hover{color:var(--green)}
+.layout aside h2{font-weight:650;margin-bottom:8px}
+#levels div,#scan button{padding:5px 9px;font-size:14px}
+#scan button{background-color:#152133;border:1px solid var(--edge);border-radius:8px;padding-inline:14px}
+#scan button.long-sweep{background:#113630}
+#scan button.short-sweep{background:#391f2e}
+#scan .active{border-color:#d8af4c;box-shadow:none;color:#ffce50}
+.layout .calc{background:#11312f;border-color:#21514d;font-size:14px;font-weight:600}
+@media(min-width:1201px){
+ #pair{font-size:24px}
+ #price{font-size:29px}
+}
+@media(max-width:1100px){
+ #status{font-size:11px;margin-right:105px}
+ #markets{padding-inline:5px;gap:4px}
+ #markets small,#ohlc{font-size:11px}
+ #coins span{font-size:13px}
+ #ohlc{gap:3px}
+ .signalInfo{padding-left:14px;margin-left:14px}
+}

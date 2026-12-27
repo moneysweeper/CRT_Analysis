@@ -148,7 +148,7 @@ function ictSteps(e){
 
 function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
  const marks=[]
- ctx.font='11px system-ui'
+ ctx.font=desktopTools.matches?'500 11px Pretendard, sans-serif':'11px system-ui'
  for(const e of setups){
   for(const [i,label,below] of ictSteps(e)){
    if(i<offset)continue

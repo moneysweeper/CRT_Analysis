@@ -91,7 +91,7 @@ function overlay(d,n){
 function paint({events,shifts,targets,bars,start,live},{ctx,w,h,x,y,line,text}){
  ctx.save()
  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
- ctx.font='11px system-ui'
+ ctx.font=desktopTools.matches?'500 11px Pretendard, sans-serif':'11px system-ui'
  const X=i=>Math.max(0,x(i-start))
  const labels=[]
  const occupied=[]

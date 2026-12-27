@@ -143,7 +143,7 @@ function paint({ctx,edge,first,last,h,w,y,line,front,past}){
  if(!visible.some(Boolean))return
  ctx.save()
  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
- ctx.font='10px system-ui';ctx.textAlign='center'
+ ctx.font=desktopTools.matches?'500 10px Pretendard, sans-serif':'10px system-ui';ctx.textAlign='center'
  let occupied=-1
  for(let base=dateOf(first);base<=dateOf(last)+dayMs;base+=dayMs){
   const at=t=>edge(base+(t-540)*minute)

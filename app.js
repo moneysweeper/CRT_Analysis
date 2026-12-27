@@ -431,7 +431,7 @@ function plot(canvas,reference){
  ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(l,t);ctx.lineTo(u,v);ctx.stroke()
  }
  function text(s,l,t,color=gray){
- ctx.fillStyle=color;ctx.font='11px system-ui';ctx.fillText(s,l,t)
+ ctx.fillStyle=color;ctx.font=desktopTools.matches?'500 11px Pretendard, sans-serif':'11px system-ui';ctx.fillText(s,l,t)
  }
  for(let i=0;i<=5;i++){
  const p=low+(high-low)*i/5
@@ -564,3 +564,4 @@ function positionIndicators(){
 }
 desktopTools.addEventListener('change',positionIndicators)
 positionIndicators()
+document.fonts.ready.then(()=>draw())
