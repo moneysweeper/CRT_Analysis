@@ -109,6 +109,7 @@ aside{line-height:1.2;padding-block:8px}
  #markets button[aria-pressed=true]::before{content:"✓ ";font-size:11px}
  .periods{grid-area:periods}
  main:has(>#coins)>:is(.layout,details){grid-column:1/-1;min-width:0}
+ .layout section>:is(.flex,#ohlc,.obTools){width:50%}
  #charts{margin-inline:-20px}
  .layout aside{
   display:grid;
