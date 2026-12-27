@@ -668,7 +668,7 @@ function openMAPalette(color){
  for(const swatch of palette.children)swatch.checked=swatch.value===color.toLowerCase()
  previewMAColor(color)
 }
-const colorThresholds={cci:0,rsi:50}
+const colorThresholds={cci:0,rsi:50,macd:'신호선'}
 function lineControl(period,label,defaultColor,legend){
  const saved=maPrefs[period]||{}
  const button=document.createElement('button')
@@ -739,7 +739,7 @@ function movingAverages(bars,n,scaled){
  })
 }
 const thresholdColor=v=>v>=0?'#35d97d':'#ff5266'
-function paintThreshold(ctx,{style,points},x,y,level){
+function paintThreshold(ctx,{style,points},x,y,difference){
  ctx.save()
  ctx.lineWidth=style.width
  ctx.lineJoin='round'
@@ -759,9 +759,14 @@ function paintThreshold(ctx,{style,points},x,y,level){
  }
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i]
-  const from=a[1]-level,to=b[1]-level
+  const from=difference[a[0]],to=difference[b[0]]
+  if(from==null||to==null){
+   segment(a,b,gray)
+   continue
+  }
   if(from*to<0){
-   const crossing=[a[0]+(b[0]-a[0])*from/(from-to),level]
+   const ratio=from/(from-to)
+   const crossing=[a[0]+(b[0]-a[0])*ratio,a[1]+(b[1]-a[1])*ratio]
    segment(a,crossing,thresholdColor(from))
    segment(crossing,b,thresholdColor(to))
   }else segment(a,b,thresholdColor(from+to))
@@ -826,15 +831,16 @@ function drawOscillators(){
   const w=W-72,step=w/(n+2),x=i=>(i+.6)*step
   const index=hover==null?n-1:Math.min(n-1,Math.max(0,Math.round(hover/step-.6)))
   const format=v=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:key==='macd'?6:2})
+  const hist=key==='macd'?values.histogram.slice(-n):[]
+  const difference=key==='macd'?hist:values[key].slice(-n).map(v=>v==null?null:v-colorThresholds[key])
   const paths=series.map(({id,style,value})=>{
    const visible=values[id].slice(-n)
    value.textContent=format(visible[index])
-   if(Object.hasOwn(colorThresholds,id))value.parentElement.style.color=visible[index]==null?gray:thresholdColor(visible[index]-colorThresholds[id])
+   if(id===key)value.parentElement.style.color=difference[index]==null?gray:thresholdColor(difference[index])
    const points=[]
    visible.forEach((v,i)=>{if(Number.isFinite(v))points.push([i,v])})
    return {style,points}
   })
-  const hist=key==='macd'?values.histogram.slice(-n):[]
   const range=[...levels,...hist.filter(Number.isFinite),...paths.flatMap(l=>l.points.map(p=>p[1]))]
   const hi=key==='rsi'?100:Math.max(...range)
   const lo=key==='rsi'?0:Math.min(...range)
@@ -854,9 +860,8 @@ function drawOscillators(){
    ctx.fillStyle=v>=0?'#38d5b88c':'#ff617e8c'
    ctx.fillRect(x(i)-step*.34,y(0),step*.68,y(v)-y(0))
   })
-  const automatic=Object.hasOwn(colorThresholds,key)
-  if(automatic)paintThreshold(ctx,paths[0],x,y,colorThresholds[key])
-  paintMA(ctx,automatic?paths.slice(1):paths,x,y)
+  paintMA(ctx,paths.slice(1),x,y)
+  paintThreshold(ctx,paths[0],x,y,difference)
   if(!paths[0].points.length)ctx.fillText('계산할 봉이 부족합니다',10,H/2-7)
   if(hover!=null){
    ctx.strokeStyle=gray;ctx.setLineDash([3,3]);ctx.beginPath()
