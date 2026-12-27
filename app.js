@@ -746,7 +746,7 @@ function paintMA(ctx,series,x,y){
 const oscillatorPanels=[
  ['cci','CCI 20',[['cci','CCI','#46dfc0']],[-100,0,100]],
  ['macd','MACD 12 · 26 · 9',[['macd','MACD','#64bcff'],['signal','Signal','#ffc15c']],[0]],
- ['rsi','RSI 14',[['rsi','RSI','#ba94ff']],[30,50,70]]
+ ['rsi','RSI 14',[['rsi','RSI','#ba94ff'],['rsiSignal','Signal 9','#ffc15c']],[30,50,70]]
 ].map(([key,title,lines,levels])=>{
  const box=document.createElement('div')
  box.className='oscPanel'

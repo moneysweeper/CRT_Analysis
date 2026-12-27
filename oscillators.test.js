@@ -25,3 +25,10 @@ test('RSI uses Wilder smoothing after the first 14 changes',()=>{
  const data=indicators(series([...Array.from({length:15},(_,i)=>i+10),11]))
  assert.equal(data.rsi[15],50)
 })
+test('RSI signal uses the last nine valid RSI values including the current candle',()=>{
+ const {rsi,rsiSignal}=indicators(series(Array.from({length:40},(_,i)=>100+i%5)))
+ assert.equal(rsiSignal.findIndex(Number.isFinite),22)
+ for(const i of [22,23,39]){
+  assert.equal(rsiSignal[i],rsi.slice(i-8,i+1).reduce((sum,v)=>sum+v,0)/9)
+ }
+})

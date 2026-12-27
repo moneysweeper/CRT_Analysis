@@ -33,6 +33,10 @@ function oscillatorValues(bars){
  const macd=slow.map((v,i)=>v===null?null:fast[i]-v)
  const signal=ema(macd,9)
  const histogram=signal.map((v,i)=>v===null?null:macd[i]-v)
- return {cci,rsi,macd,signal,histogram}
+ const rsiSignal=rsi.map((_,i)=>{
+  if(i<8||rsi[i-8]===null)return null
+  return rsi.slice(i-8,i+1).reduce((sum,v)=>sum+v,0)/9
+ })
+ return {cci,rsi,rsiSignal,macd,signal,histogram}
 }
 if(typeof module!=='undefined')module.exports=oscillatorValues
