@@ -668,6 +668,7 @@ function openMAPalette(color){
  for(const swatch of palette.children)swatch.checked=swatch.value===color.toLowerCase()
  previewMAColor(color)
 }
+const colorThresholds={cci:0,rsi:50}
 function lineControl(period,label,defaultColor,legend){
  const saved=maPrefs[period]||{}
  const button=document.createElement('button')
@@ -688,8 +689,13 @@ function lineControl(period,label,defaultColor,legend){
  swatch()
  button.onclick=()=>{
   $('maTitle').textContent=label+' · 선 설정'
-  const automatic=period==='cci'
-  $('maForm').classList.toggle('cciColors',automatic)
+  const automatic=Object.hasOwn(colorThresholds,period)
+  if(automatic){
+   const level=colorThresholds[period]
+   $('thresholdColors').firstElementChild.textContent=level+' 이상 · 녹색'
+   $('thresholdColors').lastElementChild.textContent=level+' 미만 · 빨간색'
+  }
+  $('maForm').classList.toggle('thresholdColors',automatic)
   if(!automatic)openMAPalette(style.color)
   $('maWidth').value=style.width
   $('maType').value=style.type
@@ -732,8 +738,8 @@ function movingAverages(bars,n,scaled){
   return {points,style}
  })
 }
-const cciColor=v=>v>=0?'#35d97d':'#ff5266'
-function paintCCI(ctx,{style,points},x,y){
+const thresholdColor=v=>v>=0?'#35d97d':'#ff5266'
+function paintThreshold(ctx,{style,points},x,y,level){
  ctx.save()
  ctx.lineWidth=style.width
  ctx.lineJoin='round'
@@ -753,11 +759,12 @@ function paintCCI(ctx,{style,points},x,y){
  }
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i]
-  if(a[1]*b[1]<0){
-   const zero=[a[0]+(b[0]-a[0])*a[1]/(a[1]-b[1]),0]
-   segment(a,zero,cciColor(a[1]))
-   segment(zero,b,cciColor(b[1]))
-  }else segment(a,b,cciColor(a[1]+b[1]))
+  const from=a[1]-level,to=b[1]-level
+  if(from*to<0){
+   const crossing=[a[0]+(b[0]-a[0])*from/(from-to),level]
+   segment(a,crossing,thresholdColor(from))
+   segment(crossing,b,thresholdColor(to))
+  }else segment(a,b,thresholdColor(from+to))
  }
  if(color)ctx.stroke()
  ctx.restore()
@@ -822,7 +829,7 @@ function drawOscillators(){
   const paths=series.map(({id,style,value})=>{
    const visible=values[id].slice(-n)
    value.textContent=format(visible[index])
-   if(id==='cci')value.parentElement.style.color=cciColor(visible[index]??0)
+   if(Object.hasOwn(colorThresholds,id))value.parentElement.style.color=visible[index]==null?gray:thresholdColor(visible[index]-colorThresholds[id])
    const points=[]
    visible.forEach((v,i)=>{if(Number.isFinite(v))points.push([i,v])})
    return {style,points}
@@ -847,8 +854,9 @@ function drawOscillators(){
    ctx.fillStyle=v>=0?'#38d5b88c':'#ff617e8c'
    ctx.fillRect(x(i)-step*.34,y(0),step*.68,y(v)-y(0))
   })
-  if(key==='cci')paintCCI(ctx,paths[0],x,y)
-  else paintMA(ctx,paths,x,y)
+  const automatic=Object.hasOwn(colorThresholds,key)
+  if(automatic)paintThreshold(ctx,paths[0],x,y,colorThresholds[key])
+  paintMA(ctx,automatic?paths.slice(1):paths,x,y)
   if(!paths[0].points.length)ctx.fillText('계산할 봉이 부족합니다',10,H/2-7)
   if(hover!=null){
    ctx.strokeStyle=gray;ctx.setLineDash([3,3]);ctx.beginPath()

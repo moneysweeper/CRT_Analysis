@@ -420,8 +420,8 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  .oscHead i{width:11px}
  .oscPanel canvas{height:100px}
 }
-#maForm:not(.cciColors) #cciColors,
-#maForm.cciColors label:has(#maColor),
-#maForm.cciColors #maPalette{display:none}
-#cciColors{font-size:14px;color:#35d97d}
-#cciColors span:last-child{color:#ff5266}
+#maForm:not(.thresholdColors) #thresholdColors,
+#maForm.thresholdColors label:has(#maColor),
+#maForm.thresholdColors #maPalette{display:none}
+#thresholdColors{font-size:14px;color:#35d97d}
+#thresholdColors span:last-child{color:#ff5266}
