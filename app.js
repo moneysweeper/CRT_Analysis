@@ -107,6 +107,8 @@ function renderSlots(){
  })
 }
 updateSymbols()
+const kisMode=location.pathname==='/kis'
+const stockSource=kisMode?'한국투자증권':'Yahoo Finance'
 const stockData={}
 const isStock=()=>Object.hasOwn(krx,coin)
 const stockFrames=['1h','4h','1d']
@@ -122,7 +124,7 @@ function stockView(c,f){
 async function loadStocks(){
  await Promise.allSettled(Object.entries(krx).map(async ([name,symbol])=>{
   try{
-   const r=await fetch('/api/stocks/'+symbol,{signal:AbortSignal.timeout(24000)})
+   const r=await fetch((kisMode?'/kis/stocks/':'/api/stocks/')+symbol,{signal:AbortSignal.timeout(24000)})
    if(!r.ok)throw Error()
    stockData[name]=await r.json()
   }catch{if(stockData[name])stockData[name].stale=true}
@@ -299,8 +301,8 @@ function render(){
  renderSlots()
  if(desktopTools.matches)renderSweeps()
  else buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
- $('source').textContent=isStock()?'Yahoo Finance':'Binance · 현물'
- $('status').innerHTML=isStock()?'Yahoo Finance · 전 거래일 대비 · 지연 가능'+(stockData[coin]?.stale?' · 재조회 실패':''):cryptoStatus
+ $('source').textContent=isStock()?stockSource:'Binance · 현물'
+ $('status').innerHTML=isStock()?stockSource+(kisMode?(stockData[coin]?.history?' · 이전 시간봉 Yahoo':' · 최근 거래일 시간봉'):'')+' · 전 거래일 대비 · 지연 가능'+(stockData[coin]?.stale?' · 재조회 실패':''):cryptoStatus
  $('pair').textContent=coin+(isStock()?' · 원 · ':'/USDT · ')+frames[display]
  for(const id of ['price','state','levels','legend','ohlc','timer'])$(id).textContent=''
  const d=data[coin]
@@ -373,7 +375,7 @@ $('base').onchange=e=>changeBase(e.target.value)
 function clock(){
  const d=chartBars()
  if(!d){
- $('timer').textContent=isStock()&&!stockData[coin]?'Yahoo 시세 확인 중':loading||busy?'조회 중':data[coin]?.past?'과거 자료는 동일 시간봉만 지원':'차트 연결 실패'
+ $('timer').textContent=isStock()&&!stockData[coin]?stockSource+' 시세 확인 중':loading||busy?'조회 중':data[coin]?.past?'과거 자료는 동일 시간봉만 지원':'차트 연결 실패'
  return
  }
  if(isStock()){

@@ -150,6 +150,18 @@ if(require.main===module&&!testMode)http.createServer(async(req,res)=>{
  const finish=(code,body='')=>{res.statusCode=code;res.end(body)}
  try{
   const {pathname}=new URL(req.url,'http://localhost')
+  if(pathname==='/kis'||pathname.startsWith('/kis/stocks/')){
+   const kis=require('./kis')
+   res.setHeader('Cache-Control','private, no-store')
+   if(!kis.configured())return finish(503,'KIS configuration required')
+   if(!kis.authorized(req.headers.authorization)){
+    res.setHeader('WWW-Authenticate','Basic realm="KIS"')
+    return finish(401)
+   }
+   if(pathname!=='/kis')return kis.respond(pathname.slice('/kis/stocks/'.length),res)
+   res.setHeader('Content-Type','text/html; charset=utf-8')
+   return finish(200,await fs.readFile(__dirname+'/index.html'))
+  }
   if(pathname.startsWith('/api/stocks/'))return require('./stocks').chartResponse(pathname.slice(12),res)
   if(pathname==='/health'){res.setHeader('X-Stock-Alerts','KRX-OB');return finish(200,'ok')}
   const file=pathname==='/'?'index.html':pathname.slice(1)

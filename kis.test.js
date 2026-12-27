@@ -1,0 +1,28 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const kis=require('./kis')
+test('KIS paginates in 120-minute pages and includes the closing auction once',async()=>{
+ for(const code of ['005930','066570']){
+  let calls=0
+  const {hours,last}=await kis.hourly(code,'20260105',async(symbol,daily,q)=>{
+   calls++
+   assert.equal(symbol,code)
+   assert.equal(daily,false)
+   const s=q.FID_INPUT_HOUR_1,end=Number(s.slice(0,2))*60+Number(s.slice(2,4))
+   return Array.from({length:120},(_,i)=>{
+    const t=end-i
+    return {stck_bsop_date:q.FID_INPUT_DATE_1,stck_cntg_hour:String(Math.floor(t/60)*100+t%60).padStart(4,'0')+'00',
+     stck_oprc:t,stck_hgpr:t+1,stck_lwpr:t-1,stck_prpr:t,cntg_vol:2}
+   })
+  })
+  assert.equal(calls,4)
+  assert.equal(last,930)
+  assert.equal(hours.size,7)
+  assert.deepEqual(hours.get(0),[540,600,539,599,120])
+  assert.deepEqual(hours.get(6),[900,931,899,930,62])
+ }
+})
+test('KIS denies anonymous access and rejects missing price history',async()=>{
+ assert.equal(kis.authorized(),false)
+ await assert.rejects(kis.hourly('005930','20260105',async()=>[]))
+})
