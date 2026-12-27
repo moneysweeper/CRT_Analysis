@@ -110,7 +110,9 @@ aside{line-height:1.2;padding-block:8px}
  .periods{grid-area:periods}
  main:has(>#coins)>:is(.layout,details){grid-column:1/-1;min-width:0}
  .chartSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
- .signalInfo{padding-left:24px;overflow-wrap:anywhere}
+ .signalInfo{align-self:start;padding-left:24px;overflow-wrap:anywhere}
+ .signalInfo #timer{display:block}
+ .quoteInfo #state{margin-left:auto}
  #charts{margin-inline:-20px}
  .layout aside{
   display:grid;

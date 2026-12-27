@@ -552,6 +552,8 @@ const desktopTools=matchMedia('(min-width:921px)')
 function positionIndicators(){
  const row=document.querySelector(desktopTools.matches?'.periods':'.obTools')
  row.append(document.querySelector('.overlays'))
+ const timerRow=desktopTools.matches?document.querySelector('.signalInfo'):$('state').parentElement
+ timerRow.prepend($('timer'))
 }
 desktopTools.addEventListener('change',positionIndicators)
 positionIndicators()
