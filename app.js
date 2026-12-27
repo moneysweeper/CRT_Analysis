@@ -986,10 +986,10 @@ async function updateBoardItem(item){
    const res=await fetch('/api/half/'+krx[c],{signal:AbortSignal.timeout(22000)})
    if(!res.ok)throw Error()
    const rows=await res.json()
-   const pending=res.headers.get('X-History')==='loading'
+   const status=res.headers.get('X-History'),pending=status==='loading'
    interval=pending?9000:90000
    if(!rows.length&&!pending)throw Error()
-   paintBoardItem(item,rows.length?rows:null,pending?'조회 중':'')
+   paintBoardItem(item,rows.length?rows:null,pending?'조회 중':status==='partial'?'조회 실패':'')
   }catch{paintBoardItem(item,null,'조회 실패')}
   finally{item.busy=false;item.retryAt=Date.now()+interval}
   return

@@ -28,6 +28,15 @@ function token(){
 // Space KIS calls across concurrent chart and history requests.
 let nextCall=0
 async function quote(code,daily,params){
+ for(let attempt=0;;attempt++){
+  try{return await requestQuote(code,daily,params)}
+  catch(error){
+   if(attempt>=3||error.message==='KIS token')throw error
+   await new Promise(resolve=>setTimeout(resolve,500*2**attempt))
+  }
+ }
+}
+async function requestQuote(code,daily,params){
  const endpoint=daily?'inquire-daily-itemchartprice':'inquire-time-dailychartprice'
  const query=new URLSearchParams({FID_COND_MRKT_DIV_CODE:'J',FID_INPUT_ISCD:code,...params})
  const headers={authorization:'Bearer '+await token(),appkey:process.env.KIS_APP_KEY,appsecret:process.env.KIS_APP_SECRET,
@@ -103,7 +112,7 @@ function session(code,start){
  if(hit&&hit.until>Date.now())return hit.promise
  const entry={until:Date.now()+90000,promise:hourly(code,date(start))}
  entry.promise.then(data=>{
-  if(data.last===930&&Date.now()>start+23520000)entry.until=Date.now()+day
+  if(Date.now()>start+23520000&&data.last>=920)entry.until=Date.now()+day
  },()=>sessions.delete(key))
  if(sessions.size>=512)sessions.delete(sessions.keys().next().value)
  sessions.set(key,entry)
@@ -167,6 +176,7 @@ async function fillHistory(code,entry){
  const rows=[]
  for(const start of [...days.keys()].sort((a,b)=>b-a).slice(0,25)){
   const data=await session(code,start)
+  entry.completed=(entry.completed||0)+1
   rows.unshift(...closedHalves(start,data,Date.now()))
   if(rows.length>=300)break
   if(rows.length>=26&&rows.length>entry.rows.length)entry.rows=rows.slice()
@@ -190,14 +200,20 @@ module.exports.halfResponse=function(symbol,res){
    halfHistory.delete(idle[0])
   }
   halfHistory.set(symbol,entry)
-  fillHistory(symbol.slice(0,6),entry).catch(()=>{
-   entry.failed=true
+  fillHistory(symbol.slice(0,6),entry).catch(error=>{
+   entry.failed=['KIS minutes','KIS prices','KIS quotation','KIS token','KIS days','KIS incomplete history','KIS history empty'].includes(error.message)?error.message:'KIS network'
   }).finally(()=>{
    entry.busy=false
    entry.until=Date.now()+(entry.failed?30000:90000)
   })
  }
- if(entry.failed){res.writeHead(503);return res.end('{}')}
+ if(entry.failed){
+  res.setHeader('X-History-Error',entry.failed)
+  res.setHeader('X-History-Days',entry.completed||0)
+  if(!entry.rows.length){res.writeHead(503);return res.end('{}')}
+  res.setHeader('X-History','partial')
+  return res.end(JSON.stringify(entry.rows))
+ }
  res.setHeader('X-History',entry.busy?'loading':'ready')
  res.end(JSON.stringify(entry.rows))
 }
