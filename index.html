@@ -56,6 +56,20 @@
 <p>진행봉은 마감 전까지 바뀝니다. EQ는 기준 범위의 중간값입니다. 롱의 반대편 목표는 고가, 숏은 저가입니다.</p>
 <p>종목 등락률은 바이낸스 직전 일봉 종가 대비이며 매일 한국 시간 오전 9시에 기준이 바뀝니다. 차트의 종가 옆 등락률은 해당 봉 시가 대비입니다. 시간 표시는 한국 시간이며 봉 경계는 바이낸스 UTC 기준입니다. 교육용 분석이며 매매 지시가 아닙니다.</p></details>
 <div id="ictBoard" hidden><h2>ICT</h2><p>최근 마감봉 기준 · ✓ 6단계 확정 · 대기 중인 신호는 진행 단계 표시 · 국내 주식 30분봉 미지원</p><table aria-label="ICT 전략별 시간봉 분석"></table></div>
+<section id="obHistory" aria-labelledby="obTitle">
+<div class="obHead">
+<h2 id="obTitle">오더블록 이력 <small id="obTotal"></small></h2>
+<div class="obFilters">
+<select id="obSymbol" aria-label="종목별 이력"></select>
+<select id="obPeriod" aria-label="시간봉별 이력"><option value="">전체 시간봉</option><option value="30m">30분봉</option><option value="1h">1시간봉</option><option value="4h">4시간봉</option></select>
+<select id="obSide" aria-label="방향별 이력"><option value="">전체 방향</option><option value="up">상승</option><option value="down">하락</option></select>
+</div></div>
+<div class="obMeta"><span id="obStats"></span><span id="obProgress" role="status"></span></div>
+<div class="obRow obColumns"><span>확정 시각 · KST ↓</span><span>종목</span><span>시간봉</span><span>방향</span><span>오더블록 가격대</span><span>상태</span></div>
+<div id="obRows"></div>
+<div class="obFoot"><span>최근 마감봉 최대 300개 기준 · 국내주식 30분봉은 Yahoo Finance · 무효는 마감봉 꼬리 포함 경계 이탈</span>
+<div><button id="obPrev" aria-label="이전 페이지">‹</button><span id="obPage"></span><button id="obNext" aria-label="다음 페이지">›</button></div></div>
+</section>
 </main>
 <dialog id="maDialog" aria-labelledby="maTitle">
 <form id="maForm">

@@ -166,3 +166,16 @@ function latestBlocks(rows,now){
 }
 if(typeof module!=='undefined')module.exports=confirmedBlocks
 if(typeof module!=='undefined')module.exports.latestBlocks=latestBlocks
+
+// Record each confirmation before display merging or removal, using closed bars only.
+function blockHistory(bars,now=Date.now()){
+ const rows=bars.filter(b=>b[6]<now).map(([time,open,high,low,close,volume,closeTime])=>
+  ({time,open,high,low,close,volume,closeTime}))
+ const events=[]
+ calculateOrderBlocks(rows,now,orderBlockSettings,z=>{
+  const invalid=rows.find(b=>b.time>=z.confirmedAt&&(z.bullish?b.low<z.bottom:b.high>z.top))
+  events.push({at:z.confirmedAt,bull:z.bullish,lo:z.bottom,hi:z.top,invalid:!!invalid})
+ })
+ return events
+}
+if(typeof module!=='undefined')module.exports.blockHistory=blockHistory

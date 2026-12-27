@@ -953,15 +953,20 @@ function buildBoard(){
    label.scope='row';label.textContent=frames[period]+'봉';row.append(label)
    for(const c of coins){
     const cell=row.insertCell()
-    if(krx[c]&&period==='30m'){cell.textContent='—';continue}
+    const half=krx[c]&&period==='30m'
+    if(half)cell.textContent='—'
     const key=c+period
     if(!boardCache.has(key))boardCache.set(key,{cells:[],c,period})
-    boardCache.get(key).cells.push(cell)
+    if(!half)boardCache.get(key).cells.push(cell)
    }
   }
  })
 }
 function paintBoardItem(item,bars,message){
+ item.state=message||''
+ if(bars)item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
+ scheduleHistory()
+ if(!desktopTools.matches||!item.cells.length)return
  const states=bars?boardStates(bars):null
  const stamp=bars?time(bars.at(-1)[6]+1,true)+' KST 마감':''
  item.cells.forEach((cell,i)=>{
@@ -973,6 +978,19 @@ function paintBoardItem(item,bars,message){
 }
 async function updateBoardItem(item){
  const {c,period}=item
+ if(krx[c]&&period==='30m'){
+  if(item.busy||item.retryAt>Date.now())return
+  item.busy=true
+  try{
+   const res=await fetch('/api/half/'+krx[c],{signal:AbortSignal.timeout(22000)})
+   if(!res.ok)throw Error()
+   const rows=await res.json()
+   if(!rows.length)throw Error()
+   paintBoardItem(item,rows)
+  }catch{paintBoardItem(item,null,'조회 실패')}
+  finally{item.busy=false;item.retryAt=Date.now()+90000}
+  return
+ }
  if(krx[c]){
   const d=stockView(c,period)
   if(!d||stockData[c].stale){
@@ -999,11 +1017,69 @@ async function updateBoardItem(item){
  }catch{paintBoardItem(item,null,'조회 실패')}
  finally{item.busy=false}
 }
+let obPage=1,historyFrame
+function scheduleHistory(){
+ if(historyFrame)return
+ historyFrame=requestAnimationFrame(()=>{historyFrame=null;renderHistory()})
+}
+function renderHistory(){
+ const symbol=$('obSymbol').value,period=$('obPeriod').value,side=$('obSide').value
+ const items=[...boardCache.values()].filter(i=>(!symbol||i.c===symbol)&&(!period||i.period===period))
+ const entries=[]
+ let failed=0,loading=0
+ for(const item of items){
+  if(item.state==='조회 실패')failed++
+  else if(!item.events||item.state)loading++
+  for(const e of item.events||[]){
+   if(side&&e.bull!==(side==='up'))continue
+   entries.push({...e,c:item.c,period:item.period,stale:!!item.state})
+  }
+ }
+ entries.sort((a,b)=>b.at-a.at)
+ const count=entries.length,up=entries.filter(e=>e.bull).length
+ const pages=Math.max(1,Math.ceil(count/10))
+ obPage=Math.min(pages,Math.max(1,obPage))
+ $('obTotal').textContent=count+'건'
+ $('obStats').innerHTML='<b class="up">▲ 상승 '+up+'</b><b class="down">▼ 하락 '+(count-up)+'</b>'
+ $('obProgress').textContent=[loading?'조회 중 '+loading:'',failed?'조회 실패 '+failed:'','최신순'].filter(Boolean).join(' · ')
+ $('obProgress').title=items.filter(i=>i.state).map(i=>i.c+' '+frames[i.period]+' '+i.state).join('\n')
+ const rows=entries.slice((obPage-1)*10,obPage*10).map(e=>{
+  const row=document.createElement('div')
+  row.className='obRow '+(e.bull?'obRise':'obFall')
+  const stamp=new Date(e.at+32400000).toISOString()
+  const unit=krx[e.c]?'원':' USDT'
+  const values=[stamp.slice(2,10).replaceAll('-','.')+'  '+stamp.slice(11,16),e.c,frames[e.period],e.bull?'↗ 상승':'↘ 하락',
+   fmt(e.lo,e.c)+' – '+fmt(e.hi,e.c)+unit,e.stale?'갱신 대기':e.invalid?'무효':'유효']
+  for(const text of values){
+   const span=document.createElement('span')
+   span.textContent=text
+   row.append(span)
+  }
+  if(!e.invalid&&!e.stale)row.lastChild.className='obActive'
+  return row
+ })
+ $('obRows').replaceChildren(...rows)
+ if(!count)$('obRows').textContent=loading?'마감봉 확인 중…':failed?'조회된 데이터에 확정 이력이 없습니다. 일부 시세 조회에 실패했습니다.':'선택한 조건에 확정된 오더블록이 없습니다.'
+ $('obPage').textContent=obPage+' / '+pages
+ $('obPrev').disabled=obPage===1
+ $('obNext').disabled=obPage===pages
+}
+for(const id of ['obSymbol','obPeriod','obSide'])$(id).onchange=()=>{obPage=1;renderHistory()}
+$('obPrev').onclick=()=>{obPage--;renderHistory()}
+$('obNext').onclick=()=>{obPage++;renderHistory()}
+
 function refreshBoard(){
  if(!$('ictBoard'))return
  $('ictBoard').hidden=!desktopTools.matches
- if(!desktopTools.matches||document.hidden)return
- if(!boardCache.size)buildBoard()
+ if(document.hidden)return
+ if(!boardCache.size){
+  buildBoard()
+  const select=$('obSymbol'),value=select.value
+  select.replaceChildren(new Option('전체 종목',''),...coins.map(c=>new Option(c,c)))
+  if(coins.includes(value))select.value=value
+  obPage=1
+  scheduleHistory()
+ }
  for(const item of boardCache.values())updateBoardItem(item)
 }
 desktopTools.addEventListener('change',refreshBoard)

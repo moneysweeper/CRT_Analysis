@@ -63,3 +63,11 @@ test('stock charts include partial sessions without changing closed alert bars',
  assert.equal(series['4h'].at(-1)[5],200)
  assert.equal(bars(h,'4h',end+60000).at(-1).closeTime,start+4*hour-1)
 })
+test('30m history keeps 13 KRX regular candles and excludes the next half hour',()=>{
+ const r=sample()
+ r.timestamp=Array.from({length:14},(_,i)=>(start+i*hour/2)/1000)
+ const candles=bars(r,'30m',end+60000)
+ assert.equal(candles.length,13)
+ assert.equal(candles[0].closeTime,start+hour/2-1)
+ assert.equal(candles.at(-1).closeTime,end-1)
+})

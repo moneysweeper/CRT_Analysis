@@ -144,3 +144,17 @@ test('touch alone, invalidated gap, consumed target or opposite body cannot sign
  for(const data of [b.slice(0,-1),b.with(9,[9,14,14,8,9]),b.with(8,[8,13,18,12,14]),b.with(10,[10,15,16,11,14])])
   assert.equal(scan.video(data).entries.length,0)
 })
+
+test('OB history retains both directions after invalidation and ignores live wicks',()=>{
+ const {blockHistory}=require('./order-block')
+ for(const step of [1800000,3600000,14400000])for(const bull of [true,false]){
+  const data=bars(blockRows(bull),step)
+  assert.deepEqual(blockHistory(data,end-1),[])
+  data.push([end,10,20,1,10,1,end+step-1])
+  const [event]=blockHistory(data,end)
+  assert.equal(event.at,end)
+  assert.equal(event.bull,bull)
+  assert.equal(event.invalid,false)
+  assert.equal(blockHistory(data,end+step)[0].invalid,true)
+ }
+})

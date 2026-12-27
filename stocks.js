@@ -3,8 +3,8 @@ const companies={'005930.KS':'삼성전자','066570.KS':'LG전자'}
 const labels={'1h':'1시간봉','4h':'4시간봉','1d':'일봉'}
 const hour=3600000,day=24*hour,close=6.5*hour
 // 09:00 Korea = 00:00 UTC. Yahoo may append a non-aligned live quote.
-async function yahoo(symbol,daily){
- const query=daily?'interval=1d&range=2y':'interval=60m&range=6mo'
+async function yahoo(symbol,daily,half=false){
+ const query=half?'interval=30m&range=1mo':daily?'interval=1d&range=2y':'interval=60m&range=6mo'
  for(const host of ['query1','query2']){
   try{
    const response=await fetch('https://'+host+'.finance.yahoo.com/v8/finance/chart/'+symbol+'?'+query,{
@@ -20,11 +20,12 @@ async function yahoo(symbol,daily){
 
 function bars(result,period,now,live=false){
  const q=result.indicators.quote[0], rows=new Map()
+ const step=period==='30m'?hour/2:hour
  const through=live?Infinity:Math.min(now-60000,result.meta.regularMarketTime*1000)
  result.timestamp.forEach((seconds,i)=>{
   const time=seconds*1000, offset=time%day
-  if(offset%hour || offset>=close || (period==='1d' && offset))return
-  const end=time-offset+(period==='1d'?close:Math.min(offset+hour,close))
+  if(offset%step || offset>=close || (period==='1d' && offset))return
+  const end=time-offset+(period==='1d'?close:Math.min(offset+step,close))
   const [open,high,low,last]=['open','high','low','close'].map(k=>q[k][i])
   if(!(end<=through) || ![open,high,low,last].every(n=>Number.isFinite(n)&&n>0)
     || high<Math.max(open,last)||low>Math.min(open,last))return
@@ -127,3 +128,23 @@ async function chartResponse(symbol,res){
 }
 module.exports.chartResponse=chartResponse
 module.exports.stockSeries=stockSeries
+
+// Never infer two half-hour candles by splitting hourly prices.
+const halfCache=new Map()
+module.exports.halfResponse=async function(symbol,res){
+ res.setHeader('Content-Type','application/json')
+ if(!require('./krx-list').has(symbol)){res.writeHead(404);return res.end('{}')}
+ let entry=halfCache.get(symbol)
+ if(!entry||entry.until<Date.now()){
+  entry={until:Date.now()+90000,promise:yahoo(symbol,false,true).then(result=>{
+   const candles=bars(result,'30m',Date.now(),true)
+    .filter(b=>b.closeTime<Math.min(Date.now(),result.meta.regularMarketTime*1000))
+   if(candles.length<12)throw Error('insufficient data')
+   return JSON.stringify(candles.map(b=>[b.time,b.open,b.high,b.low,b.close,b.volume,b.closeTime]))
+  })}
+  if(halfCache.size>=64)halfCache.delete(halfCache.keys().next().value)
+  halfCache.set(symbol,entry)
+ }
+ try{res.end(await entry.promise)}
+ catch{res.writeHead(503);res.end('{}')}
+}
