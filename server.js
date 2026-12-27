@@ -10,10 +10,10 @@ const kst=t=>new Date(t+32400000).toISOString().slice(0,16).replace('T',' ')+' K
 async function market(symbol,period){
  for(const host of ['data-api.binance.vision','api.binance.com']){
   try{
-   const r=await fetch('https://'+host+'/api/v3/klines?symbol='+symbol+'USDT&interval='+period+'&limit=300',{signal:AbortSignal.timeout(6000)})
+   const r=await fetch('https://'+host+'/api/v3/klines?symbol='+symbol+'USDT&interval='+period+'&limit=310',{signal:AbortSignal.timeout(6000)})
    if(!r.ok)continue
    const rows=await r.json()
-   if(rows.length===300 && rows.at(-1)[6]>=Date.now())return rows.slice(0,-1).map(r=>r.slice(0,7).map(Number))
+   if(rows.length>=25 && rows.at(-1)[6]>=Date.now())return rows.slice(0,-1).map(r=>r.slice(0,7).map(Number))
   }catch{}
  }
  throw Error('market')
@@ -28,12 +28,13 @@ async function telegram(text){
  if(!r.ok||!(await r.json()).ok)throw Error('telegram')
 }
 const symbols=['BTC','ETH','SOL','ADA','NEAR']
+const obSymbols=[...new Set([...symbols,...(process.env.OB_CRYPTO_SYMBOLS||'').toUpperCase().split(',').map(s=>s.trim()).filter(s=>/^[A-Z0-9]{1,20}$/.test(s)).slice(0,3)])]
 function dispatcher(read,send,now=Date.now){
  const jobs=new Map()
  return async (symbol,period,end,kind="ict")=>{
   const step=confirmedFvg.alertStep(kind,period)
   const frameLabel={'30m':'30분봉','1h':'1시간봉','4h':'4시간봉'}[period]
-  if(!symbols.includes(symbol)||!step||end!==Math.floor(now()/step)*step)return 400
+  if(!(kind==='ob'?obSymbols:symbols).includes(symbol)||!step||end!==Math.floor(now()/step)*step)return 400
   const key=[kind,symbol,period,end].join('/')
   for(const [id,item] of jobs)if(item.until<=now())jobs.delete(id)
   if(jobs.has(key))return jobs.get(key).result
@@ -41,16 +42,17 @@ function dispatcher(read,send,now=Date.now){
   jobs.set(key,item)
   item.result=(async()=>{
    try{
-    const bars=await read(symbol,period)
+    const input=await read(symbol,period)
+    const bars=kind==='ob'?input:input.slice(-299)
     if(bars.at(-1)?.[6]+1!==end)throw Error('stale')
     if(kind==='ob'){
-     const blocks=confirmedBlocks(bars,period,now())
+     const blocks=confirmedBlocks.blockHistory(bars,now()).filter(z=>z.at===end)
      if(!blocks.length)return 204
      const price=v=>v.toLocaleString('en-US',{maximumFractionDigits:8})
      const lines=blocks.map(z=>[
-      (z.bullish?'🟢 상승':'🔴 하락')+' 오더블록 확정',
+      (z.bull?'🟢 상승':'🔴 하락')+' 오더블록 확정',
       symbol+'/USDT · '+frameLabel,
-      '구간 '+price(z.bottom)+' ~ '+price(z.top)+' USDT',
+      '구간 '+price(z.lo)+' ~ '+price(z.hi)+' USDT',
       '확정 '+kst(end),
       'https://crt-analysis.onrender.com'
      ].join('\n'))
@@ -105,14 +107,14 @@ function monitor(read,send,now=Date.now){
      return step && end%step===0
     })
     if(!kinds.length)continue
-    await Promise.all(symbols.map(async symbol=>{
+    await Promise.all(obSymbols.map(async symbol=>{
      const key=symbol+period
      if(completed.has(key))return
      try{
       const bars=await read(symbol,period)
       if(bars.at(-1)?.[6]+1!==end)throw Error('stale')
       prices.set(key,bars)
-      const results=await Promise.all(kinds.map(kind=>dispatch(symbol,period,end,kind)))
+      const results=await Promise.all(kinds.filter(kind=>kind==='ob'||symbols.includes(symbol)).map(kind=>dispatch(symbol,period,end,kind)))
       if(results.every(status=>status===200||status===204))completed.add(key)
       else console.warn('Alert retry',key,results)
      }catch{
