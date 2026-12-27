@@ -1020,12 +1020,15 @@ async function updateBoardItem(item){
  }catch{paintBoardItem(item,null,'조회 실패')}
  finally{item.busy=false}
 }
-let obPage=1,historyFrame
+const historyWindowMs=24*60*60*1000
+let obPage=1,historyFrame,historyExpiry
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleHistory()})
 function scheduleHistory(){
  if(historyFrame)return
  historyFrame=requestAnimationFrame(()=>{historyFrame=null;renderHistory()})
 }
 function renderHistory(){
+ const now=Date.now()
  const symbol=$('obSymbol').value,period=$('obPeriod').value,side=$('obSide').value
  const items=[...boardCache.values()].filter(i=>(!symbol||i.c===symbol)&&(!period||i.period===period))
  const entries=[]
@@ -1034,11 +1037,14 @@ function renderHistory(){
   if(item.state==='조회 실패')failed++
   else if(!item.events||item.state)loading++
   for(const e of item.events||[]){
+   if(e.at<=now-historyWindowMs||e.at>now)continue
    if(side&&e.bull!==(side==='up'))continue
    entries.push({...e,c:item.c,period:item.period,stale:!!item.state})
   }
  }
  entries.sort((a,b)=>b.at-a.at)
+ clearTimeout(historyExpiry)
+ if(entries.length)historyExpiry=setTimeout(scheduleHistory,entries.at(-1).at+historyWindowMs-now)
  const count=entries.length,up=entries.filter(e=>e.bull).length
  const pages=Math.max(1,Math.ceil(count/10))
  obPage=Math.min(pages,Math.max(1,obPage))
