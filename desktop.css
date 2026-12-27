@@ -82,11 +82,7 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 summary{color:#b1c1d9;font-weight:550}
 summary:hover{color:var(--green)}
 .layout aside h2{font-weight:650;margin-bottom:8px}
-#levels div,#scan button{padding:5px 9px;font-size:14px}
-#scan button{background-color:#152133;border:1px solid var(--edge);border-radius:8px;padding-inline:14px}
-#scan button.long-sweep{background:#113630}
-#scan button.short-sweep{background:#391f2e}
-#scan .active{border-color:#d8af4c;box-shadow:none;color:#ffce50}
+#levels div{padding:5px 9px;font-size:14px}
 .layout .calc{background:#11312f;border-color:#21514d;font-size:14px;font-weight:600}
 @media(min-width:1201px){
  #pair{font-size:24px}
@@ -116,3 +112,14 @@ summary:hover{color:var(--green)}
  .referenceTimes{column-gap:4px}
  .referenceTimes span:nth-child(3n+1){padding-right:5px;margin-right:1px}
 }
+
+.layout aside{grid-template-columns:minmax(225px,1fr) minmax(0,3fr);column-gap:24px}
+#scan{display:block}
+#scan table{width:100%;table-layout:fixed;border-spacing:4px 3px;text-align:center;font-size:clamp(12px,1vw,14px);color:#afbed3}
+#scan th{font-weight:600}
+#scan td,#scan button{background:#152133;border-radius:6px;height:32px;white-space:nowrap}
+#scan button{justify-content:center;color:#e1ebfa;font-weight:650}
+#scan button[aria-pressed=true]{color:#ffce50;box-shadow:inset 0 -2px #ffce50}
+#scan .long-sweep{background:#113630;color:var(--green);font-weight:650}
+#scan .short-sweep{background:#391f2e;color:var(--red);font-weight:650}
+#scan .both{color:#ffce50}

@@ -91,6 +91,82 @@ function buttons(id,items,active,action){
  return btn
  }))
 }
+const sweepPeriods={'30m':1,'1h':2,'4h':8,'1d':48}
+const sweepRows=new Map()
+let scanning=false
+
+// Binance spot intervals start on UTC boundaries. Fetch two days in one request.
+function sweepWindows(rows,now){
+ const step=1800000
+ const last=Math.floor(now/step)*step
+ const bars=rows.slice(-96).map(row=>row.slice(0,5).map(Number))
+ if(bars.length!==96||bars.some((b,i)=>b[0]!==last-(95-i)*step||!b.every(Number.isFinite)))
+  throw Error('Incomplete sweep history')
+ const result={}
+ for(const [period,count] of Object.entries(sweepPeriods)){
+  const split=96-(last/step%count+1)
+  const combine=part=>[part[0][0],part[0][1],Math.max(...part.map(b=>b[2])),
+   Math.min(...part.map(b=>b[3])),part.at(-1)[4]]
+  result[period]=[combine(bars.slice(split-count,split)),combine(bars.slice(split))]
+ }
+ return result
+}
+
+async function refreshSweeps(){
+ if(!desktopTools.matches||scanning)return
+ scanning=true
+ try{
+  await Promise.all(cryptoCoins.map(async c=>{
+   try{
+    const rows=await api('klines?symbol='+c+'USDT&interval=30m&limit=96')
+    sweepRows.set(c,sweepWindows(rows,Date.now()))
+   }catch{sweepRows.set(c,null)}
+  }))
+ }finally{
+  scanning=false
+  if(desktopTools.matches)renderSweeps()
+ }
+}
+
+function renderSweeps(){
+ const table=document.createElement('table')
+ table.setAttribute('aria-label','종목별 시간봉 스윕')
+ const header=table.createTHead().insertRow()
+ header.innerHTML='<th scope="col">시간봉</th>'
+ for(const [i,c] of coins.entries()){
+  const th=document.createElement('th'),button=document.createElement('button')
+  th.scope='col'
+  button.textContent=c
+  button.setAttribute('aria-pressed',coin===c)
+  button.onclick=()=>$('coins').children[i].click()
+  th.append(button)
+  header.append(th)
+ }
+ const body=table.createTBody()
+ for(const period of Object.keys(sweepPeriods)){
+  const row=body.insertRow()
+  row.innerHTML='<th scope="row">'+frames[period]+'</th>'
+  for(const c of coins){
+   const cell=row.insertCell()
+   if(krx[c]&&period==='30m'){
+    cell.textContent='—'
+    cell.title='국내 주식 30분봉 미지원'
+    continue
+   }
+   const bars=krx[c]?stockData[c]?.series[period]:sweepRows.get(c)?.[period]
+   if(!bars||bars.length<2||stockData[c]?.stale){
+    cell.textContent=(!krx[c]&&!sweepRows.has(c)||krx[c]&&!stockData[c]&&stocksPending)?'조회 중':'조회 실패'
+    continue
+   }
+   const [label,dir]=sweep(bars.at(-2),bars.at(-1))
+   cell.textContent=label
+   cell.className=label==='롱 스윕'?'long-sweep':label==='숏 스윕'?'short-sweep':label==='양방향'?'both':dir
+   cell.title=c+' · '+frames[period]+' · '+time(bars.at(-1)[0],true)+' KST 시작'
+  }
+ }
+ $('scan').replaceChildren(table)
+}
+
 function render(){
  const labels=coins.map(c=>{
  if(krx[c]){
@@ -116,7 +192,8 @@ function render(){
   revealCoin()
  }
  buttons('coins',labels,coins.indexOf(coin),select)
- buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
+ if(desktopTools.matches)renderSweeps()
+ else buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
  $('source').textContent=isStock()?'Yahoo Finance':'Binance · 현물'
  $('status').innerHTML=isStock()?'Yahoo Finance · 전 거래일 대비 · 지연 가능'+(stockData[coin]?.stale?' · 재조회 실패':''):cryptoStatus
  $('pair').textContent=coin+(isStock()?' · 원 · ':'/USDT · ')+frames[display]
@@ -210,11 +287,14 @@ async function api(path){
  }
  throw Error('market unavailable')
 }
+let stocksPending=false
 let cryptoStatus='바이낸스 조회 중',lastStocks=0
 async function refresh(reset=false){
+ refreshSweeps()
  if(Date.now()-lastStocks>90000||reset?.type==='click'){
   lastStocks=Date.now()
-  loadStocks()
+  stocksPending=true
+  loadStocks().finally(()=>{stocksPending=false;if(desktopTools.matches)renderSweeps()})
  }
  loadChart(reset===true)
  const id=++request,f=frame
@@ -568,6 +648,6 @@ function positionIndicators(){
  else document.querySelector('.obTools').prepend($('legend'))
  draw()
 }
-desktopTools.addEventListener('change',positionIndicators)
+desktopTools.addEventListener('change',()=>{positionIndicators();render();refreshSweeps()})
 positionIndicators()
 document.fonts.ready.then(()=>draw())
