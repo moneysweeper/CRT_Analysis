@@ -30,7 +30,7 @@ aside{border-top:1px solid var(--edge);background:#11141b}
 h1,h2{margin:0;font-size:21px}
 h2{font-size:16px;margin-bottom:3px}
 #price{font-size:25px}
-section>.flex,#ohlc,#legend{line-height:1.2}
+.quoteInfo>.flex,#ohlc,#legend{line-height:1.2}
 #ohlc{margin:2px 0;flex-wrap:wrap}
 #legend{margin:0 0 2px}
 canvas{width:100%;height:435px;display:block;touch-action:pan-y}
@@ -109,7 +109,8 @@ aside{line-height:1.2;padding-block:8px}
  #markets button[aria-pressed=true]::before{content:"✓ ";font-size:11px}
  .periods{grid-area:periods}
  main:has(>#coins)>:is(.layout,details){grid-column:1/-1;min-width:0}
- .layout section>:is(.flex,#ohlc,.obTools){width:50%}
+ .chartSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+ .signalInfo{padding-left:24px;overflow-wrap:anywhere}
  #charts{margin-inline:-20px}
  .layout aside{
   display:grid;
