@@ -166,7 +166,12 @@ aside{line-height:1.2;padding-block:8px}
 .obRise{--direction:var(--green)}
 .obFall{--direction:var(--red)}
 #obRows{text-align:center;line-height:5}
-#obRows .obRow:hover{background:#152233}
+#obRows [data-period="30m"]{--period-color:#69bbff}
+#obRows [data-period="1h"]{--period-color:#ba94ff}
+#obRows [data-period="4h"]{--period-color:#ffc15c}
+#obRows .obRow{background:color-mix(in srgb,var(--period-color) 8%,transparent)}
+#obRows .obRow:hover{background:color-mix(in srgb,var(--period-color) 14%,transparent)}
+#obRows span:nth-child(3){color:var(--period-color);font-weight:600}
 #obRows span:first-child{white-space:pre}
 #obRows span:nth-child(2),#obRows span:nth-child(5){color:#eef4ff;font-weight:600}
 #obRows span:nth-child(4){width:max-content;color:var(--direction);background:color-mix(in srgb,var(--direction) 12%,transparent);border-radius:6px;padding:3px 10px;font-weight:650}

@@ -1055,6 +1055,7 @@ function renderHistory(){
  const rows=entries.slice((obPage-1)*10,obPage*10).map(e=>{
   const row=document.createElement('div')
   row.className='obRow '+(e.bull?'obRise':'obFall')
+  row.dataset.period=e.period
   const stamp=new Date(e.at+32400000).toISOString()
   const unit=krx[e.c]?'원':' USDT'
   const values=[stamp.slice(2,10).replaceAll('-','.')+'  '+stamp.slice(11,16),e.c,frames[e.period],e.bull?'↗ 상승':'↘ 하락',
