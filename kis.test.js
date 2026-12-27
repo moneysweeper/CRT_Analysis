@@ -28,3 +28,9 @@ test('KIS restricts symbols and rejects missing price history',async()=>{
  assert.equal(status,404)
  await assert.rejects(kis.hourly('005930','20260105',async()=>[]))
 })
+test('chart catalog includes KOSPI and KOSDAQ with matching exchange suffixes',()=>{
+ const symbols=require('./krx-list')
+ for(const code of ['005930.KS','066570.KS','000660.KS','247540.KQ'])assert(symbols.has(code))
+ assert(!symbols.has('000660.KQ'))
+ assert(!symbols.has('247540.KS'))
+})

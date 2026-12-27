@@ -162,7 +162,7 @@ main:has(>#coins){grid-template-columns:minmax(0,1fr) clamp(204px,24vw,510px)}
  --tile-gap:clamp(5px,.6vw,12px);
  gap:var(--tile-gap);align-items:center;
  /* Keep the former row height (49% of each original column). */
- grid-template-columns:repeat(10,max(60px,calc((100% - 6 * var(--tile-gap)) * .07)));
+ grid-template-columns:repeat(12,min(calc((100% - 11 * var(--tile-gap)) / 12),max(60px,calc((100% - 6 * var(--tile-gap)) * .07))));
 }
 #coins button{
  width:100%;aspect-ratio:1;container-type:inline-size;line-height:1.2;display:flex;flex-direction:column;
@@ -264,3 +264,4 @@ main:has(>#coins){grid-template-columns:minmax(0,1fr) clamp(204px,24vw,510px)}
 #maPalette input{appearance:none;cursor:pointer;width:100%;aspect-ratio:1;margin:0;border:0;border-radius:4px}
 #maPalette input:is(:hover,:focus-visible,:checked){outline:2px solid white;outline-offset:0;box-shadow:inset 0 0 0 2px #081323;z-index:1}
 #maPalette input:checked{border-radius:50%}
+#coins .watchSlot strong{max-width:94%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,14cqi,16px)}

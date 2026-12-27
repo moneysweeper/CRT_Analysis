@@ -1,4 +1,4 @@
-// Only the two KRX symbols and read-only quotation endpoints are exposed.
+// Only listed KRX symbols and read-only quotation endpoints are exposed.
 const {stockSeries,yahoo}=require('./stocks')
 const root='https://openapi.koreainvestment.com:9443'
 const day=86400000
@@ -109,7 +109,7 @@ async function load(symbol){
  return {...result,history:!!history}
 }
 async function respond(symbol,res){
- if(!['005930.KS','066570.KS'].includes(symbol)){res.writeHead(404);return res.end('{}')}
+ if(!require('./krx-list').has(symbol)){res.writeHead(404);return res.end('{}')}
  let entry=cache.get(symbol)
  if(!entry||entry.until<Date.now()){
   entry={until:Date.now()+90000,promise:load(symbol).catch(async error=>{
@@ -117,6 +117,7 @@ async function respond(symbol,res){
    const [h,d]=await Promise.all([yahoo(symbol,false),yahoo(symbol,true)])
    return {...stockSeries(h,d),fallback:true}
   })}
+  if(cache.size>=64)cache.delete(cache.keys().next().value)
   cache.set(symbol,entry)
  }
  res.setHeader('Content-Type','application/json')

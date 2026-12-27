@@ -1,27 +1,32 @@
 const desktopTools=matchMedia('(min-width:921px)')
 const $=id=>document.getElementById(id)
 let cryptoCoins,coins
-const krx={'삼성전자':'005930.KS','LG전자':'066570.KS'}
+const fixedStocks={'삼성전자':'005930.KS','LG전자':'066570.KS'}
 const slotKey='crt.desktop.watchlist.v1'
 const defaults=Object.keys(history15)
 const validTicker=c=>typeof c==='string'&&/^[A-Z0-9]{1,20}$/.test(c)
-const slots=['','','']
+let krx
+const stockChoices=Object.keys(stockList).filter(c=>!Object.hasOwn(fixedStocks,c)).sort((a,b)=>a.localeCompare(b,'ko'))
+const slots=['','','','','']
+const stockSlot=i=>i>=3
 try{
  const stored=JSON.parse(localStorage.getItem(slotKey))
  if(Array.isArray(stored))slots.forEach((_,i)=>{
   const c=stored[i]
-  if(validTicker(c)&&!defaults.includes(c)&&!slots.includes(c))slots[i]=c
+  if((stockSlot(i)?stockChoices.includes(c):validTicker(c)&&!defaults.includes(c))&&!slots.includes(c))slots[i]=c
  })
 }catch{}
 const slotDialog=$('slotDialog')
 let catalog,editing
 function updateSymbols(){
- cryptoCoins=[...defaults,...(desktopTools.matches?slots.filter(Boolean):[])]
+ krx={...fixedStocks}
+ if(desktopTools.matches)for(const name of slots.slice(3))if(name)krx[name]=stockList[name]
+ cryptoCoins=[...defaults,...(desktopTools.matches?slots.slice(0,3).filter(Boolean):[])]
  coins=[...cryptoCoins,...Object.keys(krx)]
 }
 function resetWatchlist(){
  updateSymbols()
- if(!coins.includes(coin))coin='BTC'
+ if(!coins.includes(coin)){coin='BTC';[display,frame]=cryptoPrefs;setOptions()}
  boardCache.clear()
  $('ictBoard').querySelector('table').replaceChildren()
  saveSettings()
@@ -34,30 +39,38 @@ function saveSlot(value){
  catch{$('slotStatus').textContent='브라우저 저장 권한을 확인해 주세요.';return}
  const previous=slots[editing]
  slots[editing]=value
- if(previous&&coin===previous)coin=value||'BTC'
+ if(stockSlot(editing))lastStocks=0
+ if(previous&&coin===previous)coin=value||(stockSlot(editing)?'삼성전자':'BTC')
  slotDialog.close()
  resetWatchlist()
  if(value&&coin!==value)$('coins').querySelector('[data-symbol="'+value+'"]').click()
 }
 function showOptions(){
  const query=$('tickerSearch').value.trim().toUpperCase()
- const matches=catalog.filter(c=>c.includes(query)&&!defaults.includes(c)&&(!slots.includes(c)||c===slots[editing]))
+ const stock=stockSlot(editing)
+ const matches=(stock?stockChoices:catalog).filter(c=>
+  (!slots.includes(c)||c===slots[editing])&&(stock?
+   c.toUpperCase().includes(query)||stockList[c].startsWith(query):
+   c.includes(query)&&!defaults.includes(c)))
  const list=$('tickerOptions')
- list.replaceChildren(...matches.map(c=>new Option(c+' / USDT',c)))
+ list.replaceChildren(...matches.map(c=>new Option(stock?c+' · '+stockList[c].slice(0,6)+' · '+(stockList[c].endsWith('.KS')?'코스피':'코스닥'):c+' / USDT',c)))
  list.value=!query&&matches.includes(slots[editing])?slots[editing]:matches.includes(query)?query:matches[0]||''
  $('slotSave').disabled=!list.value
- $('slotStatus').textContent=matches.length?'Binance 현물 · USDT 기준':'일치하는 미등록 종목이 없습니다.'
+ $('slotStatus').textContent=matches.length?(stock?'코스피 · 코스닥 · '+matches.length+'개 종목':'Binance 현물 · USDT 기준'):'일치하는 미등록 종목이 없습니다.'
 }
 async function editSlot(i){
  editing=i
- $('slotTitle').textContent=slots[i]?slots[i]+' 종목 변경':'암호화폐 추가'
+ const stock=stockSlot(i)
+ $('tickerSearch').placeholder=stock?'종목명 또는 코드 (예: SK하이닉스, 000660)':'종목 검색 (예: XRP)'
+ $('tickerOptions').setAttribute('aria-label',stock?'국내 주식 종목':'바이낸스 현물 종목')
+ $('slotTitle').textContent=slots[i]?slots[i]+' 종목 변경':stock?'국내 주식 추가':'암호화폐 추가'
  $('slotDelete').hidden=!slots[i]
  $('slotSave').disabled=true
  $('tickerSearch').value=''
  $('tickerOptions').replaceChildren()
  $('slotStatus').textContent='종목 목록 조회 중…'
  slotDialog.showModal()
- if(!catalog){
+ if(!stock&&!catalog){
   try{
    const info=await api('exchangeInfo?permissions=SPOT&showPermissionSets=false')
    const tickers=info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT'&&validTicker(s.baseAsset)).map(s=>s.baseAsset)
@@ -68,14 +81,14 @@ async function editSlot(i){
    return
   }
  }
- if(slotDialog.open){showOptions();$('tickerSearch').focus()}
+ if(slotDialog.open&&editing===i){showOptions();$('tickerSearch').focus()}
 }
-$('tickerSearch').oninput=()=>{if(catalog)showOptions()}
+$('tickerSearch').oninput=()=>{if(stockSlot(editing)||catalog)showOptions()}
 $('slotCancel').onclick=()=>slotDialog.close()
 $('slotDelete').onclick=()=>saveSlot('')
 $('slotSave').onclick=()=>{
  const value=$('tickerOptions').value
- if(value&&catalog?.includes(value))saveSlot(value)
+ if(value&&(stockSlot(editing)?stockChoices:catalog)?.includes(value))saveSlot(value)
 }
 function renderSlots(){
  const nav=$('coins')
@@ -89,12 +102,17 @@ function renderSlots(){
   const edit=document.createElement('button')
   edit.type='button'
   edit.setAttribute('aria-haspopup','dialog')
-  edit.title=symbol?symbol+' 변경 또는 삭제':'암호화폐 추가 '+(i+1)
+  edit.title=symbol?symbol+' 변경 또는 삭제':stockSlot(i)?'국내 주식 추가 '+(i-2):'암호화폐 추가 '+(i+1)
   edit.setAttribute('aria-label',edit.title)
   edit.onclick=()=>editSlot(i)
   if(symbol){
    const tile=buttons[coins.indexOf(symbol)]
-   tile.title=symbol+'/USDT'
+   tile.title=stockSlot(i)?symbol+' · '+krx[symbol]:symbol+'/USDT'
+   if(stockSlot(i)){
+    const name=document.createElement('strong')
+    name.textContent=symbol
+    tile.firstChild.replaceWith(name)
+   }
    box.append(tile)
    edit.className='editSlot'
    edit.textContent='✎'
@@ -103,7 +121,7 @@ function renderSlots(){
    edit.textContent='+'
   }
   box.append(edit)
-  nav.insertBefore(box,stock)
+  nav.insertBefore(box,stockSlot(i)?null:stock)
  })
 }
 updateSymbols()

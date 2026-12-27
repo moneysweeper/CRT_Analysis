@@ -114,11 +114,12 @@ function stockSeries(hourly,daily){
 const cache=new Map()
 async function chartResponse(symbol,res){
  res.setHeader('Content-Type','application/json')
- if(!Object.hasOwn(companies,symbol)){res.writeHead(404);return res.end('{}')}
+ if(!require('./krx-list').has(symbol)){res.writeHead(404);return res.end('{}')}
  let entry=cache.get(symbol)
  if(!entry||entry.until<Date.now()){
   entry={until:Date.now()+90000,promise:Promise.all([yahoo(symbol,false),yahoo(symbol,true)])
    .then(([h,d])=>JSON.stringify(stockSeries(h,d)))}
+  if(cache.size>=64)cache.delete(cache.keys().next().value)
   cache.set(symbol,entry)
  }
  try{res.end(await entry.promise)}
