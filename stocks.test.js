@@ -28,27 +28,30 @@ test('KRX session boundaries and incomplete data',()=>{
  r.indicators.quote[0].open[r.timestamp.length-2]=null
  assert.equal(bars(r,'4h',end+60000).at(-1).close,10)
 })
-test('only confirmed daily signals, retry failed sends and suppress duplicates',async()=>{
+test('KRX OB matches history at the closing auction, retries failed sends, skips daily and stale bars',async()=>{
  const sent=[]
  let fail=true
  const run=stockMonitor(async text=>{
   if(fail){fail=false;throw Error()}
   sent.push(text)
- },async(_,daily)=>daily?sample(true):Promise.reject(),()=>end+120000)
+ },async(_,period)=>{
+  const step={'30m':hour/2,'1h':hour,'4h':4*hour}[period]
+  const flat=[11,9,10]
+  const prices=[[11,5,10],...Array(10).fill(flat),[15,9,10],...Array(10).fill(flat),[17,9,16]]
+  return prices.map(([h,l,c],i)=>[end-(23-i)*step,c,h,l,c,100,end-(22-i)*step-1])
+ },()=>end+120000)
  await run();await run();await run()
- assert.equal(sent.length,2)
- assert.match(sent.join(' '),/삼성전자/)
- assert.match(sent.join(' '),/LG전자/)
- for(const text of sent)assert.match(text,/^\[CRT_Analysis\].*일봉.*상승 오더블록 확정.*15:30 KST/s)
+ assert.equal(sent.length,6)
+ for(const name of ['삼성전자','LG전자'])for(const frame of ['30분봉','1시간봉','4시간봉']){
+  const hits=sent.filter(t=>t.includes(name)&&t.includes(frame))
+  assert.equal(hits.length,1)
+  assert.match(hits[0],/^\[CRT_Analysis\].*상승 오더블록 확정.*15:30 KST/s)
+ }
 })
 test('weekend and delayed data do not alert',async()=>{
  let count=0
  for(const now of [end+2*day+120000,end+120000]){
-  const run=stockMonitor(()=>count++,async(_,daily)=>{
-   const r=sample(daily)
-   r.meta.regularMarketTime-=3600
-   return r
-  },()=>now)
+  const run=stockMonitor(()=>count++,async()=>[[0,1,1,1,1,1,end-2]],()=>now)
   await run()
  }
  assert.equal(count,0)
