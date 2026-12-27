@@ -639,7 +639,9 @@ refresh()
 
 revealCoin()
 
+const crtGuide=document.querySelector("main > details")
 function positionIndicators(){
+ document.querySelector(desktopTools.matches?".observations":".layout").after(crtGuide)
  const row=document.querySelector(desktopTools.matches?'.periods':'.obTools')
  row.append(document.querySelector('.overlays'))
  const timerRow=desktopTools.matches?document.querySelector('.signalInfo'):$('state').parentElement
