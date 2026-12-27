@@ -20,8 +20,8 @@ const slotDialog=$('slotDialog')
 let catalog,editing
 function updateSymbols(){
  krx={...fixedStocks}
- if(desktopTools.matches)for(const name of slots.slice(3))if(name)krx[name]=stockList[name]
- cryptoCoins=[...defaults,...(desktopTools.matches?slots.slice(0,3).filter(Boolean):[])]
+ for(const name of slots.slice(3))if(name)krx[name]=stockList[name]
+ cryptoCoins=[...defaults,...slots.slice(0,3).filter(Boolean)]
  coins=[...cryptoCoins,...Object.keys(krx)]
 }
 function resetWatchlist(){
@@ -95,7 +95,6 @@ function renderSlots(){
  const stock=nav.children[cryptoCoins.length]
  const buttons=Array.from(nav.children)
  buttons.forEach((btn,i)=>btn.dataset.symbol=coins[i])
- if(!desktopTools.matches)return
  slots.forEach((symbol,i)=>{
   const box=document.createElement('div')
   box.className='watchSlot'
@@ -237,7 +236,7 @@ function sweepWindows(rows,now){
 }
 
 async function refreshSweeps(){
- if(!desktopTools.matches||scanning)return
+ if(scanning)return
  scanning=true
  try{
   await Promise.all(cryptoCoins.map(async c=>{
@@ -248,7 +247,7 @@ async function refreshSweeps(){
   }))
  }finally{
   scanning=false
-  if(desktopTools.matches)renderSweeps()
+  renderSweeps()
  }
 }
 
@@ -262,7 +261,10 @@ function renderSweeps(){
   th.scope='col'
   button.textContent=c
   button.setAttribute('aria-pressed',coin===c)
-  button.onclick=()=>$('coins').querySelector('[data-symbol="'+c+'"]').click()
+  button.onclick=()=>{
+   $('coins').querySelector('[data-symbol="'+c+'"]').click()
+   if(!desktopTools.matches){revealCoin();$('coins').scrollIntoView()}
+  }
   th.append(button)
   header.append(th)
  }
@@ -288,7 +290,9 @@ function renderSweeps(){
    cell.title=c+' · '+frames[period]+' · '+time(bars.at(-1)[0],true)+' KST 시작'
   }
  }
+ const left=$('scan').scrollLeft
  $('scan').replaceChildren(table)
+ $('scan').scrollLeft=left
 }
 
 function render(){
@@ -315,10 +319,11 @@ function render(){
   }else{saveSettings();hover=null;loadChart()}
   revealCoin()
  }
+ const scroll=$('coins').scrollLeft
  buttons('coins',labels,coins.indexOf(coin),select)
  renderSlots()
- if(desktopTools.matches)renderSweeps()
- else buttons('scan',coins.map(c=>c+' '+(data[c]?(data[c].past?'과거 · ':'')+signal(data[c].bars):'—')),coins.indexOf(coin),select)
+ if(scroll)$('coins').scrollLeft=scroll
+ renderSweeps()
  const fallback=kisMode&&stockData[coin]?.fallback
  const provider=fallback?'Yahoo Finance':stockSource
  $('source').textContent=isStock()?provider:'Binance · 현물'
@@ -421,7 +426,7 @@ async function refresh(reset=false){
  if(Date.now()-lastStocks>90000||reset?.type==='click'){
   lastStocks=Date.now()
   stocksPending=true
-  loadStocks().finally(()=>{stocksPending=false;refreshBoard();if(desktopTools.matches)renderSweeps()})
+  loadStocks().finally(()=>{stocksPending=false;refreshBoard();renderSweeps()})
  }
  refreshBoard()
  loadChart(reset===true)
@@ -727,8 +732,7 @@ function paintMA(ctx,series,x,y){
  ctx.restore()
 }
 function draw(){
- $('maLegend').hidden=!desktopTools.matches||!$('ma').checked
- if(!desktopTools.matches)$('maDialog').close()
+ $('maLegend').hidden=!$('ma').checked
  const info=$('obInfo')
  $('crtSignalInfo').hidden=!$('crtSignal').checked||!chartBars()||!data[coin]
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
@@ -903,7 +907,7 @@ if(saved.open===true)showCRT(true)
 const crtGuide=document.querySelector("main > details")
 function positionIndicators(){
  document.querySelector(desktopTools.matches?".observations":".layout").after(crtGuide)
- const row=document.querySelector(desktopTools.matches?'.periods':'.obTools')
+ const row=document.querySelector('.periods')
  row.append(document.querySelector('.overlays'))
  const timerRow=desktopTools.matches?document.querySelector('.signalInfo'):$('state').parentElement
  timerRow.prepend($('timer'))
@@ -911,7 +915,7 @@ function positionIndicators(){
  else document.querySelector('.obTools').prepend($('legend'))
  draw()
 }
-desktopTools.addEventListener('change',()=>{slotDialog.close();positionIndicators();resetWatchlist()})
+desktopTools.addEventListener('change',positionIndicators)
 positionIndicators()
 document.fonts.ready.then(()=>draw())
 
@@ -966,7 +970,7 @@ function paintBoardItem(item,bars,message){
  item.state=message||''
  if(bars)item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
  scheduleHistory()
- if(!desktopTools.matches||!item.cells.length)return
+ if(!item.cells.length)return
  const states=bars?boardStates(bars):null
  const stamp=bars?time(bars.at(-1)[6]+1,true)+' KST 마감':''
  item.cells.forEach((cell,i)=>{
@@ -1080,7 +1084,7 @@ $('obNext').onclick=()=>{obPage++;renderHistory()}
 
 function refreshBoard(){
  if(!$('ictBoard'))return
- $('ictBoard').hidden=!desktopTools.matches
+ $('ictBoard').hidden=false
  if(document.hidden)return
  if(!boardCache.size){
   buildBoard()
@@ -1095,3 +1099,14 @@ function refreshBoard(){
 desktopTools.addEventListener('change',refreshBoard)
 refresh()
 revealCoin()
+
+const mobileLinks=Array.from($('mobileNav').querySelectorAll('a'))
+function showSection(){
+ if(desktopTools.matches)return
+ const bottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2
+ const current=bottom?mobileLinks.at(-1):mobileLinks.filter(link=>document.querySelector(link.hash).getBoundingClientRect().top<=76).at(-1)||mobileLinks[0]
+ for(const link of mobileLinks)link.setAttribute('aria-current',link===current?'location':'false')
+}
+window.addEventListener('scroll',showSection,{passive:true})
+window.addEventListener('resize',showSection)
+showSection()

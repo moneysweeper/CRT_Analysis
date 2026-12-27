@@ -5,9 +5,12 @@
 <title>CRT SWEEP · 암호화폐 · 국내 주식 분석</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="desktop.css" media="(min-width:921px)">
-<header><div class="flex"><strong><span>◈</span> CRT SWEEP</strong><small id="source">Binance · 현물</small><button id="refresh">↻ 새로고침</button></div>
+<header id="dashboardTop"><div class="flex"><strong><span>◈</span> CRT SWEEP</strong><small id="source">Binance · 현물</small><button id="refresh">↻ 새로고침</button></div>
 <div id="status" role="status"></div></header>
 <main>
+<div id="mobileNav" role="navigation" aria-label="분석 바로가기">
+<a href="#dashboardTop">차트</a><a href="#sweepTitle">스윕</a><a href="#ictBoard">ICT</a><a href="#obHistory">오더블록</a>
+</div>
 <nav id="coins" aria-label="종목"></nav>
 <div class="tools periods">
 <label>차트<span> 표시 시간봉</span><select id="chart"></select></label>
@@ -48,14 +51,14 @@
 </section>
 <aside><div class="rangeCard"><h2>CRT 기준 범위</h2><div id="levels"></div>
 <a class="calc" href="calculator.html">손익비 계산기 ↗</a>
-</div><div class="sweepCard"><h2>종목별 스윕</h2><div id="scan"></div></div>
+</div><div class="sweepCard"><h2 id="sweepTitle">종목별 스윕</h2><div id="scan"></div></div>
 </aside></div>
 <details><summary>CRT 판정 기준과 차트 읽기</summary>
 <p>시장 버튼은 한국 시간 기준 킬존을 표시합니다. 런던·뉴욕 서머타임은 각각 자동 적용하며 주말과 휴장일에도 표시합니다. 아시아 고저선은 오전 9시부터 오후 1시까지 집계합니다. 런던·뉴욕 개장 후 첫 5분봉 3개의 범위를 기준으로 ◆ 돌파, ● 재시험, ★ 재시험 후 같은 방향의 거래량 급증(직전 20봉 평균의 3배 이상)을 표시합니다. 일봉에는 장중 구간을 표시하지 않습니다.</p>
 <p>H·L·EQ는 CRT 기준 시간봉의 직전 마감봉에서 정합니다. 종목별 스윕은 기준 시간봉에서 각 봉을 바로 앞 봉과 비교합니다. 이전 저가 아래로 내려갔다가 범위 안으로 돌아오면 롱 스윕, 이전 고가 위로 올라갔다가 돌아오면 숏 스윕입니다. 두 경계를 모두 넘으면 양방향으로 분류합니다. 범위 밖 종가는 이탈로 표시합니다.</p>
 <p>진행봉은 마감 전까지 바뀝니다. EQ는 기준 범위의 중간값입니다. 롱의 반대편 목표는 고가, 숏은 저가입니다.</p>
 <p>종목 등락률은 바이낸스 직전 일봉 종가 대비이며 매일 한국 시간 오전 9시에 기준이 바뀝니다. 차트의 종가 옆 등락률은 해당 봉 시가 대비입니다. 시간 표시는 한국 시간이며 봉 경계는 바이낸스 UTC 기준입니다. 교육용 분석이며 매매 지시가 아닙니다.</p></details>
-<div id="ictBoard" hidden><h2>ICT</h2><p>최근 마감봉 기준 · ✓ 6단계 확정 · 대기 중인 신호는 진행 단계 표시 · 국내 주식 30분봉 미지원</p><table aria-label="ICT 전략별 시간봉 분석"></table></div>
+<div id="ictBoard" hidden><h2>ICT</h2><p>최근 마감봉 기준 · ✓ 6단계 확정 · 대기 중인 신호는 진행 단계 표시 · 국내 주식 30분봉 미지원</p><div class="ictScroll"><table aria-label="ICT 전략별 시간봉 분석"></table></div></div>
 <section id="obHistory" aria-labelledby="obTitle">
 <div class="obHead">
 <h2 id="obTitle">오더블록 이력 · 최근 24시간 <small id="obTotal"></small></h2>
