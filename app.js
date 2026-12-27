@@ -547,3 +547,11 @@ if(saved.open===true)showCRT(true)
 refresh()
 
 revealCoin()
+
+const desktopTools=matchMedia('(min-width:921px)')
+function positionIndicators(){
+ const row=document.querySelector(desktopTools.matches?'.periods':'.obTools')
+ row.append(document.querySelector('.overlays'))
+}
+desktopTools.addEventListener('change',positionIndicators)
+positionIndicators()
