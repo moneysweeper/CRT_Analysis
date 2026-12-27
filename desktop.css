@@ -100,3 +100,19 @@ summary:hover{color:var(--green)}
  #ohlc{gap:3px}
  .signalInfo{padding-left:14px;margin-left:14px}
 }
+
+.referenceTimes{
+ display:grid;grid-template-columns:auto auto auto;gap:0 6px;
+ line-height:1.45;font-weight:550;font-variant-numeric:tabular-nums;
+}
+.referenceTimes span:nth-child(3n+1){
+ text-align:center;padding-right:9px;margin-right:3px;
+ border-right:1px solid #413956;font-weight:650;
+}
+.referenceTimes span:nth-child(4){font-size:.9em;align-content:center}
+.referenceTimes span:nth-child(3n+2){color:#a4b3ca}
+.referenceTimes span:nth-child(3n){color:#e1d8ff}
+@media(max-width:1100px){
+ .referenceTimes{column-gap:4px}
+ .referenceTimes span:nth-child(3n+1){padding-right:5px;margin-right:1px}
+}

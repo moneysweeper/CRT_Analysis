@@ -487,9 +487,15 @@ function plot(canvas,reference){
  const note=visible?(edge(start)<0?' · 일부 표시':''):' · 표시 범위 밖'
  const summary='▥ 기준봉 '+time(start,true)+' – '+time(end,true)+' KST'+note
  range.title=summary
- range.textContent=desktopTools.matches
-  ?['▥ 기준봉 KST'+note,'시작 '+time(start,true),'종료 '+time(end,true)].join('\n')
-  :summary
+ if(desktopTools.matches){
+  range.className='referenceTimes'
+  range.setAttribute('aria-label',summary)
+  for(const value of ['기준봉','시작',time(start,true),'(KST)','종료',time(end,true)]){
+   const cell=document.createElement('span')
+   cell.textContent=value
+   range.append(cell)
+  }
+ }else range.textContent=summary
  $('legend').replaceChildren(range)
  }
 
