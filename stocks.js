@@ -1,6 +1,6 @@
-const {latestBlocks}=require('./order-block')
+const {blockHistory}=require('./order-block')
 const companies={'005930.KS':'삼성전자','066570.KS':'LG전자'}
-const labels={'1h':'1시간봉','4h':'4시간봉','1d':'일봉'}
+const labels={'30m':'30분봉','1h':'1시간봉','4h':'4시간봉'}
 const hour=3600000,day=24*hour,close=6.5*hour
 // 09:00 Korea = 00:00 UTC. Yahoo may append a non-aligned live quote.
 async function yahoo(symbol,daily){
@@ -45,41 +45,39 @@ function bars(result,period,now,live=false){
  return groups
 }
 
-function stockMonitor(send,read=yahoo,clock=Date.now){
+function stockMonitor(send,read=(symbol,period)=>require('./kis').alertBars(symbol,period),clock=Date.now){
+ const tracked={...companies}
+ for(const symbol of (process.env.OB_STOCK_SYMBOLS||'').split(',').map(s=>s.trim().toUpperCase()).slice(0,2)){
+  if(symbol&&require('./krx-list').has(symbol)&&!tracked[symbol])tracked[symbol]=symbol.slice(0,6)
+ }
  const done=new Map()
  let busy=false
  return async()=>{
   const now=clock(),start=now-now%day,weekday=new Date(now).getUTCDay()
-  if(busy||weekday===0||weekday===6||now-start<hour+60000||now-start>=9*hour)return
+  // 09:30–15:30 KST. Wait one minute for closed candles and allow delayed quotes.
+  const elapsed=now-start-60000
+  if(busy||weekday===0||weekday===6||elapsed<hour/2||elapsed>=7*hour)return
+  const offset=Math.floor(elapsed/(hour/2))*hour/2,end=start+offset
+  const periods=['30m']
+  if(offset%hour===0||offset===close)periods.push('1h')
+  if(offset===4*hour||offset===close)periods.push('4h')
   busy=true
   try{
-   for(const symbol of Object.keys(companies)){
-    for(const daily of [false,true]){
-     const elapsed=(now-start-60000)/hour
-     const end=start+(elapsed>=6.5?close:Math.floor(elapsed)*hour)
-     if(daily && end<start+close)continue
-     const id=symbol+daily
-     if(done.get(id)===end)continue
+   for(const [symbol,name] of Object.entries(tracked)){
+    for(const period of periods){
+     const key=symbol+period
+     if(done.get(key)===end)continue
      try{
-      const data=await read(symbol,daily)
-      const base=bars(data,daily?'1d':'1h',now)
-      if(base.at(-1)?.closeTime!==end-1)continue
-      const periods=daily?['1d']:end===start+4*hour||end===start+close?['1h','4h']:['1h']
-      for(const period of periods){
-       const key=symbol+period
-       if(done.get(key)===end)continue
-       const rows=period==='4h'?bars(data,period,now):base
-       if(rows.at(-1)?.closeTime!==end-1)continue
-       const zones=latestBlocks(rows,now)
-       if(zones.length){
-        const lines=zones.map(z=>(z.bullish?'🟢 상승':'🔴 하락')+' 오더블록 확정\n구간 '+z.bottom.toLocaleString('ko-KR')+' ~ '+z.top.toLocaleString('ko-KR')+'원')
-        const stamp=new Date(end+9*hour).toISOString().slice(0,16).replace('T',' ')
-        await send(['[CRT_Analysis]',companies[symbol]+' ('+symbol+') · '+labels[period],...lines,'확정 '+stamp+' KST','Yahoo Finance'].join('\n'))
-       }
-       done.set(key,end)
+      const rows=await read(symbol,period)
+      if(rows.at(-1)?.[6]+1!==end)continue
+      const events=blockHistory(rows,now).filter(e=>e.at===end)
+      if(events.length){
+       const lines=events.map(e=>(e.bull?'🟢 상승':'🔴 하락')+' 오더블록 확정\n구간 '+e.lo.toLocaleString('ko-KR')+' ~ '+e.hi.toLocaleString('ko-KR')+'원')
+       const stamp=new Date(end+9*hour).toISOString().slice(0,16).replace('T',' ')
+       await send(['[CRT_Analysis]',name+' ('+symbol+') · '+labels[period],...lines,'확정 '+stamp+' KST','https://crt-analysis.onrender.com/kis'].join('\n'))
       }
-      if(periods.every(p=>done.get(symbol+p)===end))done.set(id,end)
-     }catch{console.warn('Stock alert retry',symbol,daily?'daily':'intraday')}
+      done.set(key,end)
+     }catch{console.warn('Stock alert retry',symbol,period)}
     }
    }
   }finally{busy=false}
