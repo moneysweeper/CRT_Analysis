@@ -768,7 +768,11 @@ function plot(canvas,reference){
  }
 
 
- level(a[2],'H','#b998fa');level(a[3],'L','#70bbff');level((a[2]+a[3])/2,'           EQ','#e3b862')
+ if($('range').checked){
+  level(a[2],'H','#b998fa')
+  level(a[3],'L','#70bbff')
+  level((a[2]+a[3])/2,'           EQ','#e3b862')
+ }
  b.forEach((v,i)=>{
  const [,o,u,l,c]=v,color=c>=o?green:red
  line(x(i),y(u),x(i),y(l),color)
