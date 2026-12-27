@@ -688,12 +688,14 @@ function lineControl(period,label,defaultColor,legend){
  swatch()
  button.onclick=()=>{
   $('maTitle').textContent=label+' · 선 설정'
-  openMAPalette(style.color)
+  const automatic=period==='cci'
+  $('maForm').classList.toggle('cciColors',automatic)
+  if(!automatic)openMAPalette(style.color)
   $('maWidth').value=style.width
   $('maType').value=style.type
   $('maForm').onsubmit=e=>{
    e.preventDefault()
-   Object.assign(style,{color:$('maColor').value,width:Number($('maWidth').value),type:$('maType').value})
+   Object.assign(style,{color:automatic?style.color:$('maColor').value,width:Number($('maWidth').value),type:$('maType').value})
    swatch()
    $('maDialog').close()
    saveMA()
@@ -729,6 +731,36 @@ function movingAverages(bars,n,scaled){
   button.classList.toggle('shortHistory',!points.length)
   return {points,style}
  })
+}
+const cciColor=v=>v>=0?'#35d97d':'#ff5266'
+function paintCCI(ctx,{style,points},x,y){
+ ctx.save()
+ ctx.lineWidth=style.width
+ ctx.lineJoin='round'
+ ctx.setLineDash(maDashes[style.type])
+ let color,distance=0
+ function segment(a,b,tone){
+  if(color!==tone){
+   if(color)ctx.stroke()
+   color=tone
+   ctx.strokeStyle=color
+   ctx.lineDashOffset=distance
+   ctx.beginPath()
+   ctx.moveTo(x(a[0]),y(a[1]))
+  }
+  ctx.lineTo(x(b[0]),y(b[1]))
+  distance+=Math.hypot(x(b[0])-x(a[0]),y(b[1])-y(a[1]))
+ }
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i]
+  if(a[1]*b[1]<0){
+   const zero=[a[0]+(b[0]-a[0])*a[1]/(a[1]-b[1]),0]
+   segment(a,zero,cciColor(a[1]))
+   segment(zero,b,cciColor(b[1]))
+  }else segment(a,b,cciColor(a[1]+b[1]))
+ }
+ if(color)ctx.stroke()
+ ctx.restore()
 }
 function paintMA(ctx,series,x,y){
  ctx.save()
@@ -790,6 +822,7 @@ function drawOscillators(){
   const paths=series.map(({id,style,value})=>{
    const visible=values[id].slice(-n)
    value.textContent=format(visible[index])
+   if(id==='cci')value.parentElement.style.color=cciColor(visible[index]??0)
    const points=[]
    visible.forEach((v,i)=>{if(Number.isFinite(v))points.push([i,v])})
    return {style,points}
@@ -814,7 +847,8 @@ function drawOscillators(){
    ctx.fillStyle=v>=0?'#38d5b88c':'#ff617e8c'
    ctx.fillRect(x(i)-step*.34,y(0),step*.68,y(v)-y(0))
   })
-  paintMA(ctx,paths,x,y)
+  if(key==='cci')paintCCI(ctx,paths[0],x,y)
+  else paintMA(ctx,paths,x,y)
   if(!paths[0].points.length)ctx.fillText('계산할 봉이 부족합니다',10,H/2-7)
   if(hover!=null){
    ctx.strokeStyle=gray;ctx.setLineDash([3,3]);ctx.beginPath()
