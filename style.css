@@ -223,7 +223,9 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #scan th{font-weight:600}
 #scan td,#scan button{background:#152133;border-radius:6px;height:32px;white-space:nowrap}
 #scan button{justify-content:center;color:#e1ebfa;font-weight:650}
-#scan button[aria-pressed=true]{color:#ffce50;box-shadow:inset 0 -2px #ffce50}
+#ictBoard thead th:nth-child(n+3){padding:0}
+#ictBoard thead button{width:100%;min-height:34px;padding:7px 3px;color:#e1ebfa;font-weight:650;white-space:normal;overflow-wrap:anywhere;border-radius:5px}
+#scan button[aria-pressed=true],#ictBoard thead button[aria-pressed=true]{color:#ffce50;box-shadow:inset 0 -2px #ffce50}
 #scan .long-sweep{background:#113630;color:var(--green);font-weight:650}
 #scan .short-sweep{background:#391f2e;color:var(--red);font-weight:650}
 #scan .both{color:#ffce50}

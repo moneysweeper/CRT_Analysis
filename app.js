@@ -251,14 +251,12 @@ async function refreshSweeps(){
  }
 }
 
-function renderSweeps(){
- const table=document.createElement('table')
- table.setAttribute('aria-label','종목별 시간봉 스윕')
- const header=table.createTHead().insertRow()
- header.innerHTML='<th scope="col">시간봉</th>'
- for(const [i,c] of coins.entries()){
+function appendSymbolHeaders(header){
+ for(const c of coins){
   const th=document.createElement('th'),button=document.createElement('button')
   th.scope='col'
+  button.type='button'
+  button.dataset.symbol=c
   button.textContent=c
   button.setAttribute('aria-pressed',coin===c)
   button.onclick=()=>{
@@ -268,6 +266,14 @@ function renderSweeps(){
   th.append(button)
   header.append(th)
  }
+}
+
+function renderSweeps(){
+ const table=document.createElement('table')
+ table.setAttribute('aria-label','종목별 시간봉 스윕')
+ const header=table.createTHead().insertRow()
+ header.innerHTML='<th scope="col">시간봉</th>'
+ appendSymbolHeaders(header)
  const body=table.createTBody()
  for(const period of Object.keys(sweepPeriods)){
   const row=body.insertRow()
@@ -322,6 +328,9 @@ function render(){
  const scroll=$('coins').scrollLeft
  buttons('coins',labels,coins.indexOf(coin),select)
  renderSlots()
+ for(const button of $('ictBoard').querySelectorAll('thead button')){
+  button.setAttribute('aria-pressed',button.dataset.symbol===coin)
+ }
  if(scroll)$('coins').scrollLeft=scroll
  renderSweeps()
  const fallback=kisMode&&stockData[coin]?.fallback
@@ -939,10 +948,11 @@ function boardStates(bars){
 function buildBoard(){
  const table=$('ictBoard').querySelector('table')
  const header=table.createTHead().insertRow()
- for(const name of ['전략','시간봉',...coins]){
+ for(const name of ['전략','시간봉']){
   const th=document.createElement('th')
   th.scope='col';th.textContent=name;header.append(th)
  }
+ appendSymbolHeaders(header)
  strategies.forEach((name,i)=>{
   const group=table.createTBody()
   for(const period of Object.keys(boardPeriods)){
