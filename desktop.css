@@ -192,3 +192,23 @@ main:has(>#coins){grid-template-columns:minmax(0,1fr) clamp(204px,24vw,510px)}
 }
 @media(max-width:1300px){#coins button{font-size:11px;gap:1px}#coins b{font-size:10px}}
 .observations + details{padding:6px 0;font-size:13px}
+
+#ictBoard{
+ grid-column:1/-1;margin:0 20px 20px;padding:14px;
+ background:var(--panel);border:1px solid #304963;border-radius:14px
+}
+#ictBoard h2{display:inline-block;border-left:4px solid #7abaff;padding-left:9px}
+#ictBoard p{display:inline;margin-left:14px;font-size:12px;color:var(--muted)}
+#ictBoard table{width:100%;table-layout:fixed;border-spacing:4px;margin-top:9px;font-size:clamp(12px,.88vw,14px)}
+#ictBoard th,#ictBoard td{text-align:center;white-space:nowrap;padding:7px 0;border-radius:5px}
+#ictBoard thead th{background:#1b2a40}
+#ictBoard thead th:first-child{width:150px}
+#ictBoard thead th:nth-child(2){width:64px}
+#ictBoard tbody th{background:#182439;font-weight:600}
+#ictBoard tbody+tbody tr:first-child>*{border-top:4px solid var(--panel)}
+#ictBoard td{background:#142032;color:#95a6bd}
+#ictBoard .progress{color:#d9e5fc}
+#ictBoard .watch{color:#ffce74;background:#30291e}
+#ictBoard .bull{color:var(--green);background:#113630}
+#ictBoard .bear{color:var(--red);background:#391f2e}
+#ictBoard tbody tr:hover td{filter:brightness(1.22)}

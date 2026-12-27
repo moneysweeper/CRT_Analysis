@@ -294,8 +294,9 @@ async function refresh(reset=false){
  if(Date.now()-lastStocks>90000||reset?.type==='click'){
   lastStocks=Date.now()
   stocksPending=true
-  loadStocks().finally(()=>{stocksPending=false;if(desktopTools.matches)renderSweeps()})
+  loadStocks().finally(()=>{stocksPending=false;refreshBoard();if(desktopTools.matches)renderSweeps()})
  }
+ refreshBoard()
  loadChart(reset===true)
  const id=++request,f=frame
  busy=true
@@ -635,9 +636,7 @@ setInterval(()=>{if(!busy&&!document.hidden)refresh()},10000)
 document.onvisibilitychange=()=>{if(!document.hidden&&!busy)refresh()}
 sessionFlow.init(saved.markets)
 if(saved.open===true)showCRT(true)
-refresh()
 
-revealCoin()
 
 const crtGuide=document.querySelector("main > details")
 function positionIndicators(){
@@ -653,3 +652,98 @@ function positionIndicators(){
 desktopTools.addEventListener('change',()=>{positionIndicators();render();refreshSweeps()})
 positionIndicators()
 document.fonts.ready.then(()=>draw())
+
+// The board uses the same closed candles as the chart, independent of its checkboxes.
+const boardPeriods={'30m':1800000,'1h':3600000,'4h':14400000}
+const boardCache=new Map()
+const strategies=['ICT 롱','ICT 숏','Weak Liquidity 롱','Weak Liquidity 숏']
+function boardStates(bars){
+ const classic=scanICT(bars),weak=videoICT(bars)
+ return strategies.map((_,index)=>{
+  const model=index<2?classic:weak,long=index%2===0
+  const hit=model.entries.find(e=>e.i===bars.length-1&&!!e.long===long)
+  const pending=model.pending.find(e=>!!e.long===long)
+  if(hit)return ['✓ 6단계 확정',long?'bull':'bear']
+  if(!pending)return ['대기','']
+  const steps=ictSteps(pending)
+  const names=index<2?['스윕','CHoCH',long?'HL':'LH','BOS','FVG']:['스윙','목표','스윕','FVG','재접촉']
+  return [steps.length+' · '+names[steps.length-1],steps.length===5?'watch':'progress']
+ })
+}
+function buildBoard(){
+ const table=$('ictBoard').querySelector('table')
+ const header=table.createTHead().insertRow()
+ for(const name of ['전략','시간봉',...coins]){
+  const th=document.createElement('th')
+  th.scope='col';th.textContent=name;header.append(th)
+ }
+ strategies.forEach((name,i)=>{
+  const group=table.createTBody()
+  for(const period of Object.keys(boardPeriods)){
+   const row=group.insertRow()
+   if(group.rows.length===1){
+    const th=document.createElement('th')
+    th.scope='rowgroup';th.rowSpan=3;th.textContent=name
+    th.className=i%2?'down':'up'
+    row.append(th)
+   }
+   const label=document.createElement('th')
+   label.scope='row';label.textContent=frames[period]+'봉';row.append(label)
+   for(const c of coins){
+    const cell=row.insertCell()
+    if(krx[c]&&period==='30m'){cell.textContent='—';continue}
+    const key=c+period
+    if(!boardCache.has(key))boardCache.set(key,{cells:[],c,period})
+    boardCache.get(key).cells.push(cell)
+   }
+  }
+ })
+}
+function paintBoardItem(item,bars,message){
+ const states=bars?boardStates(bars):null
+ const stamp=bars?time(bars.at(-1)[6]+1,true)+' KST 마감':''
+ item.cells.forEach((cell,i)=>{
+  const [label,color]=states?states[i]:[message,'']
+  cell.textContent=label
+  cell.className=color
+  cell.title=[item.c,strategies[i],frames[item.period]+'봉',stamp,label].join(' · ')
+ })
+}
+async function updateBoardItem(item){
+ const {c,period}=item
+ if(krx[c]){
+  const d=stockView(c,period)
+  if(!d||stockData[c].stale){
+   item.end=null
+   return paintBoardItem(item,null,stocksPending?'조회 중':'조회 실패')
+  }
+  const bars=d.closed?d.bars:d.bars.slice(0,-1)
+  if(item.source!==d.bars||item.end!==bars.at(-1)[6]){
+   paintBoardItem(item,bars)
+   item.end=bars.at(-1)[6];item.source=d.bars
+  }
+  return
+ }
+ const step=boardPeriods[period],end=Math.floor(Date.now()/step)*step
+ if(item.busy||item.end===end)return
+ item.busy=true
+ paintBoardItem(item,null,'조회 중')
+ try{
+  const {bars}=await candles(c,period)
+  const closed=bars.slice(0,-1)
+  if(closed.at(-1)[6]+1!==end)throw Error('stale')
+  paintBoardItem(item,closed)
+  item.end=end
+ }catch{paintBoardItem(item,null,'조회 실패')}
+ finally{item.busy=false}
+}
+function refreshBoard(){
+ if(!$('ictBoard'))return
+ $('ictBoard').hidden=!desktopTools.matches
+ if(!desktopTools.matches||document.hidden)return
+ if(!boardCache.size)buildBoard()
+ for(const item of boardCache.values())updateBoardItem(item)
+}
+desktopTools.addEventListener('change',refreshBoard)
+refresh()
+revealCoin()
