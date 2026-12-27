@@ -48,8 +48,10 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #markets button.current{border-color:var(--market)}
 #markets button:hover{filter:brightness(1.24)}
 #markets small{font-size:12px;margin-top:2px}
-.periods{background:#0f1825;font-weight:550;padding-block:10px;font-size:13px}
-.periods select{font-size:14px;color:#e5eefb;min-height:34px;padding-block:5px}
+.periods{column-gap:12px;background:#0f1825;font-weight:550;padding-block:10px;font-size:13px}
+.periods>label{flex:none}
+.periods .overlays{flex:1;min-width:0;flex-wrap:wrap;row-gap:2px}
+.periods select{flex:none;width:max-content;margin-left:5px;padding-inline:6px;font-size:14px;color:#e5eefb;min-height:34px;padding-block:5px}
 .overlays label{font-weight:550}
 .overlays input{
  appearance:none;background:#101926;border:1px solid #60728b;border-radius:4px;cursor:pointer;
