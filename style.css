@@ -395,3 +395,7 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  #coins .watchSlot .editSlot{top:-3px}
  #coins .watchSlot strong{max-width:95%}
 }
+#obRows button.obRow{width:100%;color:inherit;border-radius:0}
+#obRows button[aria-pressed=true] span:nth-child(2){
+ color:#ffce50;justify-self:start;box-shadow:0 2px #ffce50
+}

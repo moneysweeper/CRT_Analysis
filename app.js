@@ -251,6 +251,10 @@ async function refreshSweeps(){
  }
 }
 
+function selectChartSymbol(c){
+ $('coins').querySelector('[data-symbol="'+c+'"]')?.click()
+ if(!desktopTools.matches){revealCoin();$('coins').scrollIntoView()}
+}
 function appendSymbolHeaders(header){
  for(const c of coins){
   const th=document.createElement('th'),button=document.createElement('button')
@@ -259,10 +263,7 @@ function appendSymbolHeaders(header){
   button.dataset.symbol=c
   button.textContent=c
   button.setAttribute('aria-pressed',coin===c)
-  button.onclick=()=>{
-   $('coins').querySelector('[data-symbol="'+c+'"]').click()
-   if(!desktopTools.matches){revealCoin();$('coins').scrollIntoView()}
-  }
+  button.onclick=()=>selectChartSymbol(c)
   th.append(button)
   header.append(th)
  }
@@ -328,7 +329,7 @@ function render(){
  const scroll=$('coins').scrollLeft
  buttons('coins',labels,coins.indexOf(coin),select)
  renderSlots()
- for(const button of $('ictBoard').querySelectorAll('thead button')){
+ for(const button of document.querySelectorAll('#ictBoard thead button, #obRows button[data-symbol]')){
   button.setAttribute('aria-pressed',button.dataset.symbol===coin)
  }
  if(scroll)$('coins').scrollLeft=scroll
@@ -1067,7 +1068,14 @@ function renderHistory(){
  $('obProgress').textContent=[loading?'조회 중 '+loading:'',failed?'조회 실패 '+failed:'','최신순'].filter(Boolean).join(' · ')
  $('obProgress').title=items.filter(i=>i.state).map(i=>i.c+' '+frames[i.period]+' '+i.state).join('\n')
  const rows=entries.slice((obPage-1)*10,obPage*10).map(e=>{
-  const row=document.createElement('div')
+  const row=document.createElement('button')
+  row.type='button'
+  row.dataset.symbol=e.c
+  row.setAttribute('aria-pressed',e.c===coin)
+  row.onclick=()=>{
+   selectChartSymbol(e.c)
+   if(desktopTools.matches)document.querySelector('.chartSummary').scrollIntoView()
+  }
   row.className='obRow '+(e.bull?'obRise':'obFall')
   row.dataset.period=e.period
   const stamp=new Date(e.at+32400000).toISOString()
