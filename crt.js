@@ -4,7 +4,7 @@ const crtAlerts={
  'M1 BUY':['Model 1 Buy Triggered','[CRT] Model #1 Buy Entry Confirmed!'],
  'M1 SELL':['Model 1 Sell Triggered','[CRT] Model #1 Sell Entry Confirmed!']
 }
-function scanCRT(bars,{lengthBars=2,minInside=2,maxInside=6}={}){
+function scanCRT(bars,{lengthBars=2,minInside=2,maxInside=6}={},closedCount=bars.length){
  const L=lengthBars,marks=[],signals=[]
  let top,bottom,buy,sell
  function pivot(p,k,dir){
@@ -18,7 +18,8 @@ function scanCRT(bars,{lengthBars=2,minInside=2,maxInside=6}={}){
   const count=i-p-1
   return count>=minInside&&count<=maxInside
  }
- for(let i=0;i<bars.length;i++){
+ // Only confirmed bars can establish pivots or triggers. EQ stays anchored to the visible chart.
+ for(let i=0;i<closedCount;i++){
   const p=i-L
   if(p>=L){
    if(pivot(p,2,1)){top=p;marks.push({i:p,name:'OHP',above:true})}
@@ -68,7 +69,8 @@ if(typeof document!=='undefined'){
 
 function paintCRT({ctx,d,n,w,h,x,y,line}){
  const bars=d.bars,offset=bars.length-n
- const {marks,signals,eq}=scanCRT(bars,crtSettings)
+ const closedCount=bars.length-(d.closed?0:1)
+ const {marks,signals,eq}=scanCRT(bars,crtSettings,closedCount)
  const {eqColor='#ff9800',swings=true,tbs=true,eq:showEq=true}=crtSettings
  ctx.save()
  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
@@ -95,9 +97,9 @@ function paintCRT({ctx,d,n,w,h,x,y,line}){
   ctx.fillText(name,cx,cy)
  }
  ctx.restore()
- const closed=bars.length-(d.closed?1:2),key=coin+'/'+display
+ const closed=closedCount-1,key=coin+'/'+display
  const last=signals.at(-1)
- const status='CRT'+(showEq&&eq!==null?' · 50% '+fmt(eq):'')+' · '+(last?last.name+' '+time(bars[last.i][0],true)+' KST '+(last.i>closed?'진행 중':'확정'):'신호 대기')
+ const status='CRT'+(showEq&&eq!==null?' · 50% '+fmt(eq):'')+' · '+(last?last.name+' '+time(bars[last.i][0],true)+' KST 확정':'신호 대기')
  if($('crtStatus').textContent!==status)$('crtStatus').textContent=status
  if(d.past||closed<0)return
  if(crtLast?.key===key){

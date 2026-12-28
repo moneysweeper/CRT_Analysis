@@ -22,3 +22,16 @@ test('replacement trigger requires a strict cross and plots are independent',()=
  const a=[...start,bull,bar(2,11,3),bar(6,12,11),bar(6,13,12)]
  assert.deepEqual(scan(a,{swings:false,tbs:false}).signals.map(s=>s.i),[5,6,8])
 })
+test('forming candle cannot confirm pivots, TBS or Model 1 on either side',()=>{
+ for(const sign of [1,-1]){
+  const bars=[...start,bull,buy].map(([t,o,h,l,c])=>sign===1?[t,o,h,l,c]:[t,-o,-l,-h,-c])
+  for(const n of [5,6,7]){
+   const visible=bars.slice(0,n)
+   const live=scan(visible,{},n-1)
+   const closed=scan(visible)
+   assert.deepEqual(live.marks,scan(visible.slice(0,-1)).marks)
+   assert.equal(live.eq,closed.eq)
+   assert.ok(closed.marks.length>live.marks.length)
+  }
+ }
+})
