@@ -252,6 +252,14 @@ function buildCRTBoard(){
  }
  $('scan').replaceChildren(table)
 }
+function crtAge(start,now=Date.now()){
+ const minutes=Math.floor((now-start)/60000)
+ if(minutes<1)return '방금'
+ if(minutes<60)return minutes+'분 전'
+ const hours=Math.floor(minutes/60)
+ if(hours<24)return hours+'시간'+(minutes%60?' '+minutes%60+'분':'')+' 전'
+ return Math.floor(hours/24)+'일'+(hours%24?' '+hours%24+'시간':'')+' 전'
+}
 function paintCRTCell(item){
  const {crtCell:cell,crtBars:bars,state,c,period}=item
  const hit=bars&&scanCRT(bars,crtSettings).signals.at(-1)
@@ -261,9 +269,11 @@ function paintCRTCell(item){
  if(!hit||state)return
  cell.className=hit.above?'short-sweep':'long-sweep'
  const stamp=document.createElement('small')
- stamp.textContent=time(bars[hit.i][0],true)
+ const start=bars[hit.i][0]
+ stamp.dataset.start=start
+ stamp.textContent=crtAge(start)
  cell.append(stamp)
- cell.title=[c,frames[period],hit.name,stamp.textContent+' KST 시작'].join(' · ')
+ cell.title=[c,frames[period],hit.name,time(start,true)+' KST 시작'].join(' · ')
 }
 
 
@@ -372,6 +382,11 @@ $('chart').onchange=e=>{
 }
 $('base').onchange=e=>changeBase(e.target.value)
 function clock(){
+ const now=Date.now()
+ for(const stamp of document.querySelectorAll('#scan small[data-start]')){
+  const age=crtAge(Number(stamp.dataset.start),now)
+  if(stamp.textContent!==age)stamp.textContent=age
+ }
  const d=chartBars()
  if(!d){
  $('timer').textContent=isStock()&&!stockData[coin]?stockSource+' 시세 확인 중':loading||busy?'조회 중':data[coin]?.past?'과거 자료는 동일 시간봉만 지원':'차트 연결 실패'
