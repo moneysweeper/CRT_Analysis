@@ -262,7 +262,7 @@ function signalAge(start,now=Date.now()){
 }
 function paintCRTCell(item){
  const {crtCell:cell,crtBars:bars,state,c,period}=item
- const hit=bars&&scanCRT(bars,crtSettings).signals.at(-1)
+ const hit=bars&&scanCRT(bars,crtSettings).signals.findLast(s=>s.name==='M1 BUY'||s.name==='M1 SELL')
  cell.className=''
  cell.title=''
  cell.textContent=state||(hit?hit.name:'신호 없음')
