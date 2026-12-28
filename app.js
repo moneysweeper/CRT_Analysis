@@ -252,7 +252,7 @@ function buildCRTBoard(){
  }
  $('scan').replaceChildren(table)
 }
-function crtAge(start,now=Date.now()){
+function signalAge(start,now=Date.now()){
  const minutes=Math.floor((now-start)/60000)
  if(minutes<1)return '방금'
  if(minutes<60)return minutes+'분 전'
@@ -268,12 +268,14 @@ function paintCRTCell(item){
  cell.textContent=state||(hit?hit.name:'신호 없음')
  if(!hit||state)return
  cell.className=hit.above?'short-sweep':'long-sweep'
+ appendSignalAge(cell,bars[hit.i][0],[c,frames[period],hit.name])
+}
+function appendSignalAge(cell,start,description){
  const stamp=document.createElement('small')
- const start=bars[hit.i][0]
  stamp.dataset.start=start
- stamp.textContent=crtAge(start)
+ stamp.textContent=signalAge(start)
  cell.append(stamp)
- cell.title=[c,frames[period],hit.name,time(start,true)+' KST 시작'].join(' · ')
+ cell.title=[...description,time(start,true)+' KST 시작'].join(' · ')
 }
 
 
@@ -383,8 +385,8 @@ $('chart').onchange=e=>{
 $('base').onchange=e=>changeBase(e.target.value)
 function clock(){
  const now=Date.now()
- for(const stamp of document.querySelectorAll('#scan small[data-start]')){
-  const age=crtAge(Number(stamp.dataset.start),now)
+ for(const stamp of document.querySelectorAll('#scan small[data-start],#ictBoard small[data-start]')){
+  const age=signalAge(Number(stamp.dataset.start),now)
   if(stamp.textContent!==age)stamp.textContent=age
  }
  const d=chartBars()
@@ -1040,17 +1042,12 @@ const boardPeriods={'30m':1800000,'1h':3600000,'4h':14400000}
 const crtPeriods={...boardPeriods,"1d":86400000}
 const boardCache=new Map()
 const strategies=['ICT 롱','ICT 숏','Weak Liquidity 롱','Weak Liquidity 숏']
-function boardStates(bars){
+function latestICTEntries(bars){
  const classic=scanICT(bars),weak=videoICT(bars)
+ // Both scanners return entries in candle order.
  return strategies.map((_,index)=>{
-  const model=index<2?classic:weak,long=index%2===0
-  const hit=model.entries.find(e=>e.i===bars.length-1&&!!e.long===long)
-  const pending=model.pending.find(e=>!!e.long===long)
-  if(hit)return ['✓ 6단계 확정',long?'bull':'bear']
-  if(!pending)return ['대기','']
-  const steps=ictSteps(pending)
-  const names=index<2?['스윕','CHoCH',long?'HL':'LH','BOS','FVG']:['스윙','목표','스윕','FVG','재접촉']
-  return [steps.length+' · '+names[steps.length-1],steps.length===5?'watch':'progress']
+  const model=index<2?classic:weak
+  return model.entries.findLast(e=>Boolean(e.long)===(index%2===0))
  })
 }
 function buildBoard(){
@@ -1075,11 +1072,9 @@ function buildBoard(){
    label.scope='row';label.textContent=frames[period]+'봉';row.append(label)
    for(const c of coins){
     const cell=row.insertCell()
-    const half=krx[c]&&period==='30m'
-    if(half)cell.textContent='—'
     const key=c+period
     if(!boardCache.has(key))boardCache.set(key,{cells:[],c,period})
-    if(!half)boardCache.get(key).cells.push(cell)
+    boardCache.get(key).cells.push(cell)
    }
   }
  })
@@ -1092,13 +1087,17 @@ function paintBoardItem(item,bars,message){
  if(bars)item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
  scheduleHistory()
  if(!item.cells.length)return
- const states=bars?boardStates(bars):null
- const stamp=bars?time(bars.at(-1)[6]+1,true)+' KST 마감':''
+ const entries=bars&&!message?latestICTEntries(bars):[]
  item.cells.forEach((cell,i)=>{
-  const [label,color]=states?states[i]:[message,'']
-  cell.textContent=label
-  cell.className=color
-  cell.title=[item.c,strategies[i],frames[item.period]+'봉',stamp,label].join(' · ')
+  const hit=entries[i]
+  cell.className=''
+  cell.title=''
+  cell.textContent=message||'신호 없음'
+  if(!hit)return
+  const direction=hit.long?'롱':'숏'
+  cell.textContent=i<2?'ICT '+direction:direction+' 반전'
+  cell.className=hit.long?'bull':'bear'
+  appendSignalAge(cell,bars[hit.i][0],[item.c,strategies[i],frames[item.period]+'봉','6단계 확정'])
  })
 }
 async function updateBoardItem(item){

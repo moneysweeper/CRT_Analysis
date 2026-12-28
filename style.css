@@ -237,8 +237,6 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #ictBoard tbody th{background:#182439;font-weight:600}
 #ictBoard tbody+tbody tr:first-child>*{border-top:4px solid var(--panel)}
 #ictBoard td{background:#142032;color:#95a6bd}
-#ictBoard .progress{color:#d9e5fc}
-#ictBoard .watch{color:#ffce74;background:#30291e}
 #ictBoard .bull{color:var(--green);background:#113630}
 #ictBoard .bear{color:var(--red);background:#391f2e}
 #ictBoard tbody tr:hover td{filter:brightness(1.22)}
@@ -428,4 +426,4 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 .sweepCard p{margin:0 0 8px;font-size:12px;color:#a3b6ce}
 #scan table{table-layout:auto}
 #scan td{height:46px;min-width:88px;font-size:13px}
-#scan td small{display:block;margin-top:3px;font-size:11px;font-weight:500;color:#bbcbdf;font-variant-numeric:tabular-nums}
+#scan td small,#ictBoard td small{display:block;margin-top:3px;font-size:11px;font-weight:500;color:#bbcbdf;font-variant-numeric:tabular-nums}
