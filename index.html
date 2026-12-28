@@ -26,7 +26,7 @@
 <div id="ohlc"></div>
 <div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><label><input type="checkbox" id="rsi"> RSI</label></div></div>
 </div><div class="signalInfo">
-<div id="crtSignalInfo" role="status" hidden></div>
+<div id="crtSignalInfo" hidden><button id="crtEdit" type="button">CRT 설정</button> <span id="crtStatus" role="status"></span></div>
 <div id="ictInfo" role="status" hidden></div>
 </div></div>
 <div id="charts">
@@ -93,5 +93,18 @@
 <div><button id="slotDelete">삭제</button><button id="slotCancel">취소</button><button id="slotSave">저장</button></div>
 </dialog>
 
+<dialog id="crtOptions">
+<form id="crtForm">
+<strong>CRT · TBS 설정</strong>
+<label>피벗 좌우 봉 수<input name="lengthBars" type="number" min="1" required value="2"></label>
+<label>OHP · OLP 표시<input name="swings" type="checkbox" checked></label>
+<label>5봉 전 중간선 표시<input name="eq" type="checkbox" checked></label>
+<label>중간선 색상<input name="eqColor" type="color" value="#ff9800"></label>
+<label>TBS 표시<input name="tbs" type="checkbox" checked></label>
+<label>사이 봉 최소<input name="minInside" type="number" min="0" max="10" required value="2"></label>
+<label>사이 봉 최대<input name="maxInside" type="number" min="1" max="20" required value="6"></label>
+<div><button type="button" id="crtCancel">취소</button> <button>적용</button></div>
+</form>
+</dialog>
 <script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="crt.js"></script><script src="ict.js"></script><script src="liquidity.js"></script><script src="krx-list.js"></script><script src="oscillators.js"></script><script src="app.js"></script>
 </html>

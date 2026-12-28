@@ -425,3 +425,10 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #maForm.thresholdColors #maPalette{display:none}
 #thresholdColors{font-size:14px;color:#35d97d}
 #thresholdColors span:last-child{color:#ff5266}
+#crtOptions{margin:auto;background:#111c2a;color:#eef6ff;border:1px solid #34465b;border-radius:12px;padding:20px}
+#crtOptions::backdrop{background:#0009}
+#crtForm{display:grid;gap:12px;width:min(270px,75vw)}
+#crtForm label{display:flex;justify-content:space-between;align-items:center}
+#crtForm input:not([type=checkbox]){width:65px;background:#1b293a;color:white;border:1px solid #41556c;padding:3px}
+#crtForm div{text-align:right}
+#crtEdit,#crtForm button{background:#173841;color:#70edda;border:1px solid #34615f;border-radius:5px;padding:4px 8px;cursor:pointer}

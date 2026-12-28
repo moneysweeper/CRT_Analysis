@@ -404,7 +404,7 @@ function changeBase(value){
 $('chart').onchange=e=>{
  display=e.target.value
  if(isStock()&&display==='1d')return changeBase('1w')
- changeBase($('crtSignal').checked&&crtPairs[display]||autoBase[display])
+ changeBase(autoBase[display])
 }
 $('base').onchange=e=>changeBase(e.target.value)
 function clock(){
@@ -603,7 +603,7 @@ $('liquidity').checked=saved.liquidity===true
 $('liquidity').onchange=()=>{saveSettings();draw()}
 $('crtSignal').checked=saved.crtSignal===true
 $('crtSignal').onchange=()=>{
- if($('crtSignal').checked&&crtPairs[display]&&frame!==crtPairs[display])return changeBase(crtPairs[display])
+ crtLast=null
  saveSettings();draw()
 }
 $('ict').checked=saved.ict===true
@@ -828,7 +828,7 @@ function drawOscillators(){
   if(!oscCache.has(d.bars))oscCache.set(d.bars,oscillatorValues(d.bars))
   const values=oscCache.get(d.bars)
   const n=Math.min(d.bars.length,Number($('count').value))
-  const w=W-72,step=w/(n+2),x=i=>(i+.6)*step
+  const w=W-72,step=w/(n+($('crtSignal').checked?6:2)),x=i=>(i+.6)*step
   const index=hover==null?n-1:Math.min(n-1,Math.max(0,Math.round(hover/step-.6)))
   const format=v=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:key==='macd'?6:2})
   const hist=key==='macd'?values.histogram.slice(-n):[]
@@ -899,7 +899,7 @@ function plot(canvas,reference){
  if(!d||!data[coin])return
  const a=data[coin].bars.at(-2)
  const b=d.bars.slice(reference?-24:-Number($('count').value)),n=b.length
- const bottom=H-26,w=W-72,h=bottom-Math.round(H*.22),step=w/(n+2),x=i=>(i+.6)*step
+ const bottom=H-26,w=W-72,h=bottom-Math.round(H*.22),step=w/(n+(!reference&&$('crtSignal').checked?6:2)),x=i=>(i+.6)*step
  const baseBars=data[coin].bars
  const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
  const scaled=[...b,...boxes,a]
