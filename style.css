@@ -7,7 +7,7 @@ header{padding:20px;background:#14161d;border-bottom:1px solid var(--edge)}
 strong{letter-spacing:3px;font-size:21px}
 strong span,.up,#timer b,a{color:var(--green)}
 .down{color:var(--red)}
-small,#status,#legend,details,#levels,#ohlc,a{font-size:14px;color:#9da7be}
+small,#status,#legend,#levels,#ohlc,a{font-size:14px;color:#9da7be}
 #status{margin-top:10px}
 button,select{cursor:pointer;background:none;border:none;border-radius:7px;color:#bbc3d6;padding:9px 14px;font:inherit}
 button:hover,.periods select:focus{background:#26313e;color:white}
@@ -25,7 +25,7 @@ a{text-decoration:none}
 select{padding:5px}
 input{accent-color:var(--green)}
 
-section,aside,details{padding:20px}
+section,aside{padding:20px}
 aside{border-top:1px solid var(--edge);background:#11141b}
 h1,h2{margin:0;font-size:21px}
 h2{font-size:16px;margin-bottom:3px}
@@ -37,8 +37,6 @@ canvas{width:100%;height:435px;display:block;touch-action:pan-y}
 aside button,#levels div{width:100%;padding:1px 8px}
 #levels{margin-bottom:6px;border-bottom:1px solid var(--edge);padding-bottom:5px}
 #levels b{color:white}
-details{border-top:1px solid var(--edge)}
-summary{cursor:pointer;color:white}
 @media(max-width:600px){
 body{font-size:13px}header,.tools,section,aside{padding:12px 10px}
 small,#status,#legend,a{font-size:12px}
@@ -86,7 +84,6 @@ aside{line-height:1.2;padding-block:8px}
 #marketInfo:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px;color:#c2c9d8;font-size:12px}
 .orbBox{background:#151a24;padding:6px 8px;border-radius:6px}
 @media(max-width:375px){#markets{padding-inline:4px;gap:2px}#markets small{font-size:10px}}
-.observations{padding:6px 0;font-size:12px}.observations dd{margin:0 0 6px}
 #ictInfo{font-size:12px;color:#ffc665;padding:4px 0}.overlays{flex-wrap:wrap;column-gap:8px}
 #markets[hidden],#marketInfo[hidden]{display:none}
 #crtSignalInfo{font-size:12px;color:#80dfd0;padding:3px 0}
@@ -108,7 +105,7 @@ aside{line-height:1.2;padding-block:8px}
  #markets button[aria-pressed=false]{border-color:var(--edge);opacity:.65}
  #markets button[aria-pressed=true]::before{content:"✓ ";font-size:11px}
  .periods{grid-area:periods}
- main:has(>#coins)>:is(.layout,details){grid-column:1/-1;min-width:0}
+ main:has(>#coins)>.layout{grid-column:1/-1;min-width:0}
  .chartSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
  .signalInfo{align-self:start;padding-left:24px;overflow-wrap:anywhere}
  .signalInfo #timer{display:block}
@@ -374,8 +371,6 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  #ictBoard p{display:block;margin:0 0 6px}
  .ictScroll,#scan{overflow-x:auto;overscroll-behavior-x:contain}
  #sweepTitle:after,#ictBoard h2:after{content:"좌우로 보기 ↔";margin-left:12px;color:var(--muted);font-size:11px;font-weight:500}
- details{padding:11px 4px}
- main>details{padding:12px;margin:0 0 12px}
  #obTitle{font-size:16px}
  .obFilters select,.obFoot button{min-height:38px}
 }

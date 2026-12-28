@@ -1044,9 +1044,7 @@ sessionFlow.init(saved.markets)
 if(saved.open===true)showCRT(true)
 
 
-const crtGuide=document.querySelector("main > details")
 function positionIndicators(){
- document.querySelector(desktopTools.matches?".observations":".layout").after(crtGuide)
  const row=document.querySelector('.periods')
  row.append(document.querySelector('.overlays'))
  const timerRow=desktopTools.matches?document.querySelector('.signalInfo'):$('state').parentElement

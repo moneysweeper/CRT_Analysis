@@ -8,7 +8,7 @@ body{
  background:#0a111c;color:#ecf2fb;
  letter-spacing:-.012em;
 }
-button,select,input,summary,a{transition:background-color .15s,border-color .15s,color .15s}
+button,select,input,a{transition:background-color .15s,border-color .15s,color .15s}
 :focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 body:not(:has(#charts)) :is(input,.metric b,i){font-family:inherit;font-variant-numeric:tabular-nums}
 body:has(#charts) header{
@@ -60,9 +60,6 @@ body:has(#charts) header{
 #crtPanel,.layout aside,.orbBox{background:var(--panel)}
 #marketInfo:not([hidden]){margin-block:10px;gap:12px}
 .orbBox{padding:10px 14px;border:1px solid var(--edge);border-radius:9px}
-.observations,main>details{font-size:13px}
-summary{color:#b1c1d9;font-weight:550}
-summary:hover{color:var(--green)}
 #levels div{padding:5px 9px;font-size:14px}
 .layout .calc{background:#11312f;border-color:#21514d;font-size:14px;font-weight:600}
 @media(min-width:1201px){
@@ -162,4 +159,3 @@ main:has(>#coins){grid-template-columns:minmax(0,1fr) clamp(204px,24vw,510px)}
  #markets button.current{box-shadow:inset 0 0 0 1px var(--market)}
 }
 @media(max-width:1300px){#coins button{font-size:11px;gap:1px}#coins b{font-size:10px}}
-.observations + details{padding:6px 0;font-size:13px}
