@@ -239,7 +239,7 @@ function buildCRTBoard(){
  header.innerHTML='<th scope="col">시간봉</th>'
  appendSymbolHeaders(header)
  const body=table.createTBody()
- for(const period of Object.keys(crtPeriods)){
+ for(const period of Object.keys(boardPeriods)){
   const row=body.insertRow()
   row.innerHTML='<th scope="row">'+frames[period]+'</th>'
   for(const c of coins){
@@ -1038,8 +1038,7 @@ positionIndicators()
 document.fonts.ready.then(()=>draw())
 
 // The board uses the same closed candles as the chart, independent of its checkboxes.
-const boardPeriods={'30m':1800000,'1h':3600000,'4h':14400000}
-const crtPeriods={...boardPeriods,"1d":86400000}
+const boardPeriods={'30m':1800000,'1h':3600000,'4h':14400000,'1d':86400000}
 const boardCache=new Map()
 const strategies=['ICT 롱','ICT 숏','Weak Liquidity 롱','Weak Liquidity 숏']
 function latestICTEntries(bars){
@@ -1064,7 +1063,7 @@ function buildBoard(){
    const row=group.insertRow()
    if(group.rows.length===1){
     const th=document.createElement('th')
-    th.scope='rowgroup';th.rowSpan=3;th.textContent=name
+    th.scope='rowgroup';th.rowSpan=Object.keys(boardPeriods).length;th.textContent=name
     th.className=i%2?'down':'up'
     row.append(th)
    }
@@ -1083,9 +1082,10 @@ function paintBoardItem(item,bars,message){
  item.state=message||''
  item.crtBars=bars
  paintCRTCell(item)
- if(item.period==='1d')return
- if(bars)item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
- scheduleHistory()
+ if(item.period!=='1d'){
+  if(bars)item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
+  scheduleHistory()
+ }
  if(!item.cells.length)return
  const entries=bars&&!message?latestICTEntries(bars):[]
  item.cells.forEach((cell,i)=>{
@@ -1131,7 +1131,7 @@ async function updateBoardItem(item){
   }
   return
  }
- const step=crtPeriods[period],end=Math.floor(Date.now()/step)*step
+ const step=boardPeriods[period],end=Math.floor(Date.now()/step)*step
  if(item.busy||item.end===end)return
  item.busy=true
  paintBoardItem(item,null,'조회 중')
