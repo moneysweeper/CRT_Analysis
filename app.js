@@ -1068,7 +1068,7 @@ function buildBoard(){
     row.append(th)
    }
    const label=document.createElement('th')
-   label.scope='row';label.textContent=frames[period]+'봉';row.append(label)
+   label.scope='row';label.textContent=frames[period];row.append(label)
    for(const c of coins){
     const cell=row.insertCell()
     const key=c+period
@@ -1097,7 +1097,7 @@ function paintBoardItem(item,bars,message){
   const direction=hit.long?'롱':'숏'
   cell.textContent=i<2?'ICT '+direction:direction+' 반전'
   cell.className=hit.long?'bull':'bear'
-  appendSignalAge(cell,bars[hit.i][0],[item.c,strategies[i],frames[item.period]+'봉','6단계 확정'])
+  appendSignalAge(cell,bars[hit.i][0],[item.c,strategies[i],frames[item.period],'6단계 확정'])
  })
 }
 async function updateBoardItem(item){
