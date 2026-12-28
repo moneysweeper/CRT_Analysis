@@ -3,11 +3,11 @@
 body{margin:0;background:#0c0e13;color:#edf0f6;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main,header{max-width:1240px;margin:auto}
 header{padding:20px;background:#14161d;border-bottom:1px solid var(--edge)}
-.flex,aside button,#levels div,#ohlc{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.flex,aside button,#ohlc{display:flex;align-items:center;justify-content:space-between;gap:10px}
 strong{letter-spacing:3px;font-size:21px}
 strong span,.up,#timer b,a{color:var(--green)}
 .down{color:var(--red)}
-small,#status,#legend,#levels,#ohlc,a{font-size:14px;color:#9da7be}
+small,#status,#legend,#ohlc,a{font-size:14px;color:#9da7be}
 #status{margin-top:10px}
 button,select{cursor:pointer;background:none;border:none;border-radius:7px;color:#bbc3d6;padding:9px 14px;font:inherit}
 button:hover,.periods select:focus{background:#26313e;color:white}
@@ -34,9 +34,7 @@ h2{font-size:16px;margin-bottom:3px}
 #ohlc{margin:2px 0;flex-wrap:wrap}
 #legend{margin:0 0 2px}
 canvas{width:100%;height:435px;display:block;touch-action:pan-y}
-aside button,#levels div{width:100%;padding:1px 8px}
-#levels{margin-bottom:6px;border-bottom:1px solid var(--edge);padding-bottom:5px}
-#levels b{color:white}
+aside button{width:100%;padding:1px 8px}
 @media(max-width:600px){
 body{font-size:13px}header,.tools,section,aside{padding:12px 10px}
 small,#status,#legend,a{font-size:12px}
@@ -117,8 +115,7 @@ aside{line-height:1.2;padding-block:8px}
   gap:4px 40px;
   padding-block:16px;
  }
- #levels{grid-area:2/1;border:0;margin:0;padding:0}
- #scan{grid-area:2/2/4/3;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+ #scan{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
  .layout .calc{grid-area:3/1}
 }
 
@@ -143,7 +140,7 @@ aside{line-height:1.2;padding-block:8px}
 }
 @media(max-width:920px){
  .layout aside{display:flex;flex-direction:column}
- .rangeCard,.sweepCard{display:contents}
+ .sweepCard{display:contents}
  .layout .calc{order:1}
 }
 
@@ -355,10 +352,8 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  #maForm button,#slotDialog button{min-width:64px;min-height:42px}
  #maPalette{gap:2px}
  .layout aside{padding:0;background:none;border:0}
- .layout .rangeCard,.layout .sweepCard,#ictBoard,#obHistory{display:block;margin:0 8px 12px;border:1px solid #293c55;background:var(--panel);border-radius:14px;padding:13px 11px}
+ .layout .sweepCard,#ictBoard,#obHistory{display:block;margin:0 8px 12px;border:1px solid #293c55;background:var(--panel);border-radius:14px;padding:13px 11px}
  #ictBoard[hidden]{display:none}
- #levels div{padding:4px 0}
- #levels{border:none}
  .calc{background:#10322f;border-color:#20514c;padding:10px}
  h2{font-size:16px;margin:0 0 8px}
  #scan table,#ictBoard table{width:max-content;min-width:100%;table-layout:auto;border-spacing:3px}
@@ -427,3 +422,10 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #crtForm input:not([type=checkbox]){width:65px;background:#1b293a;color:white;border:1px solid #41556c;padding:3px}
 #crtForm div{text-align:right}
 #crtEdit,#crtForm button{background:#173841;color:#70edda;border:1px solid #34615f;border-radius:5px;padding:4px 8px;cursor:pointer}
+.crtHeading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.layout aside .crtHeading h2{margin:0;padding:10px 0;background:none;border:0}
+.layout .crtHeading .calc{margin:0;padding:5px 10px;font-size:12px}
+.sweepCard p{margin:0 0 8px;font-size:12px;color:#a3b6ce}
+#scan table{table-layout:auto}
+#scan td{height:46px;min-width:88px;font-size:13px}
+#scan td small{display:block;margin-top:3px;font-size:11px;font-weight:500;color:#bbcbdf;font-variant-numeric:tabular-nums}

@@ -62,7 +62,7 @@ if(typeof document!=='undefined'){
    crtSettings[input.name]=input.type==='checkbox'?input.checked:input.type==='number'?input.valueAsNumber:input.value
   }
   localStorage.setItem('crtTbsSettings',JSON.stringify(crtSettings))
-  crtLast=null;dialog.close();draw()
+  crtLast=null;dialog.close();boardCache.forEach(paintCRTCell);draw()
  }
 }
 
