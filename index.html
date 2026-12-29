@@ -92,7 +92,12 @@
 <div><button type="button" id="crtCancel">취소</button> <button>적용</button></div>
 </form>
 </dialog>
-<script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="crt.js"></script><script src="ict.js"></script><script src="liquidity.js"></script><script src="krx-list.js"></script><script src="oscillators.js"></script><dialog id="stDialog" aria-labelledby="stTitle">
+<script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="crt.js"></script><script src="ict.js"></script><script src="liquidity.js"></script><script src="krx-list.js"></script><script src="oscillators.js"></script><dialog id="stPicker" aria-labelledby="stPickerTitle">
+<h2 id="stPickerTitle"></h2>
+<div id="stPalette" role="radiogroup" aria-label="256색"></div>
+<footer><output id="stPreview"></output><button id="stBack">취소</button><button id="stChoose">선택</button></footer>
+</dialog>
+<dialog id="stDialog" aria-labelledby="stTitle">
 <form id="stForm">
 <h2 id="stTitle">SuperTrend 설정</h2>
 <label>ATR 기간<input name="period" type="number" min="1" max="310" required></label>
@@ -103,15 +108,15 @@
 <fieldset><legend>추세선 1</legend>
 <label>ATR 배수<input name="multiplier" type="number" min="0.1" step="0.1" required></label>
 <div class="stStyles"><span>추세선</span><span>색상</span><span>굵기</span><span>종류</span>
-<b>상승</b><input type="color" name="upColor" aria-label="선 1 상승선 색상"><input type="number" name="upWidth" min="1" max="8" required aria-label="선 1 상승선 굵기"><select name="upStyle" aria-label="선 1 상승선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
-<b>하락</b><input type="color" name="downColor" aria-label="선 1 하락선 색상"><input type="number" name="downWidth" min="1" max="8" required aria-label="선 1 하락선 굵기"><select name="downStyle" aria-label="선 1 하락선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
+<b>상승</b><button type="button" class="stColor" name="upColor" aria-label="선 1 상승선 색상" aria-haspopup="dialog"></button><input type="number" name="upWidth" min="1" max="8" required aria-label="선 1 상승선 굵기"><select name="upStyle" aria-label="선 1 상승선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
+<b>하락</b><button type="button" class="stColor" name="downColor" aria-label="선 1 하락선 색상" aria-haspopup="dialog"></button><input type="number" name="downWidth" min="1" max="8" required aria-label="선 1 하락선 굵기"><select name="downStyle" aria-label="선 1 하락선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
 </div>
 </fieldset>
 <fieldset><legend>추세선 2</legend>
 <label>ATR 배수<input name="multiplier2" type="number" min="0.1" step="0.1" required></label>
 <div class="stStyles"><span>추세선</span><span>색상</span><span>굵기</span><span>종류</span>
-<b>상승</b><input type="color" name="upColor2" aria-label="선 2 상승선 색상"><input type="number" name="upWidth2" min="1" max="8" required aria-label="선 2 상승선 굵기"><select name="upStyle2" aria-label="선 2 상승선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
-<b>하락</b><input type="color" name="downColor2" aria-label="선 2 하락선 색상"><input type="number" name="downWidth2" min="1" max="8" required aria-label="선 2 하락선 굵기"><select name="downStyle2" aria-label="선 2 하락선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
+<b>상승</b><button type="button" class="stColor" name="upColor2" aria-label="선 2 상승선 색상" aria-haspopup="dialog"></button><input type="number" name="upWidth2" min="1" max="8" required aria-label="선 2 상승선 굵기"><select name="upStyle2" aria-label="선 2 상승선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
+<b>하락</b><button type="button" class="stColor" name="downColor2" aria-label="선 2 하락선 색상" aria-haspopup="dialog"></button><input type="number" name="downWidth2" min="1" max="8" required aria-label="선 2 하락선 굵기"><select name="downStyle2" aria-label="선 2 하락선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
 </div>
 </fieldset>
 <footer><button type="button" id="stReset">기본값</button><button type="button" id="stCancel">취소</button><button type="submit">적용</button></footer>

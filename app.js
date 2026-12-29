@@ -622,16 +622,18 @@ function previewMAColor(color){
  $('maColor').style.setProperty('--preview',color)
 }
 function openMAPalette(color){
- const palette=$('maPalette')
+ openLinePalette($('maPalette'),color,previewMAColor)
+}
+function openLinePalette(palette,color,preview){
  if(!palette.childElementCount){
   for(const hex of maColors){
    const swatch=document.createElement('input')
    swatch.type='radio'
-   swatch.name='maSwatch'
+   swatch.name=palette.id+'Swatch'
    swatch.value=swatch.title='#'+hex
    swatch.setAttribute('aria-label',swatch.value)
    swatch.style.backgroundColor=swatch.value
-   swatch.onchange=()=>previewMAColor(swatch.value)
+   swatch.onchange=()=>preview(swatch.value)
    palette.append(swatch)
   }
   palette.onkeydown=e=>{
@@ -646,7 +648,7 @@ function openMAPalette(color){
  }
  // Preserve previously saved custom colors until a new swatch is chosen.
  for(const swatch of palette.children)swatch.checked=swatch.value===color.toLowerCase()
- previewMAColor(color)
+ preview(color)
 }
 const colorThresholds={cci:0,rsi:50,macd:'신호선'}
 function lineControl(period,label,defaultColor,legend){

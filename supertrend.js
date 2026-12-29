@@ -54,9 +54,28 @@ function save(){
  previous=null
  draw()
 }
+const picker=id('stPicker'),preview=id('stPreview')
+function showColor(field,color){
+ field.value=color
+ field.style.setProperty('--preview',color)
+ field.title=color.toUpperCase()
+}
+for(const field of form.querySelectorAll('.stColor')){
+ field.onclick=()=>{
+  id('stPickerTitle').textContent=field.getAttribute('aria-label')+' · 256색'
+  openLinePalette(id('stPalette'),field.value,color=>showColor(preview,color))
+  id('stChoose').onclick=()=>{
+   showColor(field,preview.value)
+   picker.close()
+  }
+  picker.showModal()
+ }
+}
+id('stBack').onclick=()=>picker.close()
 function populate(values){
  for(const field of form.elements){
   if(!field.name)continue
+  if(field.type==='button'){showColor(field,values[field.name]);continue}
   field[field.type==='checkbox'?'checked':'value']=values[field.name]
  }
 }
