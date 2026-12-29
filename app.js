@@ -855,6 +855,7 @@ function draw(){
  const info=$('obInfo')
  $('crtSignalInfo').hidden=!$('crtSignal').checked||!chartBars()||!data[coin]
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
+ $('cisdInfo').hidden=!$('liquidity').checked||!chartBars()||!data[coin]
  info.hidden=!$('ob').checked
  if(!chartBars()||!data[coin]||chartBars().past){
   info.textContent=''
@@ -884,7 +885,12 @@ function plot(canvas,reference){
  const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
  const scaled=[...b,...boxes,a]
  const series=!reference&&!$('maLegend').hidden?movingAverages(d.bars,n,scaled):null
- const liq=!reference&&$('liquidity').checked&&liquidity.overlay(d,n)
+ const higher=Object.keys(frames).indexOf(frame)>Object.keys(frames).indexOf(display)
+ const liq=!reference&&$('liquidity').checked&&liquidity.overlay(d,n,higher?baseBars:[])
+ if(liq){
+  const summary=liquidity.describe(liq,higher?frames[frame]:null)
+  if($('cisdInfo').textContent!==summary)$('cisdInfo').textContent=summary
+ }
  if(liq)for(const v of liq.levels)scaled.push([0,0,v,v])
  const high=Math.max(...scaled.map(v=>v[2])),low=Math.min(...scaled.map(v=>v[3]))
  const y=p=>24+(high-p)/(high-low||1)*(h-46)
