@@ -1,6 +1,7 @@
 const superTrend=(()=>{
-const defaults={period:10,multiplier:3,source:'hl2',wilder:true,signals:true,highlight:true,
- upColor:'#089981',downColor:'#f23645',upWidth:2,downWidth:2,upStyle:'solid',downStyle:'solid'}
+const defaults={period:10,multiplier:2,source:'hl2',wilder:true,signals:true,highlight:true,
+ upColor:'#089981',downColor:'#f23645',upWidth:2,downWidth:2,upStyle:'solid',downStyle:'solid',
+ multiplier2:4,upColor2:'#51baff',downColor2:'#ffa64d',upWidth2:2,downWidth2:2,upStyle2:'dash',downStyle2:'dash'}
 function calculate(bars,options={}){
  const {period,multiplier,source,wilder}={...defaults,...options}
  const result=Array(bars.length).fill(null),ranges=[]
@@ -26,11 +27,26 @@ function calculate(bars,options={}){
  }
  return result
 }
-if(typeof document==='undefined')return {calculate}
+function pair(bars,options={}){
+ const first={...defaults,...options}
+ const second={...first}
+ for(const option of Object.keys(defaults)){
+  if(option.endsWith('2'))second[option.slice(0,-1)]=first[option]
+ }
+ return [first,second].map(style=>({style,points:calculate(bars,style)}))
+}
+if(typeof document==='undefined')return {calculate,pair}
 const id=s=>document.getElementById(s),box=id('stToggle'),dialog=id('stDialog'),form=id('stForm')
 const key='crt.supertrend.v1'
 let prefs={...defaults},previous=null,segments=[]
-try{Object.assign(prefs,JSON.parse(localStorage.getItem(key)))}catch{}
+try{
+ const saved=JSON.parse(localStorage.getItem(key))
+ if(saved){
+  // Migrate a single-line profile without carrying over its old multiplier.
+  if(saved.multiplier2==null)delete saved.multiplier
+  Object.assign(prefs,saved)
+ }
+}catch{}
 box.checked=!!prefs.enabled
 function save(){
  prefs.enabled=box.checked
@@ -72,26 +88,33 @@ id('mainCanvas').addEventListener('click',e=>{
 })
 function prepare(d,n,scaled,coin,display){
  segments=[]
- const points=calculate(d.bars,prefs)
- const last=points.length-(d.closed?1:2),symbol=coin+'/'+display
+ const series=pair(d.bars,prefs)
+ const last=d.bars.length-(d.closed?1:2),symbol=coin+'/'+display
  if(!d.past&&last>=0){
   const at=d.bars[last][0]
   if(previous?.symbol===symbol&&previous.at<at){
    for(let i=last;i>=0&&d.bars[i][0]>previous.at;i--){
-    if(!points[i]?.flip)continue
-    const side=points[i].trend===1?'Buy':'Sell'
-    for(const [title,message] of [['SuperTrend '+side,'SuperTrend '+side+'!'],['SuperTrend Direction Change','SuperTrend has changed direction!']]){
-     window.dispatchEvent(new CustomEvent('supertrend-alert',{detail:{coin,display,at:d.bars[i][0],title,message}}))
+    for(const {style,points} of series){
+     if(!points[i]?.flip)continue
+     const side=points[i].trend===1?'Buy':'Sell'
+     for(const [title,message] of [['SuperTrend '+side,'SuperTrend '+side+'!'],['SuperTrend Direction Change','SuperTrend has changed direction!']]){
+      window.dispatchEvent(new CustomEvent('supertrend-alert',{detail:{coin,display,multiplier:style.multiplier,at:d.bars[i][0],title,message}}))
+     }
     }
    }
   }
   previous={symbol,at}
  }
- const visible=points.slice(-n)
- for(const p of visible)if(p)scaled.push([0,0,p.value,p.value])
- return visible
+ for(const line of series){
+  line.points=line.points.slice(-n)
+  for(const p of line.points)if(p)scaled.push([0,0,p.value,p.value])
+ }
+ return series
 }
-function paint(points,ctx,x,y,w,h,background){
+function paint(series,ctx,x,y,w,h,background){
+ for(const {style,points} of series)paintLine(points,style,ctx,x,y,w,h,background)
+}
+function paintLine(points,style,ctx,x,y,w,h,background){
  if(background&&!prefs.highlight)return
  ctx.save()
  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
@@ -99,7 +122,7 @@ function paint(points,ctx,x,y,w,h,background){
  for(let i=0;i<points.length;){
   const p=points[i]
   if(!p){i++;continue}
-  const rising=p.trend===1,side=rising?'up':'down',color=prefs[side+'Color'],width=prefs[side+'Width']
+  const rising=p.trend===1,side=rising?'up':'down',color=style[side+'Color'],width=style[side+'Width']
   let end=i
   while(points[end+1]?.trend===p.trend)end++
   ctx.beginPath()
@@ -107,10 +130,10 @@ function paint(points,ctx,x,y,w,h,background){
   for(let j=i+1;j<=end;j++)ctx.lineTo(x(j),y(points[j].value))
   if(background){
    for(let j=end;j>=i;j--)ctx.lineTo(x(j),y(points[j].mid))
-   ctx.fillStyle=color+'24';ctx.fill()
+   ctx.fillStyle=color+'18';ctx.fill()
   }else{
    ctx.strokeStyle=color;ctx.lineWidth=width
-   ctx.setLineDash({solid:[],dash:[8,5],dot:[2,4]}[prefs[side+'Style']])
+   ctx.setLineDash({solid:[],dash:[8,5],dot:[2,4]}[style[side+'Style']])
    ctx.stroke()
    for(let j=i;j<=end;j++){
     const k=Math.max(i,j-1)
@@ -120,10 +143,15 @@ function paint(points,ctx,x,y,w,h,background){
     const u=x(i),v=y(p.value)
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(u,v,3.5,0,Math.PI*2);ctx.fill()
     if(prefs.signals){
-     const left=Math.min(w-34,Math.max(0,u-17)),top=Math.min(h-17,Math.max(0,v+(rising?5:-22)))
-     ctx.fillRect(left,top,34,17)
-     ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
-     ctx.fillText(rising?'Buy':'Sell',left+17,top+8.5)
+     const label=(rising?'Buy':'Sell')+' ×'+style.multiplier
+     ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
+     const size=Math.ceil(ctx.measureText(label).width)+10
+     const left=Math.min(w-size,Math.max(0,u-size/2)),top=Math.min(h-17,Math.max(0,v+(rising?5:-22)))
+     ctx.fillRect(left,top,size,17)
+     ctx.fillStyle='#fff'
+     ctx.strokeStyle='#0008';ctx.lineWidth=2;ctx.setLineDash([])
+     ctx.strokeText(label,left+size/2,top+8.5)
+     ctx.fillText(label,left+size/2,top+8.5)
     }
    }
   }
@@ -131,6 +159,6 @@ function paint(points,ctx,x,y,w,h,background){
  }
  ctx.restore()
 }
-return {calculate,prepare,paint}
+return {calculate,pair,prepare,paint}
 })()
 if(typeof module!=='undefined')module.exports=superTrend

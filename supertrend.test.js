@@ -29,3 +29,14 @@ test('price sources and OHLC4 fill anchor',()=>{
   assert.equal(p.mid,6)
  }
 })
+test('dual bands trail independently and share ATR inputs',()=>{
+ const {pair}=require('./supertrend')
+ const [fast,slow]=pair(bars,{period:2})
+ assert.deepEqual([fast.style.multiplier,slow.style.multiplier],[2,4])
+ assert.equal(fast.points[4].trend,-1)
+ assert.equal(slow.points[4].trend,1)
+ assert.deepEqual(fast.points.map(p=>p?.atr),slow.points.map(p=>p?.atr))
+ const [,custom]=pair(bars,{period:2,multiplier2:5,downWidth2:6,upStyle2:'dot',upColor2:'#ffdd11'})
+ assert.deepEqual(custom.points,calculate(bars,{period:2,multiplier:5}))
+ assert.deepEqual([custom.style.downWidth,custom.style.upStyle,custom.style.upColor],[6,'dot','#ffdd11'])
+})
