@@ -1,7 +1,7 @@
 const superTrend=(()=>{
 const defaults={period:10,multiplier:2,source:'hl2',wilder:true,signals:true,highlight:true,
  upColor:'#089981',downColor:'#f23645',upWidth:2,downWidth:2,upStyle:'solid',downStyle:'solid',
- multiplier2:4,upColor2:'#51baff',downColor2:'#ffa64d',upWidth2:2,downWidth2:2,upStyle2:'dash',downStyle2:'dash'}
+ multiplier2:4,upWidth2:2,downWidth2:2,upStyle2:'dash',downStyle2:'dash'}
 function calculate(bars,options={}){
  const {period,multiplier,source,wilder}={...defaults,...options}
  const result=Array(bars.length).fill(null),ranges=[]
@@ -44,6 +44,8 @@ try{
  if(saved){
   // Migrate a single-line profile without carrying over its old multiplier.
   if(saved.multiplier2==null)delete saved.multiplier
+  delete saved.upColor2
+  delete saved.downColor2
   Object.assign(prefs,saved)
  }
 }catch{}

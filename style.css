@@ -440,7 +440,8 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #stForm input[type=checkbox]{accent-color:var(--green);margin:0}
 #stForm input:not([type=checkbox]),#stForm select{background:#19273a;border:1px solid #354964;padding:4px 7px;color:white;font:inherit;height:34px;margin:0;width:100%;min-width:0;border-radius:7px}
 #stForm label input[type=number],#stForm label select{width:54%;margin-left:auto}
-.stStyles{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;align-items:center;text-align:center;gap:7px;padding:12px 0;border-block:1px solid #293d56}
+.stShared{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:center;gap:10px}
+.stStyles{display:grid;grid-template-columns:1fr 1fr 1.5fr;align-items:center;text-align:center;gap:7px;padding:12px 0;border-block:1px solid #293d56}
 .stStyles span{color:#acbbce}
 #stReset{margin-right:auto;padding-inline:4px}
 #stForm button[type=submit]{background:var(--green);color:#092028;font-weight:700}
