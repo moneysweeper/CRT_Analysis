@@ -24,7 +24,7 @@
 <div class="flex"><div class="flex"><button id="toggleCRT" aria-controls="crtPanel" aria-expanded="false" aria-label="CRT 기준봉 차트 열기" title="CRT 기준봉 차트 열기">→</button><h1 id="pair"></h1></div><b id="price"></b></div>
 <div class="flex"><small id="timer"></small><b id="state"></b></div>
 <div id="ohlc"></div>
-<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><label><input type="checkbox" id="rsi"> RSI</label></div></div>
+<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><div class="stControl"><input type="checkbox" id="stToggle" aria-label="SuperTrend 표시"><button type="button" id="stEdit" aria-haspopup="dialog" title="SuperTrend 설정">SuperTrend</button></div><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><label><input type="checkbox" id="rsi"> RSI</label></div></div>
 </div><div class="signalInfo">
 <div id="crtSignalInfo" hidden><button id="crtEdit" type="button">CRT 설정</button> <span id="crtStatus" role="status"></span></div>
 <div id="ictInfo" role="status" hidden></div>
@@ -92,5 +92,20 @@
 <div><button type="button" id="crtCancel">취소</button> <button>적용</button></div>
 </form>
 </dialog>
-<script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="crt.js"></script><script src="ict.js"></script><script src="liquidity.js"></script><script src="krx-list.js"></script><script src="oscillators.js"></script><script src="app.js"></script>
+<script src="snapshot.js"></script><script src="order-block.js"></script><script src="sessions.js"></script><script src="crt.js"></script><script src="ict.js"></script><script src="liquidity.js"></script><script src="krx-list.js"></script><script src="oscillators.js"></script><dialog id="stDialog" aria-labelledby="stTitle">
+<form id="stForm">
+<h2 id="stTitle">SuperTrend 설정</h2>
+<label>ATR 기간<input name="period" type="number" min="1" max="310" required></label>
+<label>ATR 배수<input name="multiplier" type="number" min="0.1" step="0.1" required></label>
+<label>가격 기준<select name="source"><option value="hl2">HL2 · 고저 평균</option><option value="open">시가</option><option value="high">고가</option><option value="low">저가</option><option value="close">종가</option><option value="hlc3">HLC3</option><option value="ohlc4">OHLC4</option></select></label>
+<label><input name="wilder" type="checkbox"> Wilder ATR 사용 (해제 시 단순 이동평균)</label>
+<label><input name="signals" type="checkbox"> Buy / Sell 표시</label>
+<label><input name="highlight" type="checkbox"> 추세 영역 채우기</label>
+<div class="stStyles"><span>추세선</span><span>색상</span><span>굵기</span><span>종류</span>
+<b>상승</b><input type="color" name="upColor" aria-label="상승선 색상"><input type="number" name="upWidth" min="1" max="8" required aria-label="상승선 굵기"><select name="upStyle" aria-label="상승선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
+<b>하락</b><input type="color" name="downColor" aria-label="하락선 색상"><input type="number" name="downWidth" min="1" max="8" required aria-label="하락선 굵기"><select name="downStyle" aria-label="하락선 종류"><option value="solid">실선</option><option value="dash">파선</option><option value="dot">점선</option></select>
+</div>
+<footer><button type="button" id="stReset">기본값</button><button type="button" id="stCancel">취소</button><button type="submit">적용</button></footer>
+</form></dialog>
+<script src="supertrend.js"></script><script src="app.js"></script>
 </html>

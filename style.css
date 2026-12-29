@@ -428,3 +428,27 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #scan td{height:46px;min-width:88px;font-size:13px}
 #scan td small,#ictBoard td small{display:block;margin-top:3px;font-size:11px;font-weight:500;color:#bbcbdf;font-variant-numeric:tabular-nums}
 #cisdInfo{white-space:pre-line;font-size:12px;line-height:1.55;word-break:keep-all;color:#c4ccf6;padding:4px 0}
+.stControl{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#stEdit{font-size:13px;font-weight:600;padding:5px 0}
+.stControl:has(:checked) #stEdit{color:var(--green)}
+#stEdit:hover{text-decoration:underline}
+#stDialog{margin:auto;width:min(380px,94vw);background:#101a29;color:#e8effa;border:1px solid #354964;border-radius:16px;padding:18px;max-height:92dvh;overflow:auto;box-shadow:0 18px 65px #0008}
+#stDialog::backdrop{background:#030810b8}
+#stForm{display:grid;gap:10px;font-size:13px}
+#stForm h2{font-size:18px;margin:0 0 5px}
+#stForm label,#stForm footer{display:flex;gap:8px;align-items:center}
+#stForm input[type=checkbox]{accent-color:var(--green);margin:0}
+#stForm input:not([type=checkbox]),#stForm select{background:#19273a;border:1px solid #354964;padding:4px 7px;color:white;font:inherit;height:34px;margin:0;width:100%;min-width:0;border-radius:7px}
+#stForm label input[type=number],#stForm label select{width:54%;margin-left:auto}
+.stStyles{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;align-items:center;text-align:center;gap:7px;padding:12px 0;border-block:1px solid #293d56}
+.stStyles span{color:#acbbce}
+#stReset{margin-right:auto;padding-inline:4px}
+#stForm button[type=submit]{background:var(--green);color:#092028;font-weight:700}
+@media(max-width:920px){
+ .stControl{justify-content:center;background:#131f30;border:1px solid var(--edge);border-radius:8px;height:35px;grid-column:span 4}
+ .stControl:has(:checked){background:#113530;border-color:#24635c}
+ .periods .overlays label:nth-child(-n+3){grid-column:span 4}
+ .periods .overlays label:nth-child(n+5){grid-column:span 3}
+ .periods .overlays label:nth-child(5){grid-column:span 2}
+ #stEdit{font-size:clamp(10px,3vw,12px)}
+}

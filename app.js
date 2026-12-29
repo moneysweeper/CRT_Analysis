@@ -885,6 +885,7 @@ function plot(canvas,reference){
  const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
  const scaled=[...b,...boxes,a]
  const series=!reference&&!$('maLegend').hidden?movingAverages(d.bars,n,scaled):null
+ const st=!reference&&$('stToggle').checked&&superTrend.prepare(d,n,scaled,coin,display)
  const higher=Object.keys(frames).indexOf(frame)>Object.keys(frames).indexOf(display)
  const liq=!reference&&$('liquidity').checked&&liquidity.overlay(d,n,higher?baseBars:[])
  if(liq){
@@ -973,11 +974,13 @@ function plot(canvas,reference){
   level(a[3],'L','#70bbff')
   level((a[2]+a[3])/2,'           EQ','#e3b862')
  }
+ if(st)superTrend.paint(st,ctx,x,y,w,h,true)
  b.forEach((v,i)=>{
  const [,o,u,l,c]=v,color=c>=o?green:red
  line(x(i),y(u),x(i),y(l),color)
  ctx.fillStyle=color;ctx.fillRect(x(i)-step*.32,y(Math.max(o,c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))
  })
+ if(st)superTrend.paint(st,ctx,x,y,w,h,false)
  if(series)paintMA(ctx,series,x,y)
  if(market)sessionFlow.paint({...market,front:true})
  const pointer=reference?crtHover:hover
