@@ -232,8 +232,8 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #ictBoard table{width:100%;table-layout:fixed;border-spacing:4px;margin-top:9px;font-size:clamp(12px,.88vw,14px)}
 #ictBoard th,#ictBoard td{text-align:center;white-space:nowrap;padding:7px 0;border-radius:5px}
 #ictBoard thead th{background:#1b2a40}
-#ictBoard thead th:first-child{width:150px}
-#ictBoard thead th:nth-child(2){width:64px}
+#ictBoard thead th:first-child{width:64px}
+#ictBoard thead th:nth-child(2){width:150px}
 #ictBoard tbody th{background:#182439;font-weight:600}
 #ictBoard tbody+tbody tr:first-child>*{border-top:4px solid var(--panel)}
 #ictBoard td{background:#142032;color:#95a6bd}
@@ -358,8 +358,8 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  #scan th,#ictBoard th,#ictBoard td{min-width:82px;font-size:12px;max-width:122px}
  #scan button{padding:0 5px;white-space:normal;line-height:1.2;overflow-wrap:anywhere}
  #scan tr th:first-child,#ictBoard th[scope=rowgroup],#ictBoard thead th:first-child,#ictBoard th[scope=row],#ictBoard thead th:nth-child(2){position:sticky;left:0;background:#172538;z-index:1;box-shadow:0 0 0 3px var(--panel);min-width:52px}
- #ictBoard th[scope=rowgroup],#ictBoard thead th:first-child{min-width:74px;width:74px;white-space:normal}
- #ictBoard th[scope=row],#ictBoard thead th:nth-child(2){left:77px;width:48px;min-width:48px}
+ #ictBoard th[scope=rowgroup],#ictBoard thead th:first-child{min-width:52px;width:52px;white-space:normal}
+ #ictBoard th[scope=row],#ictBoard thead th:nth-child(2){left:55px;width:96px;min-width:96px;white-space:normal}
  #ictBoard th[scope=col]{white-space:normal;overflow-wrap:anywhere}
  #ictBoard p{display:block;margin:0 0 6px}
  .ictScroll,#scan{overflow-x:auto;overscroll-behavior-x:contain}

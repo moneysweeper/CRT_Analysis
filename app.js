@@ -1052,31 +1052,30 @@ function latestICTEntries(bars){
 function buildBoard(){
  const table=$('ictBoard').querySelector('table')
  const header=table.createTHead().insertRow()
- for(const name of ['전략','시간봉']){
+ for(const name of ['시간봉','전략']){
   const th=document.createElement('th')
   th.scope='col';th.textContent=name;header.append(th)
  }
  appendSymbolHeaders(header)
- strategies.forEach((name,i)=>{
+ for(const period of Object.keys(boardPeriods)){
   const group=table.createTBody()
-  for(const period of Object.keys(boardPeriods)){
+  strategies.forEach((name,i)=>{
    const row=group.insertRow()
-   if(group.rows.length===1){
+   if(i===0){
     const th=document.createElement('th')
-    th.scope='rowgroup';th.rowSpan=Object.keys(boardPeriods).length;th.textContent=name
-    th.className=i%2?'down':'up'
+    th.scope='rowgroup';th.rowSpan=strategies.length;th.textContent=frames[period]
     row.append(th)
    }
    const label=document.createElement('th')
-   label.scope='row';label.textContent=frames[period];row.append(label)
+   label.scope='row';label.textContent=name;label.className=i%2?'down':'up';row.append(label)
    for(const c of coins){
     const cell=row.insertCell()
     const key=c+period
     if(!boardCache.has(key))boardCache.set(key,{cells:[],c,period})
     boardCache.get(key).cells.push(cell)
    }
-  }
- })
+  })
+ }
 }
 function paintBoardItem(item,bars,message){
  item.state=message||''
