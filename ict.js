@@ -117,10 +117,11 @@ function scanICT(b){
  const entries=short.entries.concat(long.entries.map(restore)).sort((a,b)=>a.i-b.i)
  const pending=[short.pending,long.pending && restore(long.pending)].filter(Boolean)
  // Stage one remains a historical event even if later stages invalidate.
+ const valid=new Set([...pending,...entries].map(e=>e.sweep+'-'+Boolean(e.long)))
  const sweeps=short.sweeps.map(e=>({...e,bull:false}))
   .concat(long.sweeps.map(({i,level})=>({i,level:-level,bull:true})))
   .sort((a,b)=>a.i-b.i)
-  .map(e=>({...e,start:b[e.i][0],at:b[e.i][6]+1,close:b[e.i][4]}))
+  .map(e=>({...e,invalid:!valid.has(e.i+'-'+e.bull),start:b[e.i][0],at:b[e.i][6]+1,close:b[e.i][4]}))
  const last=sweeps.at(-1)
  const lastSweep=last?{i:last.i,long:last.bull,at:last.at}:null
  return {entries,pending,lastSweep,sweeps}
@@ -209,8 +210,8 @@ function prepareICT(d,n){
 }
 function shadeICTSweeps({original,offset},ctx,x,step,bottom){
  ctx.save()
- for(const {i,bull} of original.sweeps){
-  if(i<offset)continue
+ for(const {i,bull,invalid} of original.sweeps){
+  if(invalid||i<offset)continue
   ctx.fillStyle=bull?'rgba(45,211,133,.18)':'rgba(255,82,105,.18)'
   ctx.fillRect(x(i-offset)-step/2,0,step,bottom)
  }

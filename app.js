@@ -1317,13 +1317,14 @@ function createHistory(prefix,isSweep){
     row.title='ICT 1 SWEEP · '+start+' 시작 · '+end+' 확정 (KST)'
    }
    const values=[when,e.c,frames[e.period],e.bull?'↗ '+rise:'↘ '+fall,
-    isSweep?fmt(e.level,e.c)+' → '+fmt(e.close,e.c)+unit:fmt(e.lo,e.c)+' – '+fmt(e.hi,e.c)+unit,e.stale?'갱신 대기':isSweep?'확정':e.invalid?'무효':'유효']
+    isSweep?fmt(e.level,e.c)+' → '+fmt(e.close,e.c)+unit:fmt(e.lo,e.c)+' – '+fmt(e.hi,e.c)+unit,e.stale?'갱신 대기':e.invalid?'무효':isSweep?'확정':'유효']
    for(const text of values){
     const span=document.createElement('span')
     span.textContent=text
     row.append(span)
    }
    if(!e.invalid&&!e.stale)row.lastChild.className='obActive'
+   if(isSweep&&e.invalid&&!e.stale)row.lastChild.className='down'
    return row
   })
   el('Rows').replaceChildren(...rows)
