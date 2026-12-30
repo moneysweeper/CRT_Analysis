@@ -33,3 +33,11 @@ for(const rows of [bars,bullish]){
  const setup=run(rows.slice(0,-1)).pending.find(e=>e.gap)
  assert.deepEqual(scan.steps(setup),steps.slice(0,5))
 }
+
+for(const [rows,isLong] of [[bars,false],[bullish,true]]){
+ const timed=rows.map(([h,l,c],i)=>[i*1800000,c,h,l,c,0,(i+1)*1800000-1])
+ assert.equal(scan(timed.slice(0,3)).lastSweep,null)
+ const expected={i:3,long:isLong,at:7200000}
+ assert.deepEqual(scan(timed.slice(0,4)).lastSweep,expected)
+ assert.deepEqual(scan(timed).lastSweep,expected)
+}

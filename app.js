@@ -203,12 +203,6 @@ function buttons(id,items,active,action){
  const btn=document.createElement('button')
  btn.innerHTML=label
  btn.className=i===active?'active':''
- const bars=data[coins[i]]?.bars
- if(bars){
- const [state]=sweep(bars.at(-2),bars.at(-1))
- if(state==='롱 스윕')btn.classList.add('long-sweep')
- if(state==='숏 스윕')btn.classList.add('short-sweep')
- }
  btn.setAttribute('aria-pressed',i===active)
  btn.onclick=()=>action(i)
  return btn
@@ -383,8 +377,19 @@ $('chart').onchange=e=>{
  changeBase(autoBase[display])
 }
 $('base').onchange=e=>changeBase(e.target.value)
+function updateSweepColors(now=Date.now()){
+ for(const button of document.querySelectorAll('#coins button[data-symbol],#ictBoard thead button[data-symbol]')){
+  const hit=boardCache.get(button.dataset.symbol+'30m')?.lastSweep
+  const recent=!!hit&&now>=hit.at&&now-hit.at<3600000
+  button.classList.toggle('long-sweep',recent&&hit.long)
+  button.classList.toggle('short-sweep',recent&&!hit.long)
+  const title=recent?'ICT 30분 '+(hit.long?'롱':'숏')+' 스윕 · '+time(hit.at,true)+' KST 마감':''
+  if(button.title!==title)button.title=title
+ }
+}
 function clock(){
  const now=Date.now()
+ updateSweepColors(now)
  for(const stamp of document.querySelectorAll('#scan small[data-start],#ictBoard small[data-start]')){
   const age=signalAge(Number(stamp.dataset.start),now)
   if(stamp.textContent!==age)stamp.textContent=age
@@ -1135,8 +1140,8 @@ document.fonts.ready.then(()=>draw())
 const boardPeriods={'30m':1800000,'1h':3600000,'4h':14400000,'1d':86400000}
 const boardCache=new Map()
 const strategies=['ICT 롱','ICT 숏','Weak Liquidity 롱','Weak Liquidity 숏']
-function latestICTEntries(bars){
- const classic=scanICT(bars),weak=videoICT(bars)
+function latestICTEntries(bars,classic){
+ const weak=videoICT(bars)
  // Both scanners return entries in candle order.
  return strategies.map((_,index)=>{
   const model=index<2?classic:weak
@@ -1180,7 +1185,12 @@ function paintBoardItem(item,bars,message){
   scheduleHistory()
  }
  if(!item.cells.length)return
- const entries=bars&&!message?latestICTEntries(bars):[]
+ const classic=bars&&!message?scanICT(bars):null
+ if(item.period==='30m'&&classic){
+  item.lastSweep=classic.lastSweep
+  updateSweepColors()
+ }
+ const entries=classic?latestICTEntries(bars,classic):[]
  item.cells.forEach((cell,i)=>{
   const hit=entries[i]
   cell.className=''
