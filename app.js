@@ -651,7 +651,14 @@ function openLinePalette(palette,color,preview){
  preview(color)
 }
 const colorThresholds={cci:0,rsi:50,macd:'신호선'}
+const maChoices=[5,7,9,10,12,14,20,21,25,30,50,60,75,90,100,120,150,180,200,240,250,300]
+$('maPeriod').onchange=()=>{
+ const custom=$('maPeriod').value==='custom'
+ $('maCustomRow').hidden=!custom
+ $('maCustom').disabled=!custom
+}
 function lineControl(period,label,defaultColor,legend){
+ const isMA=legend===$('maLegend')
  const saved=maPrefs[period]||{}
  const button=document.createElement('button')
  button.type='button'
@@ -663,14 +670,30 @@ function lineControl(period,label,defaultColor,legend){
   width:[1,1.5,2,3,4,5].includes(saved.width)?saved.width:1.5,
   type:Object.hasOwn(maDashes,saved.type)?saved.type:'solid'
  }
+ // Keep storage keys stable even when two lines use the same period.
+ if(isMA)style.period=Number.isInteger(saved.period)&&saved.period>=1&&saved.period<=310?saved.period:period
  maPrefs[period]=style
  function swatch(){
+  if(isMA){
+   label='MA '+style.period
+   button.lastChild.textContent=label
+  }
   button.style.color=style.color
   button.firstChild.style.borderTop=style.width+'px '+style.type+' currentColor'
  }
  swatch()
  button.onclick=()=>{
   $('maTitle').textContent=label+' · 선 설정'
+  $('maPeriodGroup').hidden=!isMA
+  $('maPeriodGroup').disabled=!isMA
+  if(isMA){
+   const unit=display==='1d'?'일':'봉'
+   $('maPeriodLabel').textContent='기간 ('+frames[display]+' 차트)'
+   $('maPeriod').replaceChildren(...maChoices.map(v=>new Option(v+unit,v)),new Option('직접 입력','custom'))
+   $('maPeriod').value=maChoices.includes(style.period)?style.period:'custom'
+   $('maCustom').value=style.period
+   $('maPeriod').onchange()
+  }
   const automatic=Object.hasOwn(colorThresholds,period)
   if(automatic){
    const level=colorThresholds[period]
@@ -683,6 +706,7 @@ function lineControl(period,label,defaultColor,legend){
   $('maType').value=style.type
   $('maForm').onsubmit=e=>{
    e.preventDefault()
+   if(isMA)style.period=$('maPeriod').value==='custom'?$('maCustom').valueAsNumber:Number($('maPeriod').value)
    Object.assign(style,{color:automatic?style.color:$('maColor').value,width:Number($('maWidth').value),type:$('maType').value})
    swatch()
    $('maDialog').close()
@@ -702,7 +726,8 @@ function saveMA(){
 $('ma').onchange=saveMA
 $('maCancel').onclick=()=>$('maDialog').close()
 function movingAverages(bars,n,scaled){
- return averages.map(({period,button,style})=>{
+ return averages.map(({button,style})=>{
+  const {period}=style
   const points=[]
   const first=bars.length-n
   let sum=0

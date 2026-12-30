@@ -465,3 +465,6 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #stPreview{margin-right:auto;font:13px monospace;text-transform:uppercase}
 #stPreview:before{content:"";background:var(--preview);width:24px;height:20px;border:1px solid #ffffff40;border-radius:4px}
 #stChoose{background:var(--green);color:#092028;font-weight:700}
+#maPeriodGroup{border:0;padding:0;margin:0;min-width:0}
+#maForm #maCustomRow[hidden]{display:none}
+#maCustom{width:140px;height:36px;border:1px solid #354862;border-radius:7px;background:#0b1421;color:inherit;padding:4px 8px;font:inherit}

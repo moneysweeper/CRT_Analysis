@@ -64,6 +64,10 @@
 <dialog id="maDialog" aria-labelledby="maTitle">
 <form id="maForm">
 <h2 id="maTitle"></h2>
+<fieldset id="maPeriodGroup" hidden>
+<label><span id="maPeriodLabel">이동평균 기간</span><select id="maPeriod"></select></label>
+<label id="maCustomRow" hidden>직접 입력 (1~310)<input id="maCustom" type="number" min="1" max="310" required disabled></label>
+</fieldset>
 <p id="thresholdColors"><span>0 이상 · 녹색</span>　<span>0 미만 · 빨간색</span></p>
 <label>선 색상 · 256색<output id="maColor"></output></label>
 <section id="maPalette" role="radiogroup" aria-label="선 색상"></section>
