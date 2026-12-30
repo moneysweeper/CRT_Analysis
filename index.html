@@ -9,7 +9,7 @@
 <div id="status" role="status"></div></header>
 <main>
 <div id="mobileNav" role="navigation" aria-label="분석 바로가기">
-<a href="#dashboardTop">차트</a><a href="#sweepTitle">스윕</a><a href="#ictBoard">ICT</a><a href="#obHistory">오더블록</a>
+<a href="#dashboardTop">차트</a><a href="#sweepTitle">CRT</a><a href="#ictBoard">ICT</a><a href="#obHistory">오더블록</a><a href="#swHistory">스윕</a>
 </div>
 <nav id="coins" aria-label="종목"></nav>
 <div class="tools periods">
@@ -59,6 +59,20 @@
 <div id="obRows"></div>
 <div class="obFoot"><span>확정 시각 기준 · 국내주식 30분봉은 한국투자증권 · 무효는 마감봉 꼬리 포함 경계 이탈</span>
 <div><button id="obPrev" aria-label="이전 페이지">‹</button><span id="obPage"></span><button id="obNext" aria-label="다음 페이지">›</button></div></div>
+</section>
+<section id="swHistory" aria-labelledby="swTitle">
+<div class="obHead">
+<h2 id="swTitle">ICT 스윕 발생 이력 · 최근 24시간 <small id="swTotal"></small></h2>
+<div class="obFilters">
+<select id="swSymbol" aria-label="ICT 스윕 종목별 이력"></select>
+<select id="swPeriod" aria-label="ICT 스윕 시간봉별 이력"><option value="">전체 시간봉</option><option value="30m">30분봉</option><option value="1h">1시간봉</option><option value="4h">4시간봉</option><option value="1d">일봉</option></select>
+<select id="swSide" aria-label="ICT 스윕 방향별 이력"><option value="">전체 방향</option><option value="up">롱</option><option value="down">숏</option></select>
+</div></div>
+<div class="obMeta"><span id="swStats"></span><span id="swProgress" role="status"></span></div>
+<div class="obRow obColumns"><span>확정 시각 · KST ↓</span><span>종목</span><span>시간봉</span><span>방향</span><span>스윕 기준가 → 확정 종가</span><span>상태</span></div>
+<div id="swRows"></div>
+<div class="obFoot"><span>ICT 1단계 SWEEP · 봉 마감 기준 · 기준가 → 종가</span>
+<div><button id="swPrev" aria-label="ICT 스윕 이전 페이지">‹</button><span id="swPage"></span><button id="swNext" aria-label="ICT 스윕 다음 페이지">›</button></div></div>
 </section>
 </main>
 <dialog id="maDialog" aria-labelledby="maTitle">

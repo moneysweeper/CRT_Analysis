@@ -301,7 +301,7 @@ function render(){
  const scroll=$('coins').scrollLeft
  buttons('coins',labels,coins.indexOf(coin),select)
  renderSlots()
- for(const button of document.querySelectorAll('#scan thead button, #ictBoard thead button, #obRows button[data-symbol]')){
+ for(const button of document.querySelectorAll('#scan thead button, #ictBoard thead button, :is(#obRows,#swRows) button[data-symbol]')){
   button.setAttribute('aria-pressed',button.dataset.symbol===coin)
  }
  if(scroll)$('coins').scrollLeft=scroll
@@ -1182,10 +1182,11 @@ function paintBoardItem(item,bars,message){
  paintCRTCell(item)
  if(item.period!=='1d'){
   if(bars)item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
-  scheduleHistory()
  }
- if(!item.cells.length)return
  const classic=bars&&!message?scanICT(bars):null
+ if(classic)item.sweeps=classic.sweeps
+ scheduleHistory()
+ if(!item.cells.length)return
  if(item.period==='30m'&&classic){
   item.lastSweep=classic.lastSweep
   updateSweepColors()
@@ -1248,69 +1249,83 @@ async function updateBoardItem(item){
  finally{item.busy=false}
 }
 const historyWindowMs=24*60*60*1000
-let obPage=1,historyFrame,historyExpiry
+let historyFrame
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleHistory()})
 function scheduleHistory(){
  if(historyFrame)return
- historyFrame=requestAnimationFrame(()=>{historyFrame=null;renderHistory()})
+ historyFrame=requestAnimationFrame(()=>{historyFrame=null;for(const panel of histories)panel.render()})
 }
-function renderHistory(){
- const now=Date.now()
- const symbol=$('obSymbol').value,period=$('obPeriod').value,side=$('obSide').value
- const items=[...boardCache.values()].filter(i=>i.period!=='1d'&&(!symbol||i.c===symbol)&&(!period||i.period===period))
- const entries=[]
- let failed=0,loading=0
- for(const item of items){
-  if(item.state==='조회 실패')failed++
-  else if(!item.events||item.state)loading++
-  for(const e of item.events||[]){
-   if(e.at<=now-historyWindowMs||e.at>now)continue
-   if(side&&e.bull!==(side==='up'))continue
-   entries.push({...e,c:item.c,period:item.period,stale:!!item.state})
+function createHistory(prefix,isSweep){
+ const el=name=>$(prefix+name)
+ const field=isSweep?'sweeps':'events'
+ const [rise,fall]=isSweep?['롱','숏']:['상승','하락']
+ let page=1,historyExpiry
+ function render(){
+  const now=Date.now()
+  const symbol=el('Symbol').value,period=el('Period').value,side=el('Side').value
+  const items=[...boardCache.values()].filter(i=>(isSweep||i.period!=='1d')&&(!symbol||i.c===symbol)&&(!period||i.period===period))
+  const entries=[]
+  let failed=0,loading=0
+  for(const item of items){
+   if(item.state==='조회 실패')failed++
+   else if(!item[field]||item.state)loading++
+   for(const e of item[field]||[]){
+    if(e.at<=now-historyWindowMs||e.at>now)continue
+    if(side&&e.bull!==(side==='up'))continue
+    entries.push({...e,c:item.c,period:item.period,stale:!!item.state})
+   }
   }
+  entries.sort((a,b)=>b.at-a.at)
+  clearTimeout(historyExpiry)
+  if(entries.length)historyExpiry=setTimeout(scheduleHistory,entries.at(-1).at+historyWindowMs-now)
+  const count=entries.length,up=entries.filter(e=>e.bull).length
+  const pages=Math.max(1,Math.ceil(count/10))
+  page=Math.min(pages,Math.max(1,page))
+  el('Total').textContent=count+'건'
+  el('Stats').innerHTML='<b class="up">▲ '+rise+' '+up+'</b><b class="down">▼ '+fall+' '+(count-up)+'</b>'
+  el('Progress').textContent=[loading?'조회 중 '+loading:'',failed?'조회 실패 '+failed:'','최신순'].filter(Boolean).join(' · ')
+  el('Progress').title=items.filter(i=>i.state).map(i=>i.c+' '+frames[i.period]+' '+i.state).join('\n')
+  const rows=entries.slice((page-1)*10,page*10).map(e=>{
+   const row=document.createElement('button')
+   row.type='button'
+   row.dataset.symbol=e.c
+   row.setAttribute('aria-pressed',e.c===coin)
+   row.onclick=()=>{
+    selectChartSymbol(e.c)
+    if(desktopTools.matches)document.querySelector('.chartSummary').scrollIntoView()
+   }
+   row.className='obRow '+(e.bull?'obRise':'obFall')
+   row.dataset.period=e.period
+   const stamp=new Date(e.at+32400000).toISOString()
+   const unit=krx[e.c]?'원':' USDT'
+   const values=[stamp.slice(2,10).replaceAll('-','.')+'  '+stamp.slice(11,16),e.c,frames[e.period],e.bull?'↗ '+rise:'↘ '+fall,
+    isSweep?fmt(e.level,e.c)+' → '+fmt(e.close,e.c)+unit:fmt(e.lo,e.c)+' – '+fmt(e.hi,e.c)+unit,e.stale?'갱신 대기':isSweep?'확정':e.invalid?'무효':'유효']
+   for(const text of values){
+    const span=document.createElement('span')
+    span.textContent=text
+    row.append(span)
+   }
+   if(!e.invalid&&!e.stale)row.lastChild.className='obActive'
+   return row
+  })
+  el('Rows').replaceChildren(...rows)
+  if(!count)el('Rows').textContent=loading?'마감봉 확인 중…':failed?'조회된 데이터에 확정 이력이 없습니다. 일부 시세 조회에 실패했습니다.':'선택한 조건에 확정된 '+(isSweep?'스윕이':'오더블록이')+' 없습니다.'
+  el('Page').textContent=page+' / '+pages
+  el('Prev').disabled=page===1
+  el('Next').disabled=page===pages
  }
- entries.sort((a,b)=>b.at-a.at)
- clearTimeout(historyExpiry)
- if(entries.length)historyExpiry=setTimeout(scheduleHistory,entries.at(-1).at+historyWindowMs-now)
- const count=entries.length,up=entries.filter(e=>e.bull).length
- const pages=Math.max(1,Math.ceil(count/10))
- obPage=Math.min(pages,Math.max(1,obPage))
- $('obTotal').textContent=count+'건'
- $('obStats').innerHTML='<b class="up">▲ 상승 '+up+'</b><b class="down">▼ 하락 '+(count-up)+'</b>'
- $('obProgress').textContent=[loading?'조회 중 '+loading:'',failed?'조회 실패 '+failed:'','최신순'].filter(Boolean).join(' · ')
- $('obProgress').title=items.filter(i=>i.state).map(i=>i.c+' '+frames[i.period]+' '+i.state).join('\n')
- const rows=entries.slice((obPage-1)*10,obPage*10).map(e=>{
-  const row=document.createElement('button')
-  row.type='button'
-  row.dataset.symbol=e.c
-  row.setAttribute('aria-pressed',e.c===coin)
-  row.onclick=()=>{
-   selectChartSymbol(e.c)
-   if(desktopTools.matches)document.querySelector('.chartSummary').scrollIntoView()
-  }
-  row.className='obRow '+(e.bull?'obRise':'obFall')
-  row.dataset.period=e.period
-  const stamp=new Date(e.at+32400000).toISOString()
-  const unit=krx[e.c]?'원':' USDT'
-  const values=[stamp.slice(2,10).replaceAll('-','.')+'  '+stamp.slice(11,16),e.c,frames[e.period],e.bull?'↗ 상승':'↘ 하락',
-   fmt(e.lo,e.c)+' – '+fmt(e.hi,e.c)+unit,e.stale?'갱신 대기':e.invalid?'무효':'유효']
-  for(const text of values){
-   const span=document.createElement('span')
-   span.textContent=text
-   row.append(span)
-  }
-  if(!e.invalid&&!e.stale)row.lastChild.className='obActive'
-  return row
- })
- $('obRows').replaceChildren(...rows)
- if(!count)$('obRows').textContent=loading?'마감봉 확인 중…':failed?'조회된 데이터에 확정 이력이 없습니다. 일부 시세 조회에 실패했습니다.':'선택한 조건에 확정된 오더블록이 없습니다.'
- $('obPage').textContent=obPage+' / '+pages
- $('obPrev').disabled=obPage===1
- $('obNext').disabled=obPage===pages
+ for(const name of ['Symbol','Period','Side'])el(name).onchange=()=>{page=1;render()}
+ el('Prev').onclick=()=>{page--;render()}
+ el('Next').onclick=()=>{page++;render()}
+ function reset(){
+  const select=el('Symbol'),value=select.value
+  select.replaceChildren(new Option('전체 종목',''),...coins.map(c=>new Option(c,c)))
+  if(coins.includes(value))select.value=value
+  page=1
+ }
+ return {render,reset}
 }
-for(const id of ['obSymbol','obPeriod','obSide'])$(id).onchange=()=>{obPage=1;renderHistory()}
-$('obPrev').onclick=()=>{obPage--;renderHistory()}
-$('obNext').onclick=()=>{obPage++;renderHistory()}
+const histories=[createHistory('ob',false),createHistory('sw',true)]
 
 function refreshBoard(){
  if(!$('ictBoard'))return
@@ -1319,10 +1334,7 @@ function refreshBoard(){
  if(!boardCache.size){
   buildBoard()
   buildCRTBoard()
-  const select=$('obSymbol'),value=select.value
-  select.replaceChildren(new Option('전체 종목',''),...coins.map(c=>new Option(c,c)))
-  if(coins.includes(value))select.value=value
-  obPage=1
+  for(const panel of histories)panel.reset()
   scheduleHistory()
  }
  for(const item of boardCache.values())updateBoardItem(item)

@@ -62,7 +62,8 @@ function weakStage(e){
 // Input consists exclusively of closed candles. Confirm pivots one bar later.
 function scanICTShort(b){
  const entries=[]
- let high,low,s,lastSweep=-1
+ const sweeps=[]
+ let high,low,s
  for(let i=2;i<b.length;i++){
   const a=b[i-2],p=b[i-1],[,,hi,lo,c]=b[i]
   const top=p[2]>a[2]&&p[2]>=hi
@@ -93,13 +94,13 @@ function scanICTShort(b){
   if(high && hi>high.value){
    if(!s && low && low.i>high.i && c<high.value && c>=low.value){
     s={sweep:i,stop:hi,protectedLow:low.value}
-    lastSweep=i
+    sweeps.push({i,level:high.value})
    }
    high=null
   }
   if(low && c<low.value)low=null
  }
- return {entries,pending:s,lastSweep}
+ return {entries,pending:s,sweeps}
 }
 
 function scanICT(b){
@@ -116,9 +117,13 @@ function scanICT(b){
  const entries=short.entries.concat(long.entries.map(restore)).sort((a,b)=>a.i-b.i)
  const pending=[short.pending,long.pending && restore(long.pending)].filter(Boolean)
  // Stage one remains a historical event even if later stages invalidate.
- const i=Math.max(short.lastSweep,long.lastSweep)
- const lastSweep=i<0?null:{i,long:long.lastSweep===i,at:b[i][6]+1}
- return {entries,pending,lastSweep}
+ const sweeps=short.sweeps.map(e=>({...e,bull:false}))
+  .concat(long.sweeps.map(({i,level})=>({i,level:-level,bull:true})))
+  .sort((a,b)=>a.i-b.i)
+  .map(e=>({...e,at:b[e.i][6]+1,close:b[e.i][4]}))
+ const last=sweeps.at(-1)
+ const lastSweep=last?{i:last.i,long:last.bull,at:last.at}:null
+ return {entries,pending,lastSweep,sweeps}
 }
 
 function ictStage(s){
