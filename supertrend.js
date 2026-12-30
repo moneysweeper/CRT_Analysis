@@ -36,70 +36,9 @@ function pair(bars,options={}){
  return [first,second].map(style=>({style,points:calculate(bars,style)}))
 }
 if(typeof document==='undefined')return {calculate,pair}
-const id=s=>document.getElementById(s),box=id('stToggle'),dialog=id('stDialog'),form=id('stForm')
-const key='crt.supertrend.v1'
-let prefs={...defaults},previous=null,segments=[]
-try{
- const saved=JSON.parse(localStorage.getItem(key))
- if(saved){
-  // Migrate a single-line profile without carrying over its old multiplier.
-  if(saved.multiplier2==null)delete saved.multiplier
-  delete saved.upColor2
-  delete saved.downColor2
-  Object.assign(prefs,saved)
- }
-}catch{}
-box.checked=!!prefs.enabled
-function save(){
- prefs.enabled=box.checked
- try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}
- previous=null
- draw()
-}
-const picker=id('stPicker'),preview=id('stPreview')
-function showColor(field,color){
- field.value=color
- field.style.setProperty('--preview',color)
- field.title=color.toUpperCase()
-}
-for(const field of form.querySelectorAll('.stColor')){
- field.onclick=()=>{
-  id('stPickerTitle').textContent=field.getAttribute('aria-label')+' · 256색'
-  openLinePalette(id('stPalette'),field.value,color=>showColor(preview,color))
-  id('stChoose').onclick=()=>{
-   showColor(field,preview.value)
-   picker.close()
-  }
-  picker.showModal()
- }
-}
-id('stBack').onclick=()=>picker.close()
-function populate(values){
- for(const field of form.elements){
-  if(!field.name)continue
-  if(field.type==='button'){showColor(field,values[field.name]);continue}
-  field[field.type==='checkbox'?'checked':'value']=values[field.name]
- }
-}
-function edit(){
- populate(prefs)
- dialog.showModal()
-}
-box.onchange=save
-id('stEdit').onclick=edit
-id('stCancel').onclick=()=>dialog.close()
-id('stReset').onclick=()=>populate(defaults)
-form.onsubmit=e=>{
- e.preventDefault()
- for(const field of form.elements){
-  if(!field.name)continue
-  prefs[field.name]=field.type==='checkbox'?field.checked:field.type==='number'?field.valueAsNumber:field.value
- }
- box.checked=true
- dialog.close()
- save()
-}
-id('mainCanvas').addEventListener('click',e=>{
+let previous=null,segments=[]
+const {prefs,box,edit}=indicatorSettings('st','crt.supertrend.v1',defaults,()=>{previous=null})
+document.getElementById('mainCanvas').addEventListener('click',e=>{
  if(!box.checked)return
  if(segments.some(([x1,y1,x2,y2,width])=>{
   const dx=x2-x1,dy=y2-y1
