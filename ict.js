@@ -120,7 +120,7 @@ function scanICT(b){
  const sweeps=short.sweeps.map(e=>({...e,bull:false}))
   .concat(long.sweeps.map(({i,level})=>({i,level:-level,bull:true})))
   .sort((a,b)=>a.i-b.i)
-  .map(e=>({...e,at:b[e.i][6]+1,close:b[e.i][4]}))
+  .map(e=>({...e,start:b[e.i][0],at:b[e.i][6]+1,close:b[e.i][4]}))
  const last=sweeps.at(-1)
  const lastSweep=last?{i:last.i,long:last.bull,at:last.at}:null
  return {entries,pending,lastSweep,sweeps}
@@ -156,21 +156,27 @@ function ictSteps(e){
  ].filter(([i])=>i!=null)
 }
 
-function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
+function drawICTSteps(setups,sweeps,closed,offset,{ctx,w,h,x,y,line,text}){
  const marks=[]
  ctx.font=desktopTools.matches?'500 11px Pretendard, sans-serif':'11px system-ui'
+ function add(i,label,below,long,priority){
+  if(i<offset)return
+  const px=x(i-offset),py=y(closed[i][below?3:2])
+  const width=Math.ceil(ctx.measureText(label).width)+10
+  const left=Math.max(0,Math.min(w-width,px-width/2))
+  marks.push({px,py,left,width,label,below,long,priority,entry:priority===1})
+ }
+ // Classic step one survives invalidation. Draw it once from the same
+ // event list as the shaded columns, before reserving later steps.
+ for(const {i,bull} of sweeps)add(i,'1 SWEEP',bull,bull,2)
  for(const e of setups){
   for(const [i,label,below] of ictSteps(e)){
-   if(i<offset)continue
-   const px=x(i-offset),py=y(closed[i][below?3:2])
-   const width=Math.ceil(ctx.measureText(label).width)+10
-   const left=Math.max(0,Math.min(w-width,px-width/2))
-   marks.push({px,py,left,width,label,below,long:e.long,entry:i===e.i})
+   if(!e.weak&&label==='1 SWEEP')continue
+   add(i,label,below,e.long,i===e.i?1:0)
   }
  }
- // Reserve entry labels first. Stagger adjacent steps, including simultaneous BOS/FVG.
  const placed=[]
- for(const m of marks.sort((a,b)=>Number(b.entry)-Number(a.entry)||b.px-a.px)){
+ for(const m of marks.sort((a,b)=>b.priority-a.priority||b.px-a.px)){
   const {px,py,left,width,below}=m
   findSlot: for(const down of [below,!below]){
    for(let distance=7;distance<h;distance+=18){
@@ -196,9 +202,16 @@ function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
  }
 }
 
+const ictChartCache=new WeakMap()
 function prepareICT(d,n){
- const closed=d.past||d.closed?d.bars:d.bars.slice(0,-1)
- return {closed,original:scanICT(closed),video:videoICT(closed),offset:d.bars.length-n}
+ const complete=!!(d.past||d.closed)
+ let snapshot=ictChartCache.get(d.bars)
+ if(!snapshot||snapshot.complete!==complete){
+  const closed=complete?d.bars:d.bars.slice(0,-1)
+  snapshot={complete,closed,original:scanICT(closed),video:videoICT(closed)}
+  ictChartCache.set(d.bars,snapshot)
+ }
+ return {...snapshot,offset:d.bars.length-n}
 }
 function shadeICTSweeps({original,offset},ctx,x,step,bottom){
  ctx.save()
@@ -246,7 +259,7 @@ function paintICT({closed,original,video,offset},{ctx,d,w,h,x,y,line,text}){
    line(Math.max(0,x(j-offset)),y(value),right,y(value),e.long?'#36d5bb':'#ff7893',[5,4])
   }
  }
- drawICTSteps(entries.concat(pending),closed,offset,{ctx,w,h,x,y,line,text})
+ drawICTSteps(entries.concat(pending),original.sweeps,closed,offset,{ctx,w,h,x,y,line,text})
  ctx.restore()
 }
 if(typeof module!=='undefined')module.exports=scanICT

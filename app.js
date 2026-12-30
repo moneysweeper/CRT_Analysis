@@ -318,6 +318,7 @@ function render(){
  $('state').innerHTML=(frames[frame]+(d.past?' 과거 · ':d.closed?' 마감 · ':' 진행 · '))+signal(b)
  }else $('state').textContent=busy?'조회 중':'시세 연결 실패'
  clock();draw()
+ scheduleHistory()
 }
 let chartData,chartId=0,loading=false
 function chartBars(){
@@ -1267,14 +1268,19 @@ function createHistory(prefix,isSweep){
   const symbol=el('Symbol').value,period=el('Period').value,side=el('Side').value
   const items=[...boardCache.values()].filter(i=>(isSweep||i.period!=='1d')&&(!symbol||i.c===symbol)&&(!period||i.period===period))
   const entries=[]
+  // Use the displayed series during asynchronous board/chart refreshes.
+  const current=isSweep?chartBars():null
   let failed=0,loading=0
   for(const item of items){
-   if(item.state==='조회 실패')failed++
-   else if(!item[field]||item.state)loading++
-   for(const e of item[field]||[]){
+   const chartSource=current&&!current.past&&item.c===coin&&item.period===display
+   const events=chartSource?prepareICT(current,current.bars.length).original.sweeps:item[field]
+   const state=chartSource?'':item.state
+   if(state==='조회 실패')failed++
+   else if(!events||state)loading++
+   for(const e of events||[]){
     if(e.at<=now-historyWindowMs||e.at>now)continue
     if(side&&e.bull!==(side==='up'))continue
-    entries.push({...e,c:item.c,period:item.period,stale:!!item.state})
+    entries.push({...e,c:item.c,period:item.period,stale:!!state})
    }
   }
   entries.sort((a,b)=>b.at-a.at)
@@ -1294,13 +1300,23 @@ function createHistory(prefix,isSweep){
    row.setAttribute('aria-pressed',e.c===coin)
    row.onclick=()=>{
     selectChartSymbol(e.c)
+    if(isSweep&&display!==e.period&&Array.from($('chart').options).some(o=>o.value===e.period)){
+     $('chart').value=e.period
+     $('chart').onchange()
+    }
     if(desktopTools.matches)document.querySelector('.chartSummary').scrollIntoView()
    }
    row.className='obRow '+(e.bull?'obRise':'obFall')
    row.dataset.period=e.period
    const stamp=new Date(e.at+32400000).toISOString()
    const unit=krx[e.c]?'원':' USDT'
-   const values=[stamp.slice(2,10).replaceAll('-','.')+'  '+stamp.slice(11,16),e.c,frames[e.period],e.bull?'↗ '+rise:'↘ '+fall,
+   let when=stamp.slice(2,10).replaceAll('-','.')+'  '+stamp.slice(11,16)
+   if(isSweep){
+    const start=time(e.start,true),end=time(e.at,true)
+    when=start+' → '+(start.slice(0,5)===end.slice(0,5)?end.slice(6):end)
+    row.title='ICT 1 SWEEP · '+start+' 시작 · '+end+' 확정 (KST)'
+   }
+   const values=[when,e.c,frames[e.period],e.bull?'↗ '+rise:'↘ '+fall,
     isSweep?fmt(e.level,e.c)+' → '+fmt(e.close,e.c)+unit:fmt(e.lo,e.c)+' – '+fmt(e.hi,e.c)+unit,e.stale?'갱신 대기':isSweep?'확정':e.invalid?'무효':'유효']
    for(const text of values){
     const span=document.createElement('span')

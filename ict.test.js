@@ -45,6 +45,6 @@ for(const [rows,isLong] of [[bars,false],[bullish,true]]){
 for(const [rows,bull] of [[bars,false],[bullish,true]]){
  const data=[...rows,...rows].map(([h,l,c],i)=>[i,c,h,l,c,1,(i+1)*1800000-1])
  assert.deepEqual(scan(data).sweeps,[3,13].map(i=>({
-  i,level:bull?8:12,bull,at:(i+1)*1800000,close:bull?9:11
+  i,start:i,level:bull?8:12,bull,at:(i+1)*1800000,close:bull?9:11
  })))
 }
