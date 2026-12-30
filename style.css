@@ -484,6 +484,3 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  #swHistory .obRow{grid-template-columns:minmax(200px,1.7fr) 1fr .7fr .7fr 1.8fr .55fr}
 }
 #swRows .obRow span:first-child{white-space:normal}
-#obRows .obRow span:first-child{display:flex;flex-direction:column;gap:2px;color:#a3b6ce;font-size:11px}
-#obRows time{font-size:13px;font-weight:650;color:#c6e3ff;font-variant-numeric:tabular-nums}
-@media(max-width:420px){#obRows time{font-size:11px}}
