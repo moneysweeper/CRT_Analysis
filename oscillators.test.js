@@ -32,3 +32,13 @@ test('RSI signal uses the last nine valid RSI values including the current candl
   assert.equal(rsiSignal[i],rsi.slice(i-8,i+1).reduce((sum,v)=>sum+v,0)/9)
  }
 })
+test('STC warms up twice, stays bounded and does not use future closes',()=>{
+ const bars=series(Array.from({length:200},(_,i)=>50+Math.sin(i/7)))
+ const opts={fast:23,slow:50,cycle:10,factor:.5}
+ const values=indicators.schaffCycle(bars,opts)
+ assert.equal(values.findIndex(Number.isFinite),67)
+ assert.ok(values.slice(67).every(v=>v>=0&&v<=100))
+ assert.ok(values.some(v=>v>75)&&values.some(v=>v!==null&&v<25))
+ assert.deepEqual(values.slice(0,120),indicators.schaffCycle(bars.slice(0,120),opts))
+ assert.equal(indicators.schaffCycle(series(Array(100).fill(5)),opts).at(-1),0)
+})

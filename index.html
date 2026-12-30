@@ -24,7 +24,7 @@
 <div class="flex"><div class="flex"><button id="toggleCRT" aria-controls="crtPanel" aria-expanded="false" aria-label="CRT 기준봉 차트 열기" title="CRT 기준봉 차트 열기">→</button><h1 id="pair"></h1></div><b id="price"></b></div>
 <div class="flex"><small id="timer"></small><b id="state"></b></div>
 <div id="ohlc"></div>
-<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><div class="stControl"><input type="checkbox" id="stToggle" aria-label="SuperTrend 표시"><button type="button" id="stEdit" aria-haspopup="dialog" title="SuperTrend 설정">SuperTrend</button></div><div class="stControl"><input type="checkbox" id="bbToggle" aria-label="볼린저 표시"><button type="button" id="bbEdit" aria-haspopup="dialog" title="볼린저 밴드 설정">볼린저</button></div><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><label><input type="checkbox" id="rsi"> RSI</label></div></div>
+<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><div class="stControl"><input type="checkbox" id="stToggle" aria-label="SuperTrend 표시"><button type="button" id="stEdit" aria-haspopup="dialog" title="SuperTrend 설정">SuperTrend</button></div><div class="stControl"><input type="checkbox" id="bbToggle" aria-label="볼린저 표시"><button type="button" id="bbEdit" aria-haspopup="dialog" title="볼린저 밴드 설정">볼린저</button></div><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><label><input type="checkbox" id="rsi"> RSI</label><div class="stControl"><input type="checkbox" id="stcToggle" aria-label="STC 표시"><button type="button" id="stcEdit" aria-haspopup="dialog" title="STC 설정">STC</button></div></div></div>
 </div><div class="signalInfo">
 <div id="crtSignalInfo" hidden><button id="crtEdit" type="button">CRT 설정</button> <span id="crtStatus" role="status"></span></div>
 <div id="ictInfo" role="status" hidden></div>
@@ -128,6 +128,23 @@
 </div>
 </fieldset>
 <footer><button type="button" id="stReset">기본값</button><button type="button" id="stCancel">취소</button><button type="submit">적용</button></footer>
+</form></dialog>
+<dialog id="stcDialog" aria-labelledby="stcTitle">
+<form id="stcForm">
+<h2 id="stcTitle">STC · Schaff Trend Cycle</h2>
+<label>단기 EMA<input type="number" name="fast" min="1" max="299" required></label>
+<label>장기 EMA<input type="number" name="slow" min="2" max="300" required></label>
+<label>사이클 기간<input type="number" name="cycle" min="2" max="150" required></label>
+<label>평활 계수<input type="number" name="factor" min="0.01" max="1" step="0.01" required></label>
+<label>상단 기준선<input type="number" name="upper" min="51" max="99" required></label>
+<label>하단 기준선<input type="number" name="lower" min="1" max="49" required></label>
+<fieldset><legend>STC 선 색상 · 256색</legend>
+<div class="stShared"><b>상승</b><button type="button" class="stColor" name="up" aria-label="STC 상승 색상" aria-haspopup="dialog"></button>
+<b>하락</b><button type="button" class="stColor" name="down" aria-label="STC 하락 색상" aria-haspopup="dialog"></button></div>
+</fieldset>
+<label>선 굵기<input type="number" name="width" min="0.5" max="8" step="0.5" required></label>
+<label>선 종류<select name="type"><option value="solid">실선</option><option value="dashed">파선</option><option value="dotted">점선</option></select></label>
+<footer><button type="button" id="stcReset">기본값</button><button type="button" id="stcCancel">취소</button><button type="submit">적용</button></footer>
 </form></dialog>
 <dialog id="bbDialog" aria-labelledby="bbTitle">
 <form id="bbForm">

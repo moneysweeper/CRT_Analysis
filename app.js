@@ -794,10 +794,50 @@ function paintMA(ctx,series,x,y){
  }
  ctx.restore()
 }
+const stcSettings=indicatorSettings('stc','crt.stc.v1',{
+ fast:23,slow:50,cycle:10,factor:.5,upper:75,lower:25,
+ up:'#3dffb6',down:'#ff5c5c',width:2,type:'solid'
+})
+const stcFields=$('stcForm').elements
+function validateSTC(){
+ const invalid=stcFields.fast.valueAsNumber>=stcFields.slow.valueAsNumber
+ stcFields.slow.setCustomValidity(invalid?'장기 EMA를 단기 EMA보다 크게 입력하세요.':'')
+}
+$('stcForm').oninput=validateSTC
+$('stcForm').onreset=()=>stcFields.slow.setCustomValidity('')
+$('stcReset').addEventListener('click',validateSTC)
+$('stcDialog').onclose=()=>stcFields.slow.setCustomValidity('')
+let stcCache
+function stcPaths(bars,n,index,head,format){
+ const p=stcSettings.prefs
+ const params=[p.fast,p.slow,p.cycle,p.factor].join(' · ')
+ if(stcCache?.bars!==bars||stcCache.params!==params){
+  stcCache={bars,params,values:schaffCycle(bars,p)}
+ }
+ const values=stcCache.values,first=bars.length-n
+ head.firstChild.textContent='STC '+params
+ const button=head.lastChild
+ button.textContent='STC '+format(values[first+index])
+ const paths=[]
+ let color=p.up
+ for(let i=1;i<values.length;i++){
+  const v=values[i],prev=values[i-1]
+  if(prev===null)continue
+  if(v!==prev)color=v>prev?p.up:p.down
+  if(i===first+index)button.style.color=color
+  if(i<=first)continue
+  if(paths.at(-1)?.style.color!==color){
+   paths.push({style:{color,width:p.width,type:p.type},points:[[i-first-1,prev]]})
+  }
+  paths.at(-1).points.push([i-first,v])
+ }
+ return paths
+}
 const oscillatorPanels=[
  ['cci','CCI 20',[['cci','CCI','#46dfc0']],[-100,0,100]],
  ['macd','MACD 12 · 26 · 9',[['macd','MACD','#64bcff'],['signal','Signal','#ffc15c']],[0]],
- ['rsi','RSI 14',[['rsi','RSI','#ba94ff'],['rsiSignal','Signal 9','#ffc15c']],[30,50,70]]
+ ['rsi','RSI 14',[['rsi','RSI','#ba94ff'],['rsiSignal','Signal 9','#ffc15c']],[30,50,70]],
+ ['stc','STC',[],[]]
 ].map(([key,title,lines,levels])=>{
  const box=document.createElement('div')
  box.className='oscPanel'
@@ -810,9 +850,17 @@ const oscillatorPanels=[
   line.button.append(value)
   return {...line,id,value}
  })
- const input=$(key)
- input.checked=maPrefs[key+'Enabled']===true
- input.onchange=()=>{maPrefs[key+'Enabled']=input.checked;saveMA()}
+ if(key==='stc'){
+  const button=document.createElement('button')
+  button.type='button'
+  button.setAttribute('aria-haspopup','dialog')
+  button.textContent='STC'
+  button.onclick=stcSettings.edit
+  head.append(button)
+ }
+ const input=key==='stc'?stcSettings.box:$(key)
+ if(key!=='stc')input.checked=maPrefs[key+'Enabled']===true
+ if(key!=='stc')input.onchange=()=>{maPrefs[key+'Enabled']=input.checked;saveMA()}
  plot.onpointermove=e=>{hover=e.offsetX;draw()}
  plot.onpointerleave=()=>{hover=null;draw()}
  return {key,box,plot,series,levels,input}
@@ -820,7 +868,9 @@ const oscillatorPanels=[
 const oscCache=new WeakMap()
 function drawOscillators(){
  const d=chartBars()
- for(const {key,box,plot,series,levels,input} of oscillatorPanels){
+ for(const {key,box,plot,series,levels:baseLevels,input} of oscillatorPanels){
+  const stc=key==='stc'
+  const levels=stc?[stcSettings.prefs.lower,50,stcSettings.prefs.upper]:baseLevels
   box.hidden=!input.checked
   if(box.hidden)continue
   box.style.marginLeft=canvas.offsetLeft+'px'
@@ -829,6 +879,7 @@ function drawOscillators(){
   const ctx=plot.getContext('2d')
   ctx.scale(r,r)
   if(!d||!data[coin]){
+   if(stc)box.firstChild.lastChild.textContent='STC —'
    for(const line of series)line.value.textContent='—'
    continue
   }
@@ -839,8 +890,8 @@ function drawOscillators(){
   const index=hover==null?n-1:Math.min(n-1,Math.max(0,Math.round(hover/step-.6)))
   const format=v=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:key==='macd'?6:2})
   const hist=key==='macd'?values.histogram.slice(-n):[]
-  const difference=key==='macd'?hist:values[key].slice(-n).map(v=>v==null?null:v-colorThresholds[key])
-  const paths=series.map(({id,style,value})=>{
+  const difference=stc?null:key==='macd'?hist:values[key].slice(-n).map(v=>v==null?null:v-colorThresholds[key])
+  const paths=stc?stcPaths(d.bars,n,index,box.firstChild,format):series.map(({id,style,value})=>{
    const visible=values[id].slice(-n)
    value.textContent=format(visible[index])
    if(id===key)value.parentElement.style.color=difference[index]==null?gray:thresholdColor(difference[index])
@@ -849,8 +900,8 @@ function drawOscillators(){
    return {style,points}
   })
   const range=[...levels,...hist.filter(Number.isFinite),...paths.flatMap(l=>l.points.map(p=>p[1]))]
-  const hi=key==='rsi'?100:Math.max(...range)
-  const lo=key==='rsi'?0:Math.min(...range)
+  const hi=stc||key==='rsi'?100:Math.max(...range)
+  const lo=stc||key==='rsi'?0:Math.min(...range)
   const y=v=>hi===lo?H/2:10+(hi-v)/(hi-lo)*(H-20)
   ctx.font='11px Pretendard, sans-serif'
   if(key!=='macd'){
@@ -867,9 +918,12 @@ function drawOscillators(){
    ctx.fillStyle=v>=0?'#38d5b88c':'#ff617e8c'
    ctx.fillRect(x(i)-step*.34,y(0),step*.68,y(v)-y(0))
   })
-  paintMA(ctx,paths.slice(1),x,y)
-  paintThreshold(ctx,paths[0],x,y,difference)
-  if(!paths[0].points.length)ctx.fillText('계산할 봉이 부족합니다',10,H/2-7)
+  if(stc)paintMA(ctx,paths,x,y)
+  else{
+   paintMA(ctx,paths.slice(1),x,y)
+   paintThreshold(ctx,paths[0],x,y,difference)
+  }
+  if(!paths[0]?.points.length)ctx.fillText('계산할 봉이 부족합니다',10,H/2-7)
   if(hover!=null){
    ctx.strokeStyle=gray;ctx.setLineDash([3,3]);ctx.beginPath()
    ctx.moveTo(x(index),0);ctx.lineTo(x(index),H);ctx.stroke()
