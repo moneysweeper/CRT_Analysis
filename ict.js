@@ -196,12 +196,22 @@ function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
  }
 }
 
-function paintICT({ctx,d,n,w,h,x,y,line,text}){
+function prepareICT(d,n){
  const closed=d.past||d.closed?d.bars:d.bars.slice(0,-1)
- const original=scanICT(closed),video=videoICT(closed)
+ return {closed,original:scanICT(closed),video:videoICT(closed),offset:d.bars.length-n}
+}
+function shadeICTSweeps({original,offset},ctx,x,step,bottom){
+ ctx.save()
+ for(const {i,bull} of original.sweeps){
+  if(i<offset)continue
+  ctx.fillStyle=bull?'rgba(45,211,133,.18)':'rgba(255,82,105,.18)'
+  ctx.fillRect(x(i-offset)-step/2,0,step,bottom)
+ }
+ ctx.restore()
+}
+function paintICT({closed,original,video,offset},{ctx,d,w,h,x,y,line,text}){
  const entries=original.entries.concat(video.entries).sort((a,b)=>a.i-b.i)
  const pending=original.pending.concat(video.pending)
- const offset=d.bars.length-n
  const stage=original.pending.map(ictStage).join(' / ')||'고점·저점 스윕 대기'
  const last=entries.at(-1)
  let label=(d.past?'과거 · ':'')+'ICT '+stage

@@ -1014,6 +1014,8 @@ function plot(canvas,reference){
  }
  const market=isStock()||period==="1d"?null:{ctx,edge,first:b[0][0],last:z[0],h,w,y,line,past:d.past}
  if(market)sessionFlow.paint(market)
+ const ictOverlay=!reference&&$('ict').checked&&prepareICT(d,n)
+ if(ictOverlay)shadeICTSweeps(ictOverlay,ctx,x,step,bottom)
  const left=Math.max(0,edge(start)),right=Math.min(w,edge(end))
  const visible=right>left
  ctx.save()
@@ -1077,7 +1079,7 @@ function plot(canvas,reference){
  if($('ob').checked)drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info:reference?null:$('obInfo')})
  if($('fvg').checked)drawGaps({ctx,d,n,w,h,x,y,line,text,pointer})
  if(liq)liquidity.paint(liq,{ctx,w,h,x,y,line,text})
- if(!reference&&$('ict').checked)paintICT({ctx,d,n,w,h,x,y,line,text})
+ if(ictOverlay)paintICT(ictOverlay,{ctx,d,w,h,x,y,line,text})
  if(!reference&&$('crtSignal').checked)paintCRT({ctx,d,n,w,h,x,y,line,text})
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
