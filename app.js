@@ -1310,7 +1310,7 @@ function createHistory(prefix,isSweep){
    row.dataset.period=e.period
    const stamp=new Date(e.at+32400000).toISOString()
    const unit=krx[e.c]?'원':' USDT'
-   let when=stamp.slice(2,10).replaceAll('-','.')+'  '+stamp.slice(11,16)
+   let when=stamp.slice(0,10).replaceAll('-','.')
    if(isSweep){
     const start=time(e.start,true),end=time(e.at,true)
     when=start+' → '+(start.slice(0,5)===end.slice(0,5)?end.slice(6):end)
@@ -1322,6 +1322,13 @@ function createHistory(prefix,isSweep){
     const span=document.createElement('span')
     span.textContent=text
     row.append(span)
+   }
+   if(!isSweep){
+    const confirmed=document.createElement('time')
+    confirmed.dateTime=new Date(e.at).toISOString()
+    confirmed.textContent='확정 '+stamp.slice(11,16)+' KST'
+    row.firstChild.append(confirmed)
+    row.title='오더블록 확정 · '+when+' '+stamp.slice(11,19)+' KST'
    }
    if(!e.invalid&&!e.stale)row.lastChild.className='obActive'
    if(isSweep&&e.invalid&&!e.stale)row.lastChild.className='down'
