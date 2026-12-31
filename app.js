@@ -212,8 +212,8 @@ function selectChartSymbol(c){
  $('coins').querySelector('[data-symbol="'+c+'"]')?.click()
  if(!desktopTools.matches){revealCoin();$('coins').scrollIntoView()}
 }
-function appendSymbolHeaders(header,symbols=coins){
- for(const c of symbols){
+function appendSymbolHeaders(header){
+ for(const c of coins){
   const th=document.createElement('th'),button=document.createElement('button')
   th.scope='col'
   button.type='button'
@@ -226,17 +226,17 @@ function appendSymbolHeaders(header,symbols=coins){
  }
 }
 
-function buildSignalTable(container,symbols,field,title){
+function buildSignalTable(container,field,title){
  const table=document.createElement('table')
  table.setAttribute('aria-label',title)
  const header=table.createTHead().insertRow()
  header.innerHTML='<th scope="col">시간봉</th>'
- appendSymbolHeaders(header,symbols)
+ appendSymbolHeaders(header)
  const body=table.createTBody()
  for(const period of Object.keys(boardPeriods)){
   const row=body.insertRow()
   row.innerHTML='<th scope="row">'+frames[period]+'</th>'
-  for(const c of symbols){
+  for(const c of coins){
    const key=c+period
    if(!boardCache.has(key))boardCache.set(key,{cells:[],c,period})
    const cell=row.insertCell()
@@ -256,7 +256,7 @@ function paintLatestBlock(item){
  if(state||!hit)return
  cell.className=hit.bull?'long-sweep':'short-sweep'
  cell.textContent=(hit.bull?'상승':'하락')+(hit.invalid?' · 무효':'')
- appendSignalAge(cell,hit.at,[c,frames[period],cell.textContent,hit.lo+' ~ '+hit.hi+' USDT'],'확정')
+ appendSignalAge(cell,hit.at,[c,frames[period],cell.textContent,hit.lo+' ~ '+hit.hi+(krx[c]?'원':' USDT')],'확정')
 }
 function signalAge(start,now=Date.now()){
  const minutes=Math.floor((now-start)/60000)
@@ -1192,7 +1192,7 @@ function paintBoardItem(item,bars,message){
  item.state=message||''
  item.crtBars=bars
  paintCRTCell(item)
- if(bars&&(item.obCell||item.period!=='1d')){
+ if(bars){
   item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
  }
  paintLatestBlock(item)
@@ -1361,8 +1361,8 @@ function refreshBoard(){
  if(document.hidden)return
  if(!boardCache.size){
   buildBoard()
-  buildSignalTable($('scan'),coins,'crtCell','CRT 최근 확정 신호')
-  buildSignalTable($('obMatrix'),cryptoCoins,'obCell','암호화폐별 최근 오더블록')
+  buildSignalTable($('scan'),'crtCell','CRT 최근 확정 신호')
+  buildSignalTable($('obMatrix'),'obCell','종목별 최근 오더블록')
   for(const panel of histories)panel.reset()
   scheduleHistory()
  }
