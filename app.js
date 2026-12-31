@@ -264,12 +264,12 @@ function paintCRTCell(item){
  cell.className=hit.above?'short-sweep':'long-sweep'
  appendSignalAge(cell,bars[hit.i][0],[c,frames[period],hit.name])
 }
-function appendSignalAge(cell,start,description){
+function appendSignalAge(cell,start,description,event='시작'){
  const stamp=document.createElement('small')
  stamp.dataset.start=start
  stamp.textContent=signalAge(start)
  cell.append(stamp)
- cell.title=[...description,time(start,true)+' KST 시작'].join(' · ')
+ cell.title=[...description,time(start,true)+' KST '+event].join(' · ')
 }
 
 
@@ -1142,14 +1142,11 @@ document.fonts.ready.then(()=>draw())
 // The board uses the same closed candles as the chart, independent of its checkboxes.
 const boardPeriods={'30m':1800000,'1h':3600000,'4h':14400000,'1d':86400000}
 const boardCache=new Map()
-const strategies=['ICT 롱','ICT 숏','Weak Liquidity 롱','Weak Liquidity 숏']
+const strategies=['ICT SWEEP','Weak Liquidity']
 function latestICTEntries(bars,classic){
- const weak=videoICT(bars)
- // Both scanners return entries in candle order.
- return strategies.map((_,index)=>{
-  const model=index<2?classic:weak
-  return model.entries.findLast(e=>Boolean(e.long)===(index%2===0))
- })
+ // A later invalidation does not erase a previously triggered Telegram event.
+ const sweep=classic.sweeps.at(-1)
+ return [sweep&&{...sweep,long:sweep.bull},videoICT(bars).entries.at(-1)]
 }
 function buildBoard(){
  const table=$('ictBoard').querySelector('table')
@@ -1169,7 +1166,7 @@ function buildBoard(){
     row.append(th)
    }
    const label=document.createElement('th')
-   label.scope='row';label.textContent=name;label.className=i%2?'down':'up';row.append(label)
+   label.scope='row';label.textContent=name;row.append(label)
    for(const c of coins){
     const cell=row.insertCell()
     const key=c+period
@@ -1204,9 +1201,9 @@ function paintBoardItem(item,bars,message){
   cell.textContent=message||'신호 없음'
   if(!hit)return
   const direction=hit.long?'롱':'숏'
-  cell.textContent=i<2?'ICT '+direction:direction+' 반전'
+  cell.textContent=i===0?'ICT '+direction+(hit.invalid?' · 무효':''):direction+' 반전'
   cell.className=hit.long?'bull':'bear'
-  appendSignalAge(cell,confirmed[hit.i][0],[item.c,strategies[i],frames[item.period],'6단계 확정'])
+  appendSignalAge(cell,confirmed[hit.i][6]+1,[item.c,strategies[i],frames[item.period],cell.textContent],'확정')
  })
 }
 async function updateBoardItem(item){
