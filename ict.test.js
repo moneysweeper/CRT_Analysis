@@ -58,3 +58,15 @@ for(const [rows,bull] of [[bars,false],[bullish,true]]){
  assert.equal(after.pending.length,0)
  assert.equal(run(rows).sweeps[0].invalid,false)
 }
+
+for(const step of [1800000,3600000,14400000,86400000]){
+ for(const [rows,bull] of [[bars,false],[bullish,true]]){
+  const series=rows.slice(0,4).concat([bull?[13,5,6]:[15,7,14]])
+   .map(([h,l,c],i)=>[i*step,c,h,l,c,1,(i+1)*step-1])
+  const history=at=>scan(scan.closedBars(series,at)).sweeps
+  assert.equal(history(4*step-1).length,0)
+  assert.equal(history(4*step)[0].at,4*step)
+  assert.equal(history(5*step-1)[0].invalid,false)
+  assert.equal(history(5*step)[0].invalid,true)
+ }
+}

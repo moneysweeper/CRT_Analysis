@@ -1186,7 +1186,9 @@ function paintBoardItem(item,bars,message){
  if(item.period!=='1d'){
   if(bars)item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
  }
- const classic=bars&&!message?scanICT(bars):null
+ const asOf=item.period==='30m'?undefined:stockData[item.c]?.asOf
+ const confirmed=bars&&!message?closedICTBars(bars,asOf):null
+ const classic=confirmed?scanICT(confirmed):null
  if(classic)item.sweeps=classic.sweeps
  scheduleHistory()
  if(!item.cells.length)return
@@ -1194,7 +1196,7 @@ function paintBoardItem(item,bars,message){
   item.lastSweep=classic.lastSweep
   updateSweepColors()
  }
- const entries=classic?latestICTEntries(bars,classic):[]
+ const entries=classic?latestICTEntries(confirmed,classic):[]
  item.cells.forEach((cell,i)=>{
   const hit=entries[i]
   cell.className=''
@@ -1204,7 +1206,7 @@ function paintBoardItem(item,bars,message){
   const direction=hit.long?'롱':'숏'
   cell.textContent=i<2?'ICT '+direction:direction+' 반전'
   cell.className=hit.long?'bull':'bear'
-  appendSignalAge(cell,bars[hit.i][0],[item.c,strategies[i],frames[item.period],'6단계 확정'])
+  appendSignalAge(cell,confirmed[hit.i][0],[item.c,strategies[i],frames[item.period],'6단계 확정'])
  })
 }
 async function updateBoardItem(item){
@@ -1278,7 +1280,7 @@ function createHistory(prefix,isSweep){
    if(state==='조회 실패')failed++
    else if(!events||state)loading++
    for(const e of events||[]){
-    if(e.at<=now-historyWindowMs||e.at>now)continue
+    if(!Number.isFinite(e.at)||e.at<=now-historyWindowMs||e.at>now)continue
     if(side&&e.bull!==(side==='up'))continue
     entries.push({...e,c:item.c,period:item.period,stale:!!state})
    }

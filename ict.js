@@ -197,13 +197,21 @@ function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
  }
 }
 
+// Candles are chronological. The exchange end timestamp is inclusive.
+function closedICTBars(bars,asOf=Date.now()){
+ const cutoff=Math.min(asOf,Date.now())
+ let count=bars.length
+ while(count&&!(Number.isFinite(bars[count-1][6])&&bars[count-1][6]<cutoff))count--
+ return count===bars.length?bars:bars.slice(0,count)
+}
 const ictChartCache=new WeakMap()
 function prepareICT(d,n){
- const complete=!!(d.past||d.closed)
+ // Never promote an unfinished snapshot simply because local time advanced.
+ const available=d.closed?d.bars:d.bars.slice(0,-1)
+ const closed=d.past?d.bars:closedICTBars(available,d.asOf)
  let snapshot=ictChartCache.get(d.bars)
- if(!snapshot||snapshot.complete!==complete){
-  const closed=complete?d.bars:d.bars.slice(0,-1)
-  snapshot={complete,closed,original:scanICT(closed),video:videoICT(closed)}
+ if(!snapshot||snapshot.closed.length!==closed.length){
+  snapshot={closed,original:scanICT(closed),video:videoICT(closed)}
   ictChartCache.set(d.bars,snapshot)
  }
  return {...snapshot,offset:d.bars.length-n}
@@ -261,3 +269,5 @@ if(typeof module!=='undefined')module.exports=scanICT
 if(typeof module!=='undefined')module.exports.steps=ictSteps
 
 if(typeof module!=='undefined')module.exports.video=videoICT
+
+if(typeof module!=='undefined')module.exports.closedBars=closedICTBars
