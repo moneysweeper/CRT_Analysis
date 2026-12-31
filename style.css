@@ -239,7 +239,7 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #ictBoard td{background:#142032;color:#95a6bd}
 #ictBoard .bull{color:var(--green);background:#113630}
 #ictBoard .bear{color:var(--red);background:#391f2e}
-#ictBoard .invalid-sweep{background:#090e16}
+#ictBoard .invalid-sweep{color:#000;background:#090e16}
 #ictBoard tbody tr:hover td{filter:brightness(1.22)}
 
 .watchSlot{position:relative;min-width:0}
