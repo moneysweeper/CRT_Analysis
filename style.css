@@ -240,6 +240,7 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #ictBoard .bull{color:var(--green);background:#113630}
 #ictBoard .bear{color:var(--red);background:#391f2e}
 #ictBoard .invalid-sweep{color:#000;background:#090e16}
+#ictBoard .no-signal{color:#000;background:#000}
 #ictBoard tbody tr:hover td{filter:brightness(1.22)}
 
 .watchSlot{position:relative;min-width:0}

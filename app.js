@@ -1209,7 +1209,7 @@ function paintBoardItem(item,bars,message){
  const entries=classic?latestICTEntries(confirmed,classic):[]
  item.cells.forEach((cell,i)=>{
   const hit=entries[i]
-  cell.className=''
+  cell.className=!hit&&!message?'no-signal':''
   cell.title=''
   cell.textContent=message||'신호 없음'
   if(!hit)return
