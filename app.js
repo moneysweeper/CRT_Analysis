@@ -1216,6 +1216,7 @@ function paintBoardItem(item,bars,message){
   const direction=hit.long?'롱':'숏'
   cell.textContent=i===0?'ICT '+direction+(hit.invalid?' · 무효':''):direction+' 반전'
   cell.className=hit.long?'bull':'bear'
+  if(i===0&&hit.invalid)cell.classList.add('invalid-sweep')
   appendSignalAge(cell,confirmed[hit.i][6]+1,[item.c,strategies[i],frames[item.period],cell.textContent],'확정')
  })
 }
