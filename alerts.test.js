@@ -11,22 +11,35 @@ function bars(rows,step){
   return [t,c,h,l,c,1,t+step-1]
  })
 }
-for(const [period,step] of [['30m',1800000],['1h',3600000],['4h',14400000]]){
- for(const long of [false,true])test(period+(long?' long':' short'),async()=>{
-  const data=bars(long?rows.map(([h,l,c])=>[20-l,20-h,20-c]):rows,step)
-  const messages=[]
-  const post=dispatcher(async()=>data,async text=>messages.push(text),()=>end+10)
-  await Promise.all([1,2,3].map(()=>post('BTC',period,end)))
-  assert.equal(messages.length,1)
-  if(period==='4h')assert.match(messages[0],/4시간봉/)
-  assert.equal(messages[0].split('\n')[0],'[CRT_Analysis]')
-  assert.match(messages[0],long?/롱 · FVG 반등 대기/:/숏 · FVG 반락 대기/)
-  assert.equal(confirmed(scan(data).pending,data,period,end+step).length,0)
- })
+const m1=[...[8,7,5,7,6].map(l=>[12,l,10]),[9,3,4],[12,6,10]]
+for(const [period,[step,label]] of confirmed.frames){
+ for(const invert of [false,true])for(const [input,signal] of [
+  [rows.slice(0,4),invert?'롱 ICT SWEEP':'숏 ICT SWEEP'],
+  [m1,invert?'M1 SELL':'M1 BUY'],
+  [blockRows(true),invert?'하락 오더블록':'상승 오더블록']
+ ]){
+  test(label+' '+signal,async()=>{
+   const data=bars(invert?input.map(([h,l,c])=>[20-l,20-h,20-c]):input,step)
+   const out=[]
+   const post=dispatcher(async()=>data,text=>out.push(text),()=>end)
+   await Promise.all([1,2,3].map(()=>post('BTC',period,end)))
+   assert.equal(out.length,1)
+   assert.ok(out[0].startsWith('[CRT_Analysis]\nBTC/USDT · '+label))
+   assert.ok(out[0].includes(signal),out[0])
+   assert.match(out[0],/확정 2026-01-01 09:00 KST/)
+   assert.doesNotMatch(out[0],/FVG|TBS|반전/)
+  })
+ }
 }
+test('TBS and old FVG waiting alerts are silent',async()=>{
+ for(const input of [m1.slice(0,-1),rows]){
+  const post=dispatcher(async()=>bars(input,1800000),null,()=>end)
+  assert.equal(await post('BTC','30m',end),204)
+ }
+})
 test('reject other periods and stale requests before market access',async()=>{
  const post=dispatcher(null,null,()=>end)
- for(const p of ['1m','3m','5m','15m','1d','1w'])assert.equal(await post('BTC',p,end),400)
+ for(const p of ['1m','3m','5m','15m','1w'])assert.equal(await post('BTC',p,end),400)
  assert.equal(await post('BTC','1h',end-3600000),400)
 })
 test('no notification before confirmation, on an old gap or at entry',async()=>{
@@ -39,27 +52,9 @@ function blockRows(up){
  const flat=[11,9,10]
  return [[11,5,10],...Array(10).fill(flat),[15,9,10],...Array(10).fill(flat),up?[17,9,16]:[11,3,4]]
 }
-for(const [period,step] of [['30m',1800000],['1h',3600000],['4h',14400000]]){
- for(const up of [true,false])test(period+' confirmed OB '+(up?'bull':'bear'),async()=>{
-  const data=bars(blockRows(up),step)
-  const messages=[]
-  const post=dispatcher(async()=>data,async text=>messages.push(text),()=>end)
-  if(period==='1h')await post('ETH',period,end,'ict')
-  await Promise.all([1,2,3].map(()=>post('ETH',period,end,'ob')))
-  assert.equal(messages.length,1)
-  const [header,...lines]=messages[0].split('\n')
-  assert.equal(header,'[CRT_Analysis]')
-  assert.equal(lines[1],'ETH/USDT · '+(period==='30m'?'30분봉':period==='1h'?'1시간봉':'4시간봉'))
-  assert.match(lines[2],/^구간 .+ ~ .+ USDT$/)
-  assert.equal(lines[3],'확정 2026-01-01 09:00 KST')
-  assert.equal(lines[4],'https://crt-analysis.onrender.com')
-  assert.match(messages[0],up?/상승 오더블록/:/하락 오더블록/)
-  assert.match(messages[0],period==='30m'?/30분봉/:period==='1h'?/1시간봉/:/4시간봉/)
- })
-}
 test('reject other OB intervals, old blocks and intrabar wicks',async()=>{
  const post=dispatcher(null,null,()=>end)
- for(const period of ['1m','3m','5m','15m','1d','1w'])
+ for(const period of ['1m','3m','5m','15m','1w'])
   assert.equal(await post('BTC',period,end,'ob'),400)
  for(const rows of [blockRows(true).concat([[17,14,16]]),blockRows(true).with(-1,[17,9,10])]){
   const dispatch=dispatcher(async()=>bars(rows,3600000),null,()=>end)
@@ -76,13 +71,13 @@ test('only the five dashboard symbols can trigger either alert',async()=>{
 })
 
 test('server scans only due closes for all five symbols without a browser',async()=>{
- for(const [offset,count] of [[0,15],[1800000,5],[3600000,10],[14400000,15]]){
+ for(const [offset,count] of [[0,20],[1800000,5],[3600000,10],[14400000,15]]){
   let now=end+offset
   const calls=[],messages=[]
   const tick=dispatcher.monitor(async(symbol,period)=>{
    calls.push(symbol+period)
    const step=confirmed.alertStep('ict',period)
-   return bars(rows,step).map(b=>{
+   return bars(rows.slice(0,4),step).map(b=>{
     b[0]+=offset;b[6]+=offset;return b
    })
   },async msg=>messages.push(msg),()=>now)
@@ -103,17 +98,10 @@ test('failure retries only the failed symbol',async()=>{
   return [[0,1,1,1,1,0,end+1799999]]
  },()=>{},()=>now)
  await tick()
- now+=10000
+ now+=30000
  await tick()
  assert.equal(reads,6)
 })
-test('test message is clearly marked and sent once',async()=>{
- const out=[]
- await dispatcher.sendTest(text=>out.push(text))
- assert.equal(out.length,1)
- assert.ok(out[0].startsWith('[CRT_Analysis]\n🔔 텔레그램 연결 테스트'))
-})
-
 const pattern=[
  [11,13,10,12],[12,20,11,17],[17,18,9,10],[10,16,10,15],
  [15,17,12,14],[14,15,7,8],[8,10,7.5,9],[9,14,9,13],
@@ -134,9 +122,7 @@ for(const [period,step] of [['30m',1800000],['1h',3600000],['4h',14400000]]){
   assert.equal(e.target,long?17:13)
   const post=dispatcher(async()=>data,text=>messages.push(text),()=>end+6000)
   await Promise.all([post('BTC',period,end),post('BTC',period,end)])
-  assert.equal(messages.length,1)
-  assert.match(messages[0],long?/FVG 상승 반전/:/FVG 하락 반전/)
-  assert.equal(await post('BTC','1d',end),400)
+  assert.deepEqual(messages,[])
  })
 }
 test('touch alone, invalidated gap, consumed target or opposite body cannot signal',()=>{

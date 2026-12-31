@@ -28,21 +28,21 @@ test('KRX session boundaries and incomplete data',()=>{
  r.indicators.quote[0].open[r.timestamp.length-2]=null
  assert.equal(bars(r,'4h',end+60000).at(-1).close,10)
 })
-test('KRX OB matches history at the closing auction, retries failed sends, skips daily and stale bars',async()=>{
+test('KRX OB matches history at the closing auction, retries failed sends, includes daily',async()=>{
  const sent=[]
  let fail=true
  const run=stockMonitor(async text=>{
   if(fail){fail=false;throw Error()}
   sent.push(text)
  },async(_,period)=>{
-  const step={'30m':hour/2,'1h':hour,'4h':4*hour}[period]
+  const step={'30m':hour/2,'1h':hour,'4h':4*hour,'1d':24*hour}[period]
   const flat=[11,9,10]
   const prices=[[11,5,10],...Array(10).fill(flat),[15,9,10],...Array(10).fill(flat),[17,9,16]]
   return prices.map(([h,l,c],i)=>[end-(23-i)*step,c,h,l,c,100,end-(22-i)*step-1])
  },()=>end+120000)
  await run();await run();await run()
- assert.equal(sent.length,6)
- for(const name of ['삼성전자','LG전자'])for(const frame of ['30분봉','1시간봉','4시간봉']){
+ assert.equal(sent.length,8)
+ for(const name of ['삼성전자','LG전자'])for(const frame of ['30분봉','1시간봉','4시간봉','일봉']){
   const hits=sent.filter(t=>t.includes(name)&&t.includes(frame))
   assert.equal(hits.length,1)
   assert.match(hits[0],/^\[CRT_Analysis\].*상승 오더블록 확정.*15:30 KST/s)

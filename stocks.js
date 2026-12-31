@@ -1,6 +1,5 @@
-const {blockHistory}=require('./order-block')
+const {notification}=require('./alerts')
 const companies={'005930.KS':'삼성전자','066570.KS':'LG전자'}
-const labels={'30m':'30분봉','1h':'1시간봉','4h':'4시간봉'}
 const hour=3600000,day=24*hour,close=6.5*hour
 // 09:00 Korea = 00:00 UTC. Yahoo may append a non-aligned live quote.
 async function yahoo(symbol,daily){
@@ -61,6 +60,7 @@ function stockMonitor(send,read=(symbol,period)=>require('./kis').alertBars(symb
   const periods=['30m']
   if(offset%hour===0||offset===close)periods.push('1h')
   if(offset===4*hour||offset===close)periods.push('4h')
+  if(offset===close)periods.push('1d')
   busy=true
   try{
    for(const [symbol,name] of Object.entries(tracked)){
@@ -70,12 +70,8 @@ function stockMonitor(send,read=(symbol,period)=>require('./kis').alertBars(symb
      try{
       const rows=await read(symbol,period)
       if(rows.at(-1)?.[6]+1!==end)continue
-      const events=blockHistory(rows,now).filter(e=>e.at===end)
-      if(events.length){
-       const lines=events.map(e=>(e.bull?'🟢 상승':'🔴 하락')+' 오더블록 확정\n구간 '+e.lo.toLocaleString('ko-KR')+' ~ '+e.hi.toLocaleString('ko-KR')+'원')
-       const stamp=new Date(end+9*hour).toISOString().slice(0,16).replace('T',' ')
-       await send(['[CRT_Analysis]',name+' ('+symbol+') · '+labels[period],...lines,'확정 '+stamp+' KST','https://crt-analysis.onrender.com/kis'].join('\n'))
-      }
+      const message=notification(rows,end,period,name+' ('+symbol+')',true)
+      if(message)await send(message)
       done.set(key,end)
      }catch{console.warn('Stock alert retry',symbol,period)}
     }
