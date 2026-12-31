@@ -689,6 +689,7 @@ function lineControl(period,label,defaultColor,legend){
   type:Object.hasOwn(maDashes,saved.type)?saved.type:'solid'
  }
  // Keep storage keys stable even when two lines use the same period.
+ if(isMA)style.visible=saved.visible!==false
  if(isMA)style.period=Number.isInteger(saved.period)&&saved.period>=1&&saved.period<=310?saved.period:period
  maPrefs[period]=style
  function swatch(){
@@ -705,6 +706,10 @@ function lineControl(period,label,defaultColor,legend){
   $('maPeriodGroup').hidden=!isMA
   $('maPeriodGroup').disabled=!isMA
   if(isMA){
+   averages.forEach(({style},i)=>{
+    maChecks[i].checked=style.visible
+    maChecks[i].nextSibling.textContent='MA '+style.period
+   })
    const unit=display==='1d'?'일':'봉'
    $('maPeriodLabel').textContent='기간 ('+frames[display]+' 차트)'
    $('maPeriod').replaceChildren(...maChoices.map(v=>new Option(v+unit,v)),new Option('직접 입력','custom'))
@@ -724,6 +729,10 @@ function lineControl(period,label,defaultColor,legend){
   $('maType').value=style.type
   $('maForm').onsubmit=e=>{
    e.preventDefault()
+   if(isMA)averages.forEach(({style,button},i)=>{
+    style.visible=maChecks[i].checked
+    button.classList.toggle('maOff',!style.visible)
+   })
    if(isMA)style.period=$('maPeriod').value==='custom'?$('maCustom').valueAsNumber:Number($('maPeriod').value)
    Object.assign(style,{color:automatic?style.color:$('maColor').value,width:Number($('maWidth').value),type:$('maType').value})
    swatch()
@@ -736,6 +745,15 @@ function lineControl(period,label,defaultColor,legend){
 }
 const averages=maPeriods.map((period,i)=>lineControl(period,'MA '+period,
  ['#ffcf54','#46ceff','#f283bc','#ac96ff'][i],$('maLegend')))
+const maChecks=averages.map(({button,style},i)=>{
+ const label=document.createElement('label'),check=document.createElement('input')
+ check.type='checkbox'
+ check.setAttribute('aria-label',(i+1)+'번째 이동평균선 표시')
+ label.append(check,document.createElement('span'))
+ $('maVisibility').append(label)
+ button.classList.toggle('maOff',!style.visible)
+ return check
+})
 function saveMA(){
  maPrefs.enabled=$('ma').checked
  try{localStorage.setItem(maKey,JSON.stringify(maPrefs))}catch{}
@@ -744,7 +762,13 @@ function saveMA(){
 $('ma').onchange=saveMA
 $('maCancel').onclick=()=>$('maDialog').close()
 function movingAverages(bars,n,scaled){
- return averages.map(({button,style})=>{
+ return averages.filter(({button,style})=>{
+  if(!style.visible){
+   button.classList.remove('shortHistory')
+   button.title='숨김 · 클릭하여 표시 설정'
+  }
+  return style.visible
+ }).map(({button,style})=>{
   const {period}=style
   const points=[]
   const first=bars.length-n

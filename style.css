@@ -484,3 +484,10 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 
 #swRows [data-period="1d"]{--period-color:#51deb3}
 #obMatrix button{width:100%}
+#maLegend button.maOff{opacity:.6;text-decoration:line-through}
+#maVisibility{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border:0;padding:0;margin:0;min-width:0}
+#maVisibility legend{font-size:13px;color:var(--muted)}
+#maForm #maVisibility label{cursor:pointer;justify-content:center;gap:5px;background:#142032;border:1px solid #354862;border-radius:7px;padding:8px 0;font-size:12px;margin-top:6px}
+#maVisibility label:has(:checked){color:var(--green);border-color:#32776f}
+#maVisibility input{accent-color:var(--green);margin:0}
+@media(max-width:440px){#maVisibility{grid-template-columns:repeat(2,1fr)}}
