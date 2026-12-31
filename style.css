@@ -65,7 +65,7 @@ canvas{height:370px}
 }
 
 aside{line-height:1.2;padding-block:8px}
-#scan button{min-height:24px}
+:is(#scan,#obMatrix) button{min-height:24px}
 .obTools{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .overlays label{white-space:nowrap;font-size:13px;color:#bcc7d9;cursor:pointer}
 #range,#fvg,#ob{accent-color:#36d5bb;vertical-align:middle;margin:0}
@@ -115,7 +115,7 @@ aside{line-height:1.2;padding-block:8px}
   gap:4px 40px;
   padding-block:16px;
  }
- #scan{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+ :is(#scan,#obMatrix){display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
  .layout .calc{grid-area:3/1}
 }
 
@@ -212,23 +212,23 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #ohlc>span:nth-child(3){color:#f5c76b}
 #ohlc>span:nth-child(4){color:#c4aaff}
 #ohlc>span:nth-child(5){color:#79c6ff}
-#scan{display:block}
-#scan table{width:100%;table-layout:fixed;border-spacing:4px 3px;text-align:center;font-size:clamp(12px,1vw,14px);color:#afbed3}
-#scan th{font-weight:600}
-#scan td,#scan button{background:#152133;border-radius:6px;height:32px;white-space:nowrap}
-#scan button{justify-content:center;color:#e1ebfa;font-weight:650}
+:is(#scan,#obMatrix){display:block}
+:is(#scan,#obMatrix) table{width:100%;table-layout:fixed;border-spacing:4px 3px;text-align:center;font-size:clamp(12px,1vw,14px);color:#afbed3}
+:is(#scan,#obMatrix) th{font-weight:600}
+:is(#scan,#obMatrix) td,:is(#scan,#obMatrix) button{background:#152133;border-radius:6px;height:32px;white-space:nowrap}
+:is(#scan,#obMatrix) button{justify-content:center;color:#e1ebfa;font-weight:650}
 #ictBoard thead th:nth-child(n+3){padding:0}
 #ictBoard thead button{width:100%;min-height:34px;padding:7px 3px;color:#e1ebfa;font-weight:650;white-space:normal;overflow-wrap:anywhere;border-radius:5px}
-#scan button[aria-pressed=true],#ictBoard thead button[aria-pressed=true]{color:#ffce50;box-shadow:inset 0 -2px #ffce50}
-#scan .long-sweep{background:#113630;color:var(--green);font-weight:650}
-#scan .short-sweep{background:#391f2e;color:var(--red);font-weight:650}
-#scan .both{color:#ffce50}
-#ictBoard{
+:is(#scan,#obMatrix) button[aria-pressed=true],#ictBoard thead button[aria-pressed=true]{color:#ffce50;box-shadow:inset 0 -2px #ffce50}
+:is(#scan,#obMatrix) .long-sweep{background:#113630;color:var(--green);font-weight:650}
+:is(#scan,#obMatrix) .short-sweep{background:#391f2e;color:var(--red);font-weight:650}
+:is(#scan,#obMatrix) .both{color:#ffce50}
+:is(#ictBoard,#obLatest){
  grid-column:1/-1;margin:0 20px 20px;padding:14px;
  background:var(--panel);border:1px solid #304963;border-radius:14px
 }
-#ictBoard h2{display:inline-block;border-left:4px solid #7abaff;padding-left:9px}
-#ictBoard p{display:inline;margin-left:14px;font-size:12px;color:var(--muted)}
+:is(#ictBoard,#obLatest) h2{display:inline-block;border-left:4px solid #7abaff;padding-left:9px}
+:is(#ictBoard,#obLatest) p{display:inline;margin-left:14px;font-size:12px;color:var(--muted)}
 #ictBoard table{width:100%;table-layout:fixed;border-spacing:4px;margin-top:9px;font-size:clamp(12px,.88vw,14px)}
 #ictBoard th,#ictBoard td{text-align:center;white-space:nowrap;padding:7px 0;border-radius:5px}
 #ictBoard thead th{background:#1b2a40}
@@ -265,12 +265,12 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #slotDelete{margin-right:auto;color:var(--red)}
 #slotSave{background:var(--green);color:#081f1e;font-weight:700}
 #slotSave:disabled{opacity:.4}
-#scan{overflow-x:auto}
-#scan table{min-width:calc(68px * 8)}
-#scan th{min-width:68px}
-#ictBoard{min-width:0;overflow-x:auto}
+:is(#scan,#obMatrix){overflow-x:auto}
+:is(#scan,#obMatrix) table{min-width:calc(68px * 8)}
+:is(#scan,#obMatrix) th{min-width:68px}
+:is(#ictBoard,#obLatest){min-width:0;overflow-x:auto}
 #ictBoard table:has(tr>:nth-child(10)){min-width:1050px}
-#scan table:has(tr>:nth-child(9)){min-width:790px}
+:is(#scan,#obMatrix) table:has(tr>:nth-child(9)){min-width:790px}
 
 #maLegend:not([hidden]){position:absolute;top:3px;right:10px;display:flex;gap:5px}
 #maLegend:not([hidden]) + #mainCanvas{margin-top:32px;height:calc(100% - 32px)}
@@ -350,20 +350,20 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  #maForm button,#slotDialog button{min-width:64px;min-height:42px}
  :is(#maPalette,#stPalette){gap:2px}
  .layout aside{padding:0;background:none;border:0}
- .layout .sweepCard,#ictBoard,:is(#obHistory,#swHistory){display:block;margin:0 8px 12px;border:1px solid #293c55;background:var(--panel);border-radius:14px;padding:13px 11px}
+ .layout .sweepCard,:is(#ictBoard,#obLatest),:is(#obHistory,#swHistory){display:block;margin:0 8px 12px;border:1px solid #293c55;background:var(--panel);border-radius:14px;padding:13px 11px}
  #ictBoard[hidden]{display:none}
  .calc{background:#10322f;border-color:#20514c;padding:10px}
  h2{font-size:16px;margin:0 0 8px}
- #scan table,#ictBoard table{width:max-content;min-width:100%;table-layout:auto;border-spacing:3px}
- #scan th,#ictBoard th,#ictBoard td{min-width:82px;font-size:12px;max-width:122px}
- #scan button{padding:0 5px;white-space:normal;line-height:1.2;overflow-wrap:anywhere}
- #scan tr th:first-child,#ictBoard th[scope=rowgroup],#ictBoard thead th:first-child,#ictBoard th[scope=row],#ictBoard thead th:nth-child(2){position:sticky;left:0;background:#172538;z-index:1;box-shadow:0 0 0 3px var(--panel);min-width:52px}
+ :is(#scan,#obMatrix) table,#ictBoard table{width:max-content;min-width:100%;table-layout:auto;border-spacing:3px}
+ :is(#scan,#obMatrix) th,#ictBoard th,#ictBoard td{min-width:82px;font-size:12px;max-width:122px}
+ :is(#scan,#obMatrix) button{padding:0 5px;white-space:normal;line-height:1.2;overflow-wrap:anywhere}
+ :is(#scan,#obMatrix) tr th:first-child,#ictBoard th[scope=rowgroup],#ictBoard thead th:first-child,#ictBoard th[scope=row],#ictBoard thead th:nth-child(2){position:sticky;left:0;background:#172538;z-index:1;box-shadow:0 0 0 3px var(--panel);min-width:52px}
  #ictBoard th[scope=rowgroup],#ictBoard thead th:first-child{min-width:52px;width:52px;white-space:normal}
  #ictBoard th[scope=row],#ictBoard thead th:nth-child(2){left:55px;width:96px;min-width:96px;white-space:normal}
  #ictBoard th[scope=col]{white-space:normal;overflow-wrap:anywhere}
- #ictBoard p{display:block;margin:0 0 6px}
- .ictScroll,#scan{overflow-x:auto;overscroll-behavior-x:contain}
- #sweepTitle:after,#ictBoard h2:after{content:"좌우로 보기 ↔";margin-left:12px;color:var(--muted);font-size:11px;font-weight:500}
+ :is(#ictBoard,#obLatest) p{display:block;margin:0 0 6px}
+ .ictScroll,:is(#scan,#obMatrix){overflow-x:auto;overscroll-behavior-x:contain}
+ #sweepTitle:after,:is(#ictBoard,#obLatest) h2:after{content:"좌우로 보기 ↔";margin-left:12px;color:var(--muted);font-size:11px;font-weight:500}
  :is(#obTitle,#swTitle){font-size:16px}
  .obFilters select,.obFoot button{min-height:38px}
 }
@@ -424,9 +424,9 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 .layout aside .crtHeading h2{margin:0;padding:10px 0;background:none;border:0}
 .layout .crtHeading .calc{margin:0;padding:5px 10px;font-size:12px}
 .sweepCard p{margin:0 0 8px;font-size:12px;color:#a3b6ce}
-#scan table{table-layout:auto}
-#scan td{height:46px;min-width:88px;font-size:13px}
-#scan td small,#ictBoard td small{display:block;margin-top:3px;font-size:11px;font-weight:500;color:#bbcbdf;font-variant-numeric:tabular-nums}
+:is(#scan,#obMatrix) table{table-layout:auto}
+:is(#scan,#obMatrix) td{height:46px;min-width:88px;font-size:13px}
+:is(#scan,#obMatrix) td small,#ictBoard td small{display:block;margin-top:3px;font-size:11px;font-weight:500;color:#bbcbdf;font-variant-numeric:tabular-nums}
 #cisdInfo{white-space:pre-line;font-size:12px;line-height:1.55;word-break:keep-all;color:#c4ccf6;padding:4px 0}
 .stControl{display:flex;align-items:center;gap:4px;white-space:nowrap}
 :is(#stEdit,#bbEdit,#stcEdit){font-size:13px;font-weight:600;padding:5px 0}
@@ -480,3 +480,4 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 }
 
 #swRows [data-period="1d"]{--period-color:#51deb3}
+#obMatrix button{width:100%}

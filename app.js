@@ -212,8 +212,8 @@ function selectChartSymbol(c){
  $('coins').querySelector('[data-symbol="'+c+'"]')?.click()
  if(!desktopTools.matches){revealCoin();$('coins').scrollIntoView()}
 }
-function appendSymbolHeaders(header){
- for(const c of coins){
+function appendSymbolHeaders(header,symbols=coins){
+ for(const c of symbols){
   const th=document.createElement('th'),button=document.createElement('button')
   th.scope='col'
   button.type='button'
@@ -226,25 +226,37 @@ function appendSymbolHeaders(header){
  }
 }
 
-function buildCRTBoard(){
+function buildSignalTable(container,symbols,field,title){
  const table=document.createElement('table')
- table.setAttribute('aria-label','CRT 최근 확정 신호')
+ table.setAttribute('aria-label',title)
  const header=table.createTHead().insertRow()
  header.innerHTML='<th scope="col">시간봉</th>'
- appendSymbolHeaders(header)
+ appendSymbolHeaders(header,symbols)
  const body=table.createTBody()
  for(const period of Object.keys(boardPeriods)){
   const row=body.insertRow()
   row.innerHTML='<th scope="row">'+frames[period]+'</th>'
-  for(const c of coins){
+  for(const c of symbols){
    const key=c+period
    if(!boardCache.has(key))boardCache.set(key,{cells:[],c,period})
    const cell=row.insertCell()
    cell.textContent='조회 중'
-   boardCache.get(key).crtCell=cell
+   boardCache.get(key)[field]=cell
   }
  }
- $('scan').replaceChildren(table)
+ container.replaceChildren(table)
+}
+function paintLatestBlock(item){
+ const {obCell:cell,state,events,c,period}=item
+ if(!cell)return
+ const hit=events?.at(-1)
+ cell.className=''
+ cell.title=''
+ cell.textContent=state||'발생 없음'
+ if(state||!hit)return
+ cell.className=hit.bull?'long-sweep':'short-sweep'
+ cell.textContent=(hit.bull?'상승':'하락')+(hit.invalid?' · 무효':'')
+ appendSignalAge(cell,hit.at,[c,frames[period],cell.textContent,hit.lo+' ~ '+hit.hi+' USDT'],'확정')
 }
 function signalAge(start,now=Date.now()){
  const minutes=Math.floor((now-start)/60000)
@@ -301,7 +313,7 @@ function render(){
  const scroll=$('coins').scrollLeft
  buttons('coins',labels,coins.indexOf(coin),select)
  renderSlots()
- for(const button of document.querySelectorAll('#scan thead button, #ictBoard thead button, :is(#obRows,#swRows) button[data-symbol]')){
+ for(const button of document.querySelectorAll('#scan thead button, #obMatrix thead button, #ictBoard thead button, :is(#obRows,#swRows) button[data-symbol]')){
   button.setAttribute('aria-pressed',button.dataset.symbol===coin)
  }
  if(scroll)$('coins').scrollLeft=scroll
@@ -391,7 +403,7 @@ function updateSweepColors(now=Date.now()){
 function clock(){
  const now=Date.now()
  updateSweepColors(now)
- for(const stamp of document.querySelectorAll('#scan small[data-start],#ictBoard small[data-start]')){
+ for(const stamp of document.querySelectorAll('#scan small[data-start],#obMatrix small[data-start],#ictBoard small[data-start]')){
   const age=signalAge(Number(stamp.dataset.start),now)
   if(stamp.textContent!==age)stamp.textContent=age
  }
@@ -1180,9 +1192,10 @@ function paintBoardItem(item,bars,message){
  item.state=message||''
  item.crtBars=bars
  paintCRTCell(item)
- if(item.period!=='1d'){
-  if(bars)item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
+ if(bars&&(item.obCell||item.period!=='1d')){
+  item.events=blockHistory(bars).filter(e=>e.at>bars[Math.max(0,bars.length-300)][0])
  }
+ paintLatestBlock(item)
  const asOf=item.period==='30m'?undefined:stockData[item.c]?.asOf
  const confirmed=bars&&!message?closedICTBars(bars,asOf):null
  const classic=confirmed?scanICT(confirmed):null
@@ -1347,7 +1360,8 @@ function refreshBoard(){
  if(document.hidden)return
  if(!boardCache.size){
   buildBoard()
-  buildCRTBoard()
+  buildSignalTable($('scan'),coins,'crtCell','CRT 최근 확정 신호')
+  buildSignalTable($('obMatrix'),cryptoCoins,'obCell','암호화폐별 최근 오더블록')
   for(const panel of histories)panel.reset()
   scheduleHistory()
  }
