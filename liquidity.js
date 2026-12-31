@@ -1,174 +1,166 @@
-// Adapted from moneysweeper/turtlesoup index.html, Liquidity tab.
+// Prices use the chart's [time, open, high, low, close, volume, inclusiveEnd] rows.
 const liquidity=(()=>{
-function priceGaps(bars){
-  const gaps=[]
-  for(let i=2;i<bars.length;i++){
-    const a=bars[i-2],b=bars[i]
-    const d=b.l>a.h?1:b.h<a.l?-1:0
-    if(!d)continue
-    const lo=d>0?a.h:b.h,hi=d>0?b.l:a.l
-    const z={i,d,lo,hi}
-    for(let k=i+1;k<bars.length;k++){
-      const r=bars[k]
-      if(d>0?r.l<=hi:r.h>=lo)z.touch??=k
-      if(d>0?r.l<=lo:r.h>=hi){z.fill=k;break}
-    }
-    gaps.push(z)
-  }
-  return gaps
-}
-function extreme(rows,d){return d>0?Math.min(...rows.map(b=>b.l)):Math.max(...rows.map(b=>b.h))}
-function inversions(rows){
-  const flips=[]
-  for(const z of priceGaps(rows)){
-    if(z.fill==null)continue
-    for(let i=z.fill;i<rows.length;i++){
-      if(z.d>0?rows[i].c<z.lo:rows[i].c>z.hi){
-        flips.push({...z,flip:i,d:-z.d})
-        break
-      }
-    }
-  }
-  return flips.sort((a,b)=>a.flip-b.flip)
-}
-// Track the opening price of the opposing delivery leg. A sweep can
-// qualify a single candle; otherwise require a multi-candle leg.
-function deliveryShifts(rows,n){
- const signals=[]
- for(const d of [1,-1]){
-  let level,watch,run
-  for(let i=0;i<rows.length;i++){
-   const b=rows[i],edge=d>0?b.l:b.h
-   if(i>=2*n){
-    const j=i-n,p=extreme([rows[j]],d)
-    if(rows.slice(j-n,i+1).every((r,k)=>k===n||d*(extreme([r],d)-p)>0))level=p
-   }
-   const sweep=level!=null&&d*(edge-level)<0
-   if(sweep)level=null
-   const body=d*(b.c-b.o)
-   if(body<0){
-    run??={k:i,v:b.o,d}
-    if(!watch||(!watch.swept&&run.k!==watch.k)||d*(edge-watch.edge)<0||sweep){
-     watch={...run,edge,swept:sweep||(run.k===watch?.k&&watch.swept)}
-    }
-   }else{
-    if(watch&&d*(edge-watch.edge)<0)watch.edge=edge
-    run=null
-   }
-   if(!watch)continue
-   if(sweep)watch.swept=true
-   if(body<0&&i>watch.k&&run.k===watch.k)watch.multi=true
-   if(d*(b.c-watch.v)>0){
-    if(body>0&&d*(b.o-watch.v)<=0&&(watch.swept||watch.multi)){
-     signals.push({...watch,i,t:b.t})
-    }
-    watch=null
-   }
-  }
+const defaults={tf:'1h',n:3,depth:50,k:2,premium:true,gapTicks:1,buffer:0,midTest:true,expiry:500,marks:true}
+const teal='#00897b',red='#d84356',blue='#287bc1',gold='#bb7900'
+function pivot(rows,i,n,col){
+ if(i<2*n)return
+ const value=rows[i-n][col],sign=col===2?1:-1
+ for(let j=i-2*n;j<=i;j++){
+  const diff=(rows[j][col]-value)*sign
+  if(diff>0||j>i-n&&diff===0)return
  }
- return signals.sort((a,b)=>a.i-b.i)
+ return value
 }
-function context(s,bars,base,flips){
- const {i,d,edge}=s,b=bars[i],prior=bars.slice(Math.max(0,i-14),i)
- const avg=prior.reduce((sum,r)=>sum+r.h-r.l,0)/prior.length
- const body=Math.abs(b.c-b.o)
- const strong=body>=avg&&body>=.6*(b.h-b.l)
- // Only use higher timeframe levels already known at the start of the leg.
- const ref=base.findLast(r=>r[6]<bars[s.k].openTime)
- const aligned=ref?d*(ref[4]-ref[1])>0:null
- const key=ref?Math.abs(edge-ref[d>0?3:2])<=avg*.5:null
- const target=resting(bars.slice(0,i+1),3,-d).find(p=>d*(p.v-b.c)>0)?.v
- const room=target==null?null:d*(target-b.c)>=avg
- const confluent=flips.some(z=>z.d===d&&z.flip>=s.k&&z.flip<=i)
- const checks=[['스윕',s.swept],['강한 몸통',strong],['상위 고저점',key],['상위 방향',aligned],['목표 여유',room],['IFVG',confluent]]
- return {target,checks,high:checks.slice(0,5).every(([,ok])=>ok)}
-}
-function resting(rows,n,d){
-  const out=[]
-  for(let j=n;j<rows.length-n;j++){
-    const v=extreme([rows[j]],d)
-    if(rows.slice(j-n).every((r,k)=>k===n||d*(extreme([r],d)-v)>0))out.push({j,v})
+function structure(rows,{n,depth}){
+ let lastLow,base,ceiling,pull,origin
+ return rows.map((row,i)=>{
+  const ph=pivot(rows,i,n,2),pl=pivot(rows,i,n,3)
+  if(ph!=null&&lastLow!=null){
+   ceiling=ph;base=lastLow;pull=Infinity
+   for(let j=i-n+1;j<=i;j++){
+    if(rows[j][3]<=pull){pull=rows[j][3];origin=rows[j][0]}
+   }
   }
-  return out.sort((a,b)=>d*(b.v-a.v))
-}
-// A remaining high must have displaced a prior low, and vice versa.
-function qualified(rows,n,d){
-  const pivots=[]
-  for(let i=n;i<rows.length-n;i++){
-    const v=extreme([rows[i]],-d)
-    if(rows.slice(i-n,i+n+1).every((r,k)=>k===n||d*(extreme([r],-d)-v)<0))pivots.push({i,v})
+  if(pl!=null)lastLow=pl
+  if(ceiling==null)return
+  if(pull<=base){ceiling=undefined;return}
+  if(row[4]>ceiling){
+   const event={valid:pull<=ceiling-(ceiling-base)*depth/100,ceiling,pull,origin}
+   ceiling=undefined
+   return event
   }
-  return resting(rows,n,d).filter(({j})=>{
-    const p=pivots.findLast(p=>p.i+n<=j)
-    return p&&rows.slice(j+1).some(r=>d*(r.c-p.v)>0)
-  })
+  if(row[3]<pull){pull=row[3];origin=row[0]}
+ })
 }
-function closed(d){
- return (d.past||d.closed?d.bars:d.bars.slice(0,-1)).map(([openTime,o,h,l,c,volume,end])=>
-  ({openTime,o,h,l,c,volume,t:end==null?openTime+900000:end+1}))
-}
-function overlay(d,n,base=[]){
- const bars=closed(d),start=d.bars.length-n
- const flips=inversions(bars)
- const events=flips.filter(z=>z.flip>=start).slice(-5)
- const shifts=deliveryShifts(bars,3).filter(s=>s.i>=start).slice(-4)
- for(const s of shifts){
-  Object.assign(s,context(s,bars,base,flips))
-  s.nextOpen=d.bars[s.i+1]?.[1]
+function analyze(rows,upper,tick,settings={}){
+ const o={...defaults,...settings},events=structure(upper,o)
+ let gaps=[],peak,bottom,idm,top,bot,broken,start,born,flip,phase=0,bias=0
+ let j=-1,running,idx=-1
+ const result=[]
+ for(let i=0;i<rows.length;i++){
+  const [time,open,high,low,close]=rows[i]
+  const above=[],below=[],alerts=[]
+  while(j+1<upper.length&&upper[j+1][0]<=time)j++
+  // security(..., [1], lookahead_on): only the previous completed interval.
+  const changed=j!==idx
+  const event=changed&&idx>=0?events[j-1]:null
+  const previous=running
+  running=changed?high:Math.max(running??high,high)
+  idx=j
+  if(event&&!event.valid)above.push(o.depth+'% 조건 미달')
+  if(event?.valid){
+   phase=1;born=i;start=event.origin;bias=0
+   peak=Math.max(previous??high,high);bottom=event.pull;broken=event.ceiling
+   idm=top=bot=undefined
+   below.push('① BOS 확정');alerts.push('BOS')
+  }
+  const ssl=low<=bottom,bsl=phase>=2&&high>=peak
+  if(phase&&(i-born>=o.expiry||ssl||bsl)){
+   above.push(ssl&&bsl?'양쪽 도달':ssl?'SSL 도달':bsl?'BSL 도달':'기간 만료')
+   alerts.push('범위 종료');phase=bias=0
+  }
+  if(phase===1){
+   peak=Math.max(peak,high)
+   const mid=(peak+bottom)/2,p=pivot(rows,i,o.k,3)
+   if(o.premium&&idm<mid)idm=undefined
+   if(p!=null&&i-o.k>=born&&p>bottom&&(!o.premium||p>=mid)){
+    idm=p;above.push('② IDM 형성')
+   }
+   top=bot=undefined
+   for(let a=gaps.length-1;a>=0;a--){
+    const g=gaps[a]
+    if(g.time<start)break
+    if(g.lo>=bottom&&(idm==null||g.hi<=idm)){top=g.hi;bot=g.lo;break}
+   }
+   if(idm!=null&&low<idm){
+    phase=2;below.push('③ IDM 이탈 · CTR 확정');alerts.push('CTR 확정')
+   }
+  }
+  const buffer=tick*o.buffer
+  if(phase>=2&&phase<=4&&top!=null){
+   const center=(top+bot)/2,overlap=low<=top&&high>=bot
+   if(phase===2&&overlap){phase=3;below.push('④ FVG 접촉');alerts.push('FVG 접촉')}
+   if(phase<=3){
+    if(close<bot-buffer){
+     phase=4;flip=i;above.push('⑤ IFVG 전환');alerts.push('IFVG 전환')
+    }else if(phase===3&&overlap&&(!o.midTest||low<=center)&&close>center&&close>open){
+     phase=5;bias=1;below.push('⑤ 지지 ↑ BSL');alerts.push('상승 반응')
+    }
+   }else if(i>flip){
+    if(close>top){phase=6;above.push('IFVG 무효')}
+    else if(overlap&&(!o.midTest||high>=center)&&close<center&&close<open){
+     phase=5;bias=-1;above.push('⑥ 저항 ↓ SSL');alerts.push('하락 반응')
+    }
+   }
+  }
+  // Test the previous inventory first, including gaps broken on this close.
+  gaps=gaps.filter(g=>close>=g.lo-buffer)
+  if(i>=2&&low-rows[i-2][2]+Number.EPSILON*low>=o.gapTicks*tick){
+   gaps.push({hi:low,lo:rows[i-2][2],time:rows[i-2][0]})
+   if(gaps.length>100)gaps.shift()
+  }
+  const fixed=phase>=2,zone=phase>0&&phase!==6&&top!=null
+  const values=[phase?broken:null,phase?idm:null,fixed?peak:null,fixed?bottom:null,
+   fixed?(peak+bottom)/2:null,zone?top:null,zone?bot:null]
+  result.push({phase,bias,values,inverse:phase===4||bias===-1,alerts,
+   above:o.marks?above.join(' · '):'',below:o.marks?below.join(' · '):''})
  }
- const targets=[-1,1].map(dir=>qualified(bars,3,dir)[0]).filter(Boolean)
- const levels=shifts.map(s=>s.v).concat(targets.map(t=>t.v)).concat(events.flatMap(z=>[z.lo,z.hi]))
- return {events,shifts,targets,levels,bars,start,live:d.past?null:d.bars.at(-1)}
+ return result
 }
-function paint({events,shifts,targets,bars,start,live},{ctx,w,h,x,y,line,text}){
+function status({phase,bias,values:v}){
+ return ['① 상위봉 BOS 대기',v[1]==null?'② 내부 저점 탐색':'③ IDM 이탈 대기',
+  v[5]==null?'CTR 확정 · 대상 FVG 없음':'④ FVG 접촉 대기','⑤ 지지 또는 이탈 대기',
+  '⑥ IFVG 재시험 대기',bias===1?'상승 반응 · BSL 관찰':'하락 반응 · SSL 관찰',
+  'IFVG 무효 · 다음 구조 대기'][phase]
+}
+function paint({points,header,format},{ctx,w,h,x,y,line,text}){
  ctx.save()
  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
- ctx.font=desktopTools.matches?'500 11px Pretendard, sans-serif':'11px system-ui'
- const X=i=>Math.max(0,x(i-start))
+ const left=i=>Math.max(0,(x(i-1)+x(i))/2),right=i=>Math.min(w,left(i+1))
+ const names=['BOS','IDM','BSL','SSL','CTR 50%']
  const labels=[]
- const occupied=[]
- function label(s,u,v,c){
-  const width=ctx.measureText(s).width
-  const left=Math.max(0,Math.min(w-width,u-width/2))
-  if(v<10||v>h-2||occupied.some(([l,r,t])=>left<r+3&&left+width>l-3&&Math.abs(t-v)<14))return
-  occupied.push([left,left+width,v])
-  text(s,left,v,c)
- }
- for(const z of events){
-  const a=X(z.i-2),b=X(z.flip),c=z.d>0?'#33cfb2':'#ff657b',v=y(z.d>0?z.hi:z.lo)
-  ctx.fillStyle=c+'2e'
-  ctx.fillRect(a,y(z.hi),b-a,Math.max(2,y(z.lo)-y(z.hi)))
-  line(a,v,b,v,c,[4,3])
-  labels.push(['IFVG',b,v-6,c])
- }
- for(const s of shifts){
-  const color=s.d>0?'#45e3bb':'#ff8097',v=y(s.v)
-  line(X(s.k),v,X(s.i),v,color,s.high?[]:[4,2])
-  ctx.fillStyle=color
-  ctx.beginPath();ctx.arc(X(s.i),v,3,0,Math.PI*2);ctx.fill()
-  if(s.nextOpen!=null){
-   const u=X(s.i+1),a=y(s.nextOpen)
-   ctx.beginPath();ctx.moveTo(u,a-5);ctx.lineTo(u+5,a);ctx.lineTo(u,a+5);ctx.lineTo(u-5,a);ctx.fill()
+ points.forEach(({values:v,inverse,above,below,alerts,bar},i)=>{
+  const z=inverse?red:blue
+  if(v[5]!=null){
+   ctx.fillStyle=z+'2b';ctx.fillRect(left(i),y(v[5]),right(i)-left(i),y(v[6])-y(v[5]))
+   ctx.fillStyle=z;ctx.beginPath();ctx.arc(x(i),y((v[5]+v[6])/2),1.7,0,2*Math.PI);ctx.fill()
   }
-  labels.unshift([(s.high?'★ ':'')+'CISD '+(s.d>0?'↑':'↓'),X(s.i),v+(s.d>0?-7:15),color])
+  v.forEach((p,k)=>{
+   if(p==null)return
+   const color=['#969ca4',gold,teal,red,'#c0c0c0',z,z][k]
+   const prev=points[i-1]?.values[k]
+   ctx.lineWidth=k>=1&&k<=3?2:1
+   if(prev!=null)line(left(i),y(prev),left(i),y(p),color)
+   line(left(i),y(p),right(i),y(p),color)
+   if(k<5&&i===points.length-1)text(names[k],Math.max(2,left(i)-45),y(p)-3,color)
+  })
+  if(above)labels.push([above,i,y(bar[2])-20,alerts.includes('하락 반응')||alerts.includes('IFVG 전환')?red:gold,-1])
+  if(below)labels.push([below,i,y(bar[3])+5,alerts.includes('상승 반응')?teal:blue,1])
+ })
+ ctx.font='11px sans-serif'
+ const last=points.at(-1),v=last?.values
+ const panel=[header,last?status(last):'마감봉 대기',v?.[5]!=null?(last.inverse?'IFVG':'FVG')+' 중앙 '+format((v[5]+v[6])/2):'갭 없음']
+ const width=Math.min(w,Math.max(...panel.map(s=>ctx.measureText(s).width))+16)
+ const placed=[[w-width,0,width,55]]
+ for(const [s,i,t,color,dir] of labels){
+  const len=Math.min(w,ctx.measureText(s).width+10),l=Math.max(0,Math.min(w-len,x(i)-len/2))
+  let top=Math.max(0,Math.min(h-17,t))
+  for(let a=0;a<8&&placed.some(([u,r,b,d])=>u<l+len&&l<u+b&&r<top+17&&top<r+d);a++){
+   const next=top+dir*18
+   top=next<0||next>h-17?Math.max(0,Math.min(h-17,t-dir*18*(a+1))):next
+  }
+  placed.push([l,top,len,17])
+  ctx.lineWidth=1;line(x(i),top+8,x(i),t+(dir<0?20:-5),color)
+  ctx.fillStyle=color;ctx.fillRect(l,top,len,17)
+  ctx.fillStyle='#fff';ctx.fillText(s,l+5,top+12,len-10)
  }
- for(const t of targets){
-  const upper=t.v>bars.at(-1).c,c=upper?'#ffbf6e':'#66c9ff'
-  const crossed=live&&(upper?live[2]>t.v:live[3]<t.v)
-  line(X(t.j),y(t.v),w,y(t.v),c,[6,3])
-  label((upper?'BSL ':'SSL ')+fmt(t.v)+(crossed?' 잠정 돌파':''),w,y(t.v)-5,c)
- }
- for(const item of labels.sort((a,b)=>b[1]-a[1]))label(...item)
+ panel.forEach((s,i)=>{
+  ctx.fillStyle=['#192c40','#34516d',v?.[5]==null?'#586475':last.inverse?red:blue][i]
+  ctx.fillRect(w-width,i*18,width,18)
+  ctx.fillStyle='white';ctx.fillText(s,w-width+7,i*18+13,width-12)
+ })
  ctx.restore()
 }
-function describe({shifts},baseName){
- const s=shifts.at(-1)
- if(!s)return 'CISD · 표시 구간에 확정 신호 없음'
- const parts=['CISD '+(s.d>0?'상승':'하락')+(s.high?' ★ 5조건 충족':''),time(s.t,true)+' KST 마감','● 기준선 '+fmt(s.v),
-  '◆ 다음 봉 시가 '+(s.nextOpen==null?'대기':fmt(s.nextOpen))]
- if(s.target!=null)parts.push((s.d>0?'BSL ':'SSL ')+fmt(s.target))
- const checks=s.checks.map(([name,ok])=>name+(ok==null?' —':ok?' ✓':' ×'))
- return parts.join(' · ')+'\n'+(baseName?'상위 '+baseName+' · ':'')+checks.join('  ')
-}
-return {overlay,paint,describe}
+return {defaults,analyze,structure,status,paint}
 })()
+if(typeof module!=='undefined')module.exports=liquidity

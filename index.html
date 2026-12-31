@@ -24,11 +24,11 @@
 <div class="flex"><div class="flex"><button id="toggleCRT" aria-controls="crtPanel" aria-expanded="false" aria-label="CRT 기준봉 차트 열기" title="CRT 기준봉 차트 열기">→</button><h1 id="pair"></h1></div><b id="price"></b></div>
 <div class="flex"><small id="timer"></small><b id="state"></b></div>
 <div id="ohlc"></div>
-<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><label><input type="checkbox" id="liquidity"> Liquidity</label><div class="stControl"><input type="checkbox" id="stToggle" aria-label="SuperTrend 표시"><button type="button" id="stEdit" aria-haspopup="dialog" title="SuperTrend 설정">SuperTrend</button></div><div class="stControl"><input type="checkbox" id="bbToggle" aria-label="볼린저 표시"><button type="button" id="bbEdit" aria-haspopup="dialog" title="볼린저 밴드 설정">볼린저</button></div><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><label><input type="checkbox" id="rsi"> RSI</label><div class="stControl"><input type="checkbox" id="stcToggle" aria-label="STC 표시"><button type="button" id="stcEdit" aria-haspopup="dialog" title="STC 설정">STC</button></div></div></div>
+<div class="obTools"><div id="legend"></div><div class="overlays"><label><input type="checkbox" id="crtSignal"> CRT</label><label><input type="checkbox" id="ict"> ICT</label><div class="stControl"><input type="checkbox" id="liquidity" aria-label="Liquidity 표시"><button type="button" id="liqEdit" aria-haspopup="dialog">Liquidity</button></div><div class="stControl"><input type="checkbox" id="stToggle" aria-label="SuperTrend 표시"><button type="button" id="stEdit" aria-haspopup="dialog" title="SuperTrend 설정">SuperTrend</button></div><div class="stControl"><input type="checkbox" id="bbToggle" aria-label="볼린저 표시"><button type="button" id="bbEdit" aria-haspopup="dialog" title="볼린저 밴드 설정">볼린저</button></div><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><label><input type="checkbox" id="rsi"> RSI</label><div class="stControl"><input type="checkbox" id="stcToggle" aria-label="STC 표시"><button type="button" id="stcEdit" aria-haspopup="dialog" title="STC 설정">STC</button></div></div></div>
 </div><div class="signalInfo">
 <div id="crtSignalInfo" hidden><button id="crtEdit" type="button">CRT 설정</button> <span id="crtStatus" role="status"></span></div>
 <div id="ictInfo" role="status" hidden></div>
-<small id="bbNote" hidden></small><div id="cisdInfo" role="status" hidden></div>
+<small id="bbNote" hidden></small><div id="liqInfo" role="status" hidden></div>
 </div></div>
 <div id="charts">
 <div id="crtPanel" hidden>
@@ -120,6 +120,22 @@
 <div id="stPalette" role="radiogroup" aria-label="256색"></div>
 <footer><output id="stPreview"></output><button id="stBack">취소</button><button id="stChoose">선택</button></footer>
 </dialog>
+<dialog id="liqDialog" aria-labelledby="liqTitle">
+<form id="liqForm">
+<h2 id="liqTitle">Liquidity 설정</h2>
+<label>구조 분석 시간대<select name="tf"></select></label>
+<label>상위봉 스윙 좌우 봉 수<input name="n" type="number" min="1" max="25" required></label>
+<label>BOS 최소 되돌림 (%)<input name="depth" type="number" min="0" max="100" step="any" required></label>
+<label>내부 저점 좌우 봉 수<input name="k" type="number" min="1" max="15" required></label>
+<label><input name="premium" type="checkbox">상승 파동 상단 절반에서만 IDM 선택</label>
+<label>최소 FVG 폭 (틱)<input name="gapTicks" type="number" min="1" required></label>
+<label>하향 이탈 여유 (틱)<input name="buffer" type="number" min="0" required></label>
+<label><input name="midTest" type="checkbox">반응 봉의 갭 중앙 도달 필수</label>
+<label>BOS 이후 최대 봉 수<input name="expiry" type="number" min="20" max="5000" required></label>
+<label><input name="marks" type="checkbox">단계 라벨 표시</label>
+<label><input name="notify" type="checkbox">새 마감 신호 브라우저 알림</label>
+<footer><button type="button" id="liqReset">초기화</button><button type="button" id="liqCancel">취소</button><button type="submit">적용</button></footer>
+</form></dialog>
 <dialog id="stDialog" aria-labelledby="stTitle">
 <form id="stForm">
 <h2 id="stTitle">SuperTrend 설정</h2>

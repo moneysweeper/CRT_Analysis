@@ -597,6 +597,129 @@ function drawGaps({ctx,d,n,w,h,x,y,line,text,pointer}){
  ctx.restore()
 }
 
+const liqForm=$('liqForm'),liqDefaults={...liquidity.defaults,notify:false}
+const liqKey='crt.liquidity.v2'
+let liqOptions={...liqDefaults},liqCache
+try{Object.assign(liqOptions,JSON.parse(localStorage.getItem(liqKey)))}catch{}
+function structureChoices(){
+ const keys=Object.keys(frames)
+ return keys.slice(keys.indexOf(display)+1).filter(f=>!isStock()||stockFrames.includes(f)||f==='1w')
+}
+function structureFrame(tf){
+ const choices=structureChoices()
+ return choices.includes(tf)?tf:choices[0]
+}
+function fillLiquidity(options){
+ liqForm.elements.tf.replaceChildren(...structureChoices().map(f=>new Option(frames[f],f)))
+ for(const key of Object.keys(liqDefaults)){
+  const field=liqForm.elements[key]
+  if(field.type==='checkbox')field.checked=options[key]
+  else field.value=key==='tf'?structureFrame(options.tf):options[key]
+ }
+}
+$('liqEdit').onclick=()=>{fillLiquidity(liqOptions);$('liqDialog').showModal()}
+$('liqReset').onclick=()=>fillLiquidity(liqDefaults)
+$('liqCancel').onclick=()=>$('liqDialog').close()
+liqForm.onsubmit=e=>{
+ e.preventDefault()
+ const options={}
+ for(const key of Object.keys(liqDefaults)){
+  const field=liqForm.elements[key]
+  options[key]=field.type==='checkbox'?field.checked:key==='tf'?field.value:field.valueAsNumber
+ }
+ if(options.notify&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(draw)
+ liqOptions=options
+ try{localStorage.setItem(liqKey,JSON.stringify(options))}catch{}
+ $('liqDialog').close()
+ draw()
+}
+// Fetch only the selected market. Do not reuse an unfinished HTF snapshot after rollover.
+const liqSources=new Map()
+function liqSource(key,load){
+ const item=liqSources.get(key)
+ if(item&&(item.pending||item.until>Date.now()))return item
+ const entry={pending:true}
+ liqSources.set(key,entry)
+ load().then(value=>Object.assign(entry,value)).catch(()=>{entry.until=Date.now()+30000})
+ .finally(()=>{entry.pending=false;if($('liquidity').checked)draw()})
+ return entry
+}
+// Supplement the short chart window without changing the other indicators.
+function liqHistory(symbol,tf,bars,required){
+ if(bars.length>=required)return {extra:[]}
+ const before=bars[0][0],key='history:'+symbol+':'+tf
+ const cached=liqSources.get(key)
+ if(cached?.extra&&!cached.pending&&(cached.before!==before||cached.required<required))liqSources.delete(key)
+ return liqSource(key,async()=>{
+  let extra=[],end=before
+  while(extra.length+bars.length<required){
+   const count=Math.min(1000,required-bars.length-extra.length)
+   const raw=await api('klines?symbol='+symbol+'USDT&interval='+tf+'&limit='+count+'&endTime='+(end-1))
+   if(!raw.length)break
+   const older=raw.map(r=>r.slice(0,7).map(Number))
+   if(older.at(-1)[6]+1!==end||older[0][0]>=end)throw Error('history mismatch')
+   extra=older.concat(extra)
+   end=older[0][0]
+   if(older.length<count)break
+  }
+  return {extra,before,required,until:Date.now()+3600000}
+ })
+}
+function krTick(price){
+ return price<2000?1:price<5000?5:price<20000?10:price<50000?50:price<200000?100:price<500000?500:1000
+}
+const liqSeen=new Map()
+function liquidityView(d,n){
+ const tf=structureFrame(liqOptions.tf),symbol=coin,stock=isStock(),note=$('liqInfo')
+ const label='상위봉 '+frames[tf]+'  |  차트 '+frames[display]
+ if(d.past){note.textContent='Liquidity · 과거 자료는 상위봉 조회 불가';return}
+ const upper=stock?stockView(symbol,tf):tf===frame&&data[symbol].end>=Date.now()?data[symbol]:
+  liqSource(symbol+':'+tf,async()=>{
+   const result=await candles(symbol,tf)
+   return {bars:result.bars,until:result.end}
+  })
+ const meta=stock?{tick:krTick(d.bars.at(-1)[4])}:liqSource(symbol,async()=>{
+  const info=await api('exchangeInfo?symbol='+symbol+'USDT')
+  const tick=Number(info.symbols[0].filters.find(f=>f.filterType==='PRICE_FILTER').tickSize)
+  if(!(tick>0))throw Error('tick')
+  return {tick,until:Date.now()+3600000}
+ })
+ if(!upper?.bars||!meta.tick){
+  note.textContent=label+' · '+(upper?.pending||meta.pending?'상위봉 및 호가 단위 조회 중':'상위봉 또는 호가 단위 조회 실패')
+  return
+ }
+ const rows=d.closed?d.bars:d.bars.slice(0,-1)
+ const required=liqOptions.expiry+310
+ const history=stock?null:liqHistory(symbol,display,d.bars,required)
+ const ratio=(d.bars[1][0]-d.bars[0][0])/(upper.bars[1][0]-upper.bars[0][0])
+ const higherHistory=stock?null:liqHistory(symbol,tf,upper.bars,Math.ceil(required*ratio)+4*liqOptions.n+5)
+ if(history?.pending||higherHistory?.pending){note.textContent=label+' · 과거 봉 조회 중';return}
+ const limited=!stock&&(!history.extra||!higherHistory.extra)
+ if(!liqCache||liqCache.bars!==d.bars||liqCache.upper!==upper.bars||liqCache.options!==liqOptions||liqCache.tick!==meta.tick||liqCache.size!==rows.length||liqCache.limited!==limited){
+  const lower=(history?.extra||[]).concat(rows)
+  const higher=(higherHistory?.extra||[]).concat(upper.bars)
+  const result=liquidity.analyze(lower,higher,meta.tick,liqOptions).slice(-rows.length)
+  liqCache={bars:d.bars,upper:upper.bars,options:liqOptions,tick:meta.tick,size:rows.length,result,limited}
+ }
+ const result=liqCache.result,last=result.at(-1)
+ if(!last)return
+ const end=rows.at(-1)[6]+1,key=[symbol,display,tf].join('/')
+ const previously=liqSeen.get(key)
+ liqSeen.set(key,end)
+ const canNotify='Notification' in window&&Notification.permission==='granted'
+ if(!limited&&previously&&end>previously&&last.alerts.length&&liqOptions.notify&&canNotify){
+  try{new Notification(symbol+' · '+frames[display]+' Liquidity',{body:last.alerts.join(' · ')+' · '+time(end,true)+' KST'})}catch{}
+ }
+ const info=label+(limited?' · 과거 봉 조회 실패, 기본 구간만 분석':'')+' · '+liquidity.status(last)+(last.alerts.length?' · '+last.alerts.join(' · '):'')+
+  (liqOptions.notify&&!canNotify?' · 브라우저 알림 권한 없음':'')
+ if(note.textContent!==info)note.textContent=info
+ const offset=d.bars.length-n
+ const points=d.bars.slice(offset).map((bar,i)=>{
+  const p=result[offset+i]
+  return p?{...p,bar}:{...last,bar,above:'',below:'',alerts:[]}
+ })
+ return {header:label,points,format:p=>fmt(Math.round(p/meta.tick)*meta.tick),levels:points.flatMap(p=>p.values.filter(Number.isFinite))}
+}
 $('liquidity').checked=saved.liquidity===true
 $('liquidity').onchange=()=>{saveSettings();draw()}
 $('crtSignal').checked=saved.crtSignal===true
@@ -979,7 +1102,7 @@ function draw(){
  const info=$('obInfo')
  $('crtSignalInfo').hidden=!$('crtSignal').checked||!chartBars()||!data[coin]
  $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
- $('cisdInfo').hidden=!$('liquidity').checked||!chartBars()||!data[coin]
+ $('liqInfo').hidden=!$('liquidity').checked||!chartBars()||!data[coin]
  info.hidden=!$('ob').checked
  if(!chartBars()||!data[coin]||chartBars().past){
   info.textContent=''
@@ -1011,12 +1134,7 @@ function plot(canvas,reference){
  const series=!reference&&!$('maLegend').hidden?movingAverages(d.bars,n,scaled):null
  const bands=!reference&&bollinger.box.checked&&bollinger.prepare(d.bars,n,scaled)
  const st=!reference&&$('stToggle').checked&&superTrend.prepare(d,n,scaled,coin,display)
- const higher=Object.keys(frames).indexOf(frame)>Object.keys(frames).indexOf(display)
- const liq=!reference&&$('liquidity').checked&&liquidity.overlay(d,n,higher?baseBars:[])
- if(liq){
-  const summary=liquidity.describe(liq,higher?frames[frame]:null)
-  if($('cisdInfo').textContent!==summary)$('cisdInfo').textContent=summary
- }
+ const liq=!reference&&$('liquidity').checked?liquidityView(d,n):null
  if(liq)for(const v of liq.levels)scaled.push([0,0,v,v])
  const high=Math.max(...scaled.map(v=>v[2])),low=Math.min(...scaled.map(v=>v[3]))
  const y=p=>24+(high-p)/(high-low||1)*(h-46)
