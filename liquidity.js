@@ -141,6 +141,7 @@ function paint({points,header,format},{ctx,w,h,x,y,line}){
  const last=points.at(-1),v=last?.values
  const panel=[header,last?status(last):'마감봉 대기',v?.[5]!=null?(last.inverse?'IFVG':'FVG')+' 중앙 '+format((v[5]+v[6])/2):'갭 없음']
  const width=Math.min(w,Math.max(...panel.map(s=>ctx.measureText(s).width))+16)
+ const ink={[teal]:'#4de6c7',[red]:'#ff8595',[gold]:'#ffd166',[blue]:'#83c8ff'}
  const placed=[[w-width,0,width,46]]
  for(const [s,i,t,color,dir] of labels){
   const len=Math.min(w,ctx.measureText(s).width+10),l=Math.max(0,Math.min(w-len,x(i)-len/2))
@@ -151,13 +152,12 @@ function paint({points,header,format},{ctx,w,h,x,y,line}){
   }
   placed.push([l,top,len,14])
   ctx.lineWidth=1;line(x(i),top+7,x(i),t+(dir<0?20:-5),color)
-  ctx.fillStyle=color;ctx.fillRect(l,top,len,14)
-  ctx.fillStyle='#fff';ctx.fillText(s,l+5,top+10,len-10)
+  ctx.fillStyle=ink[color]
+  ctx.fillText(s,l+5,top+10,len-10)
  }
  panel.forEach((s,i)=>{
-  ctx.fillStyle=['#192c40','#34516d',v?.[5]==null?'#586475':last.inverse?red:blue][i]
-  ctx.fillRect(w-width,i*15,width,15)
-  ctx.fillStyle='white';ctx.fillText(s,w-width+7,i*15+11,width-12)
+  ctx.fillStyle=['#ccd9eb','#ffffff',v?.[5]==null?'#abb9ca':ink[last.inverse?red:blue]][i]
+  ctx.fillText(s,w-width+7,i*15+11,width-12)
  })
  ctx.restore()
 }
