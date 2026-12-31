@@ -480,7 +480,3 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 }
 
 #swRows [data-period="1d"]{--period-color:#51deb3}
-@media(min-width:921px){
- #swHistory .obRow{grid-template-columns:minmax(200px,1.7fr) 1fr .7fr .7fr 1.8fr .55fr}
-}
-#swRows .obRow span:first-child{white-space:normal}

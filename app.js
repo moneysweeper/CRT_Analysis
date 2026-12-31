@@ -1310,12 +1310,8 @@ function createHistory(prefix,isSweep){
    row.dataset.period=e.period
    const stamp=new Date(e.at+32400000).toISOString()
    const unit=krx[e.c]?'원':' USDT'
-   let when=stamp.slice(2,10).replaceAll('-','.')+'  '+stamp.slice(11,16)
-   if(isSweep){
-    const start=time(e.start,true),end=time(e.at,true)
-    when=start+' → '+(start.slice(0,5)===end.slice(0,5)?end.slice(6):end)
-    row.title='ICT 1 SWEEP · '+start+' 시작 · '+end+' 확정 (KST)'
-   }
+   const when=stamp.slice(2,10).replaceAll('-','.')+'  '+stamp.slice(11,16)
+   if(isSweep)row.title='ICT 1 SWEEP · '+when+' 확정 (KST)'
    const values=[when,e.c,frames[e.period],e.bull?'↗ '+rise:'↘ '+fall,
     isSweep?fmt(e.level,e.c)+' → '+fmt(e.close,e.c)+unit:fmt(e.lo,e.c)+' – '+fmt(e.hi,e.c)+unit,e.stale?'갱신 대기':e.invalid?'무효':isSweep?'확정':'유효']
    for(const text of values){
