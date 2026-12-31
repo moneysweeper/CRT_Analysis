@@ -113,8 +113,9 @@ function status({phase,bias,values:v}){
   '⑥ IFVG 재시험 대기',bias===1?'상승 반응 · BSL 관찰':'하락 반응 · SSL 관찰',
   'IFVG 무효 · 다음 구조 대기'][phase]
 }
-function paint({points,header,format},{ctx,w,h,x,y,line,text}){
+function paint({points,header,format},{ctx,w,h,x,y,line}){
  ctx.save()
+ ctx.font="9px Pretendard, sans-serif"
  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
  const left=i=>Math.max(0,(x(i-1)+x(i))/2),right=i=>Math.min(w,left(i+1))
  const names=['BOS','IDM','BSL','SSL','CTR 50%']
@@ -132,32 +133,31 @@ function paint({points,header,format},{ctx,w,h,x,y,line,text}){
    ctx.lineWidth=k>=1&&k<=3?2:1
    if(prev!=null)line(left(i),y(prev),left(i),y(p),color)
    line(left(i),y(p),right(i),y(p),color)
-   if(k<5&&i===points.length-1)text(names[k],Math.max(2,left(i)-45),y(p)-3,color)
+   if(k<5&&i===points.length-1){ctx.fillStyle=color;ctx.fillText(names[k],Math.max(2,left(i)-38),y(p)-3)}
   })
   if(above)labels.push([above,i,y(bar[2])-20,alerts.includes('하락 반응')||alerts.includes('IFVG 전환')?red:gold,-1])
   if(below)labels.push([below,i,y(bar[3])+5,alerts.includes('상승 반응')?teal:blue,1])
  })
- ctx.font='11px sans-serif'
  const last=points.at(-1),v=last?.values
  const panel=[header,last?status(last):'마감봉 대기',v?.[5]!=null?(last.inverse?'IFVG':'FVG')+' 중앙 '+format((v[5]+v[6])/2):'갭 없음']
  const width=Math.min(w,Math.max(...panel.map(s=>ctx.measureText(s).width))+16)
- const placed=[[w-width,0,width,55]]
+ const placed=[[w-width,0,width,46]]
  for(const [s,i,t,color,dir] of labels){
   const len=Math.min(w,ctx.measureText(s).width+10),l=Math.max(0,Math.min(w-len,x(i)-len/2))
-  let top=Math.max(0,Math.min(h-17,t))
-  for(let a=0;a<8&&placed.some(([u,r,b,d])=>u<l+len&&l<u+b&&r<top+17&&top<r+d);a++){
-   const next=top+dir*18
-   top=next<0||next>h-17?Math.max(0,Math.min(h-17,t-dir*18*(a+1))):next
+  let top=Math.max(0,Math.min(h-14,t))
+  for(let a=0;a<8&&placed.some(([u,r,b,d])=>u<l+len&&l<u+b&&r<top+14&&top<r+d);a++){
+   const next=top+dir*15
+   top=next<0||next>h-14?Math.max(0,Math.min(h-14,t-dir*15*(a+1))):next
   }
-  placed.push([l,top,len,17])
-  ctx.lineWidth=1;line(x(i),top+8,x(i),t+(dir<0?20:-5),color)
-  ctx.fillStyle=color;ctx.fillRect(l,top,len,17)
-  ctx.fillStyle='#fff';ctx.fillText(s,l+5,top+12,len-10)
+  placed.push([l,top,len,14])
+  ctx.lineWidth=1;line(x(i),top+7,x(i),t+(dir<0?20:-5),color)
+  ctx.fillStyle=color;ctx.fillRect(l,top,len,14)
+  ctx.fillStyle='#fff';ctx.fillText(s,l+5,top+10,len-10)
  }
  panel.forEach((s,i)=>{
   ctx.fillStyle=['#192c40','#34516d',v?.[5]==null?'#586475':last.inverse?red:blue][i]
-  ctx.fillRect(w-width,i*18,width,18)
-  ctx.fillStyle='white';ctx.fillText(s,w-width+7,i*18+13,width-12)
+  ctx.fillRect(w-width,i*15,width,15)
+  ctx.fillStyle='white';ctx.fillText(s,w-width+7,i*15+11,width-12)
  })
  ctx.restore()
 }

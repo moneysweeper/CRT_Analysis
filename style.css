@@ -430,7 +430,7 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 :is(#scan,#obMatrix) table{table-layout:auto}
 :is(#scan,#obMatrix) td{height:46px;min-width:88px;font-size:13px}
 :is(#scan,#obMatrix) td small,#ictBoard td small{display:block;margin-top:3px;font-size:11px;font-weight:500;color:#bbcbdf;font-variant-numeric:tabular-nums}
-#liqInfo{white-space:pre-line;font-size:12px;line-height:1.55;word-break:keep-all;color:#c4ccf6;padding:4px 0}
+#liqInfo{white-space:pre-line;font-size:10px;line-height:1.55;word-break:keep-all;color:#c4ccf6;padding:4px 0}
 .stControl{display:flex;align-items:center;gap:4px;white-space:nowrap}
 :is(#stEdit,#bbEdit,#stcEdit,#liqEdit){font-size:13px;font-weight:600;padding:5px 0}
 .stControl:has(:checked) :is(#stEdit,#bbEdit,#stcEdit,#liqEdit){color:var(--green)}
