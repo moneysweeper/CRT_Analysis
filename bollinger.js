@@ -1,5 +1,6 @@
 const bollinger=(()=>{
  const defaults={period:20,multiplier:2,source:'close',fill:true,
+  upperVisible:true,middleVisible:true,lowerVisible:true,
   upperColor:'#46ceff',middleColor:'#ffcf54',lowerColor:'#46ceff',
   upperWidth:1.5,middleWidth:1,lowerWidth:1.5,
   upperType:'solid',middleType:'dashed',lowerType:'solid'}
@@ -19,6 +20,7 @@ const bollinger=(()=>{
    return {upper:middle+distance,middle,lower:middle-distance}
   })
  }
+ const names=['upper','middle','lower']
  const second={...defaults,period:50,multiplier:2.5,fill:false,
   upperColor:'#f283bc',lowerColor:'#f283bc',middleColor:'#ac96ff'}
  function profiles(prefs={}){
@@ -53,27 +55,29 @@ const bollinger=(()=>{
    slot.signature=key
   }
   const visible=slot.values.slice(-n)
-  const lines=['upper','middle','lower'].map(name=>({
+  const lines=names.map(name=>({
    points:[],style:{color:prefs[name+'Color'],width:prefs[name+'Width'],type:prefs[name+'Type']}
   }))
+  const shown=names.filter(name=>prefs[name+'Visible'])
+  const high=prefs.fill?'upper':shown[0],low=prefs.fill?'lower':shown.at(-1)
   visible.forEach((p,i)=>{
    if(!p)return
-   scaled.push([0,0,p.upper,p.lower])
+   scaled.push([0,0,p[high],p[low]])
    lines[0].points.push([i,p.upper])
    lines[1].points.push([i,p.middle])
    lines[2].points.push([i,p.lower])
   })
-  return {lines,prefs}
+  return {lines:lines.filter((_,i)=>prefs[names[i]+'Visible']),edges:lines,prefs}
  }
  function prepare(bars,n,scaled){
-  const active=profiles(prefs)
+  const active=profiles(prefs).filter(p=>p.fill||names.some(name=>p[name+'Visible']))
   const note=document.getElementById('bbNote')
   const short=active.filter(p=>bars.length<=p.period)
   note.hidden=!short.length
   if(short.length)note.textContent=short.map(p=>'밴드 '+p.number+' · '+(p.period+1)+'봉 이상 필요').join(' / ')
   return active.map(p=>prepareBand(bars,n,scaled,p))
  }
- function shade(ctx,{lines,prefs},x,y){
+ function shade(ctx,{edges:lines,prefs},x,y){
   if(!prefs.fill||!lines[0].points.length)return
   ctx.save()
   ctx.beginPath()

@@ -20,3 +20,8 @@ test('single-band preferences migrate and both profiles remain independent',()=>
  assert.equal(calculate(bars,both[1]).at(-1).middle,3)
  assert.deepEqual(profiles({...prefs,mode:'second'}),[both[1]])
 })
+test('Bollinger visibility defaults to all lines and stays independent of fill',()=>{
+ const [a,b]=require('./bollinger').profiles({mode:'both',upperVisible:false,middleVisible2:false})
+ assert.deepEqual([a.upperVisible,a.middleVisible,a.lowerVisible,a.fill],[false,true,true,true])
+ assert.deepEqual([b.upperVisible,b.middleVisible,b.lowerVisible,b.fill],[true,false,true,false])
+})

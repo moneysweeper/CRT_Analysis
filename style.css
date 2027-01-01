@@ -492,3 +492,4 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #maVisibility input{accent-color:var(--green);margin:0}
 @media(max-width:440px){#maVisibility{grid-template-columns:repeat(2,1fr)}}
 #bbForm fieldset{display:grid;gap:8px}
+#bbForm .bbVisible{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:6px 0;color:#d6e4f6}

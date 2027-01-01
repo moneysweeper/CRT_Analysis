@@ -190,6 +190,7 @@
 <label>표준편차 배수<input name="multiplier" type="number" min="0.1" step="0.1" required></label>
 <label>가격 기준<select name="source"><option value="hl2">HL2 · 고저 평균</option><option value="open">시가</option><option value="high">고가</option><option value="low">저가</option><option value="close">종가</option><option value="hlc3">HLC3</option><option value="ohlc4">OHLC4</option></select></label>
 <label><input type="checkbox" name="fill"> 밴드 영역 채우기</label>
+<div class="bbVisible"><span>선 표시</span><label><input type="checkbox" name="upperVisible">상단</label><label><input type="checkbox" name="middleVisible">중심</label><label><input type="checkbox" name="lowerVisible">하단</label></div>
 <div class="bbStyles"><span>선</span><span>색상</span><span>굵기</span><span>종류</span>
 <b>상단</b><button type="button" class="stColor" name="upperColor" aria-label="볼린저 상단선 색상" aria-haspopup="dialog"></button>
 <input type="number" name="upperWidth" aria-label="상단선 굵기" min="0.5" step="0.5" max="8" required>
