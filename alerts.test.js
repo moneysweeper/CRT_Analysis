@@ -13,9 +13,16 @@ function bars(rows,step){
 }
 const m1=[...[8,7,5,7,6].map(l=>[12,l,10]),[9,3,4],[12,6,10]]
 for(const [period,[step,label]] of confirmed.frames){
+ test(label+' M1 BUY and SELL do not trigger Telegram',()=>{
+  for(const input of [m1,m1.map(([h,l,c])=>[20-l,20-h,20-c])]){
+   const data=bars(input,step)
+   assert.ok(require('./crt')(data).signals.some(e=>e.i===data.length-1&&e.name.startsWith('M1')))
+   assert.equal(confirmed.notification(data,end,period,'BTC'),undefined)
+  }
+ })
  for(const invert of [false,true])for(const [input,signal] of [
   [rows.slice(0,4),invert?'롱 ICT SWEEP':'숏 ICT SWEEP'],
-  [m1,invert?'M1 SELL':'M1 BUY'],
+  [rows.concat([[5.5,3,4]]),invert?'6 ICT 롱 확정':'6 ICT 숏 확정'],
   [blockRows(true),invert?'하락 오더블록':'상승 오더블록']
  ]){
   test(label+' '+signal,async()=>{
@@ -42,8 +49,8 @@ test('reject other periods and stale requests before market access',async()=>{
  for(const p of ['1m','3m','5m','15m','1w'])assert.equal(await post('BTC',p,end),400)
  assert.equal(await post('BTC','1h',end-3600000),400)
 })
-test('no notification before confirmation, on an old gap or at entry',async()=>{
- for(const input of [rows.slice(0,-1),rows.concat([[4,3,4]]),rows.concat([[5.5,3,4]])]){
+test('no notification before confirmation, on an old gap or after entry',async()=>{
+ for(const input of [rows.slice(0,-1),rows.concat([[4,3,4]]),rows.concat([[5.5,3,4],[4,3,4]])]){
   const post=dispatcher(async()=>bars(input,1800000),null,()=>end)
   assert.equal(await post('SOL','30m',end),204)
  }

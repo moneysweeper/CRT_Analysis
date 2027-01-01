@@ -103,7 +103,7 @@ if(require.main===module&&process.argv.length===2)http.createServer(async(req,re
   }
   if(pathname.startsWith('/api/half/'))return require('./kis').halfResponse(pathname.slice(10),res)
   if(pathname.startsWith('/api/stocks/'))return require('./stocks').chartResponse(pathname.slice(12),res)
-  if(pathname==='/health'){res.setHeader('X-Stock-Alerts',enabled?'KRX-OB-M1-SWEEP-WL6':'disabled');return finish(200,'ok')}
+  if(pathname==='/health'){res.setHeader('X-Stock-Alerts',enabled?'KRX-OB-ICT6-SWEEP-WL6':'disabled');return finish(200,'ok')}
   const file=pathname==='/'?'index.html':pathname.slice(1)
   if(!assets.has(file))return finish(404)
   if(file.endsWith(".woff2")){
