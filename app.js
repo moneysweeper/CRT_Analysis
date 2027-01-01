@@ -1219,7 +1219,7 @@ function plot(canvas,reference){
   level(a[3],'L','#70bbff')
   level((a[2]+a[3])/2,'           EQ','#e3b862')
  }
- if(bands)bollinger.shade(ctx,bands,x,y)
+ if(bands)for(const band of bands)bollinger.shade(ctx,band,x,y)
  if(st)superTrend.paint(st,ctx,x,y,w,h,true)
  b.forEach((v,i)=>{
  const [,o,u,l,c]=v,color=c>=o?green:red
@@ -1227,7 +1227,7 @@ function plot(canvas,reference){
  ctx.fillStyle=color;ctx.fillRect(x(i)-step*.32,y(Math.max(o,c)),step*.64,Math.max(1,Math.abs(y(o)-y(c))))
  })
  if(st)superTrend.paint(st,ctx,x,y,w,h,false)
- if(bands)paintMA(ctx,bands,x,y)
+ if(bands)for(const band of bands)paintMA(ctx,band.lines,x,y)
  if(series)paintMA(ctx,series,x,y)
  if(market)sessionFlow.paint({...market,front:true})
  const pointer=reference?crtHover:hover

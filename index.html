@@ -184,6 +184,8 @@
 <dialog id="bbDialog" aria-labelledby="bbTitle">
 <form id="bbForm">
 <h2 id="bbTitle">볼린저 밴드 설정</h2>
+<label>차트에 표시<select name="mode"><option value="first">밴드 1만</option><option value="second">밴드 2만</option><option value="both">밴드 1 + 밴드 2</option></select></label>
+<fieldset><legend>밴드 1</legend>
 <label>기간 (봉)<input name="period" type="number" min="2" max="309" required></label>
 <label>표준편차 배수<input name="multiplier" type="number" min="0.1" step="0.1" required></label>
 <label>가격 기준<select name="source"><option value="hl2">HL2 · 고저 평균</option><option value="open">시가</option><option value="high">고가</option><option value="low">저가</option><option value="close">종가</option><option value="hlc3">HLC3</option><option value="ohlc4">OHLC4</option></select></label>
@@ -199,6 +201,7 @@
 <input type="number" name="lowerWidth" aria-label="하단선 굵기" min="0.5" step="0.5" max="8" required>
 <select name="lowerType" aria-label="하단선 종류"><option value="solid">실선</option><option value="dashed">파선</option><option value="dotted">점선</option></select>
 </div>
+</fieldset>
 <footer><button type="button" id="bbReset">기본값</button><button type="button" id="bbCancel">취소</button><button type="submit">적용</button></footer>
 </form></dialog>
 <script src="indicator-settings.js"></script><script src="bollinger.js"></script><script src="supertrend.js"></script><script src="app.js"></script>

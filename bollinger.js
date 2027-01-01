@@ -19,17 +19,40 @@ const bollinger=(()=>{
    return {upper:middle+distance,middle,lower:middle-distance}
   })
  }
- if(typeof document==='undefined')return {calculate}
- const {prefs,box}=indicatorSettings('bb','crt.bollinger.v1',defaults)
- let cachedBars,signature,values
- function prepare(bars,n,scaled){
+ const second={...defaults,period:50,multiplier:2.5,fill:false,
+  upperColor:'#f283bc',lowerColor:'#f283bc',middleColor:'#ac96ff'}
+ function profiles(prefs={}){
+  const mode=prefs.mode||'first'
+  return ['', '2'].flatMap((suffix,index)=>{
+   if(mode!=='both'&&mode!==(index?'second':'first'))return []
+   const base=index?second:defaults
+   return [{number:index+1,...Object.fromEntries(Object.keys(base).map(key=>
+    [key,prefs[key+suffix]??base[key]]))}]
+  })
+ }
+ if(typeof document==='undefined')return {calculate,profiles}
+ const first=document.querySelector('#bbForm fieldset')
+ const copy=first.cloneNode(true)
+ copy.querySelector('legend').textContent='밴드 2'
+ const settings={...defaults,mode:'first'}
+ for(const field of copy.querySelectorAll('[name]')){
+  const key=field.name
+  field.name=key+'2'
+  settings[field.name]=second[key]
+  if(field.hasAttribute('aria-label'))field.setAttribute('aria-label','밴드 2 · '+field.getAttribute('aria-label'))
+ }
+ first.after(copy)
+ const {prefs,box}=indicatorSettings('bb','crt.bollinger.v1',settings)
+ const cache=[{},{}]
+ function prepareBand(bars,n,scaled,prefs){
+  const slot=cache[prefs.number-1]
   const key=[prefs.period,prefs.multiplier,prefs.source].join('/')
-  if(bars!==cachedBars||signature!==key){
-   values=calculate(bars,prefs)
-   cachedBars=bars
-   signature=key
+  if(bars!==slot.bars||slot.signature!==key){
+   slot.values=calculate(bars,prefs)
+   slot.bars=bars
+   slot.signature=key
   }
-  const visible=values.slice(-n)
+  const visible=slot.values.slice(-n)
   const lines=['upper','middle','lower'].map(name=>({
    points:[],style:{color:prefs[name+'Color'],width:prefs[name+'Width'],type:prefs[name+'Type']}
   }))
@@ -40,12 +63,17 @@ const bollinger=(()=>{
    lines[1].points.push([i,p.middle])
    lines[2].points.push([i,p.lower])
   })
-  const note=document.getElementById('bbNote')
-  note.hidden=bars.length>prefs.period
-  if(!note.hidden)note.textContent='볼린저 · 선 표시에는 '+(prefs.period+1)+'봉 이상 필요 (현재 '+bars.length+'봉)'
-  return lines
+  return {lines,prefs}
  }
- function shade(ctx,lines,x,y){
+ function prepare(bars,n,scaled){
+  const active=profiles(prefs)
+  const note=document.getElementById('bbNote')
+  const short=active.filter(p=>bars.length<=p.period)
+  note.hidden=!short.length
+  if(short.length)note.textContent=short.map(p=>'밴드 '+p.number+' · '+(p.period+1)+'봉 이상 필요').join(' / ')
+  return active.map(p=>prepareBand(bars,n,scaled,p))
+ }
+ function shade(ctx,{lines,prefs},x,y){
   if(!prefs.fill||!lines[0].points.length)return
   ctx.save()
   ctx.beginPath()

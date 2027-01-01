@@ -491,3 +491,4 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #maVisibility label:has(:checked){color:var(--green);border-color:#32776f}
 #maVisibility input{accent-color:var(--green);margin:0}
 @media(max-width:440px){#maVisibility{grid-template-columns:repeat(2,1fr)}}
+#bbForm fieldset{display:grid;gap:8px}
