@@ -113,7 +113,7 @@ function videoBars(step,long=true){
   return [t,...(long?[o,h,l,c]:[30-o,30-l,30-h,30-c]),1,t+step-1]
  })
 }
-for(const [period,step] of [['30m',1800000],['1h',3600000],['4h',14400000]]){
+for(const [period,[step]] of confirmed.frames){
  for(const long of [true,false])test('weak liquidity reversal '+period+' '+long,async()=>{
   const data=videoBars(step,long),messages=[]
   const e=scan.video(data).entries.at(-1)
@@ -122,7 +122,13 @@ for(const [period,step] of [['30m',1800000],['1h',3600000],['4h',14400000]]){
   assert.equal(e.target,long?17:13)
   const post=dispatcher(async()=>data,text=>messages.push(text),()=>end+6000)
   await Promise.all([post('BTC',period,end),post('BTC',period,end)])
-  assert.deepEqual(messages,[])
+  assert.equal(messages.length,1)
+  const label='Weak Liquidity · ⑥ '+(long?'롱':'숏')+' 반전 확정'
+  assert.ok(messages[0].includes(label))
+  assert.ok(confirmed.notification(data,end,period,'삼성전자',true).includes(label))
+  assert.ok(!confirmed.notification(data.slice(0,-1),end-step,period,'BTC')?.includes(label))
+  const next=[...data,[end,14,15,13,14,1,end+step-1]]
+  assert.ok(!confirmed.notification(next,end+step,period,'BTC')?.includes(label))
  })
 }
 test('touch alone, invalidated gap, consumed target or opposite body cannot signal',()=>{

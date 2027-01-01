@@ -21,6 +21,9 @@ function notification(bars,end,period,symbol,stock=false){
  for(const e of scanICT(bars).sweeps){
   if(e.i===last&&!e.invalid)lines.push((e.bull?'🟢 롱':'🔴 숏')+' ICT SWEEP · 기준가 '+price(e.level)+unit)
  }
+ for(const e of scanICT.video(bars).entries){
+  if(e.i===last)lines.push((e.long?'🟢':'🔴')+' Weak Liquidity · ⑥ '+(e.long?'롱':'숏')+' 반전 확정')
+ }
  if(!lines.length)return
  const stamp=new Date(end+32400000).toISOString().slice(0,16).replace('T',' ')
  return ['[CRT_Analysis]',symbol+' · '+frames.get(period)[1],...lines,
