@@ -999,7 +999,7 @@ function stcPaths(bars,n,index,head,format){
  return paths
 }
 const revForm=$('revForm')
-let revPrefs={...reversalDefaults,...maPrefs.reversal},revCache,revDraft
+let revPrefs={...reversalDefaults,...maPrefs.reversal},revDraft
 const revSeen=new Map()
 function showRevMode(){
  const bb=revForm.elements.strategyMode.value==='bb'
@@ -1035,53 +1035,23 @@ revForm.onsubmit=async e=>{
   }
  }
  revPrefs=maPrefs.reversal=options
- revCache=null
  oscCache=new WeakMap()
  $('revDialog').close()
  saveMA()
 }
-function reversalView(d,n,scaled){
- const count=d.past?d.bars.length:closedICTBars(d.closed?d.bars:d.bars.slice(0,-1),d.asOf).length
- if(revCache?.bars!==d.bars||revCache.count!==count){
-  const result=rsiReversals(d.bars,revPrefs,count)
-  revCache={bars:d.bars,count,...result,offsets:new Map()}
- }
- const last=revCache.signals.at(-1),end=d.bars[count-1]?.[6]+1
+function notifyRSI(d){
+ if(d.past||!revPrefs.notify||!('Notification' in window)||Notification.permission!=='granted')return
+ const count=closedICTBars(d.closed?d.bars:d.bars.slice(0,-1),d.asOf).length
+ const end=d.bars[count-1]?.[6]+1
+ if(!Number.isFinite(end))return
  const key=[coin,display,revPrefs.strategyMode].join('/')
- if(!d.past&&Number.isFinite(end)){
-  const prior=revSeen.get(key)
-  revSeen.set(key,end)
-  if(prior&&end>prior&&last?.i===count-1&&revPrefs.notify&&'Notification' in window&&Notification.permission==='granted'){
-   try{new Notification(last.long?'RSI LONG':'RSI SHORT',{body:coin+' · '+frames[display]+' · '+time(end,true)+' KST 마감 · 차트와 위험을 확인하세요.'})}catch{}
-  }
+ const prior=revSeen.get(key)
+ revSeen.set(key,end)
+ if(!prior||end<=prior)return
+ const last=rsiReversals(d.bars,revPrefs,count).signals.at(-1)
+ if(last?.i===count-1){
+  try{new Notification(last.long?'RSI LONG':'RSI SHORT',{body:coin+' · '+frames[display]+' · '+time(end,true)+' KST 마감 · 차트와 위험을 확인하세요.'})}catch{}
  }
- const offset=d.bars.length-n
- if(!revCache.offsets.has(offset)){
-  const lines=revPrefs.showBands?['upper','middle','lower'].map((name,j)=>({
-   style:{type:'solid',width:1,color:j===1?'#4285ffb3':'#9ba3afda'},
-   points:revCache.bands.slice(offset).flatMap((b,i)=>b?[[i,b[name]]]:[])
-  })):[]
-  revCache.offsets.set(offset,{lines,signals:revCache.signals.filter(s=>s.i>=offset),offset})
- }
- const view=revCache.offsets.get(offset)
- if(view.lines.length)for(const band of revCache.bands.slice(offset))if(band)scaled.push([0,0,band.upper,band.lower])
- return view
-}
-function paintReversals(view,ctx,bars,x,y,w,h){
- ctx.save()
- ctx.font='bold 9px sans-serif';ctx.textAlign='center'
- for(const {i,long} of view.signals){
-  const j=i-view.offset,label=long?'RSI LONG':'RSI SHORT'
-  const width=ctx.measureText(label).width+8,mid=Math.max(width/2,Math.min(w-width/2,x(j)))
-  const tip=y(bars[j][long?3:2])+(long?2:-2)
-  const top=Math.max(0,Math.min(h-14,tip+(long?4:-18)))
-  ctx.fillStyle=long?'#69ef55':'#e53945'
-  ctx.fillRect(mid-width/2,top,width,14)
-  const base=long?top:top+14
-  ctx.beginPath();ctx.moveTo(x(j),tip);ctx.lineTo(x(j)-3,base);ctx.lineTo(x(j)+3,base);ctx.fill()
-  ctx.fillStyle=long?'#000':'#fff';ctx.fillText(label,mid,top+10)
- }
- ctx.restore()
 }
 const oscillatorPanels=[
  ['cci','CCI 20',[['cci','CCI','#46dfc0']],[-100,0,100]],
@@ -1231,7 +1201,7 @@ function plot(canvas,reference){
  const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
  const scaled=[...b,...boxes,a]
  const series=!reference&&!$('maLegend').hidden?movingAverages(d.bars,n,scaled):null
- const reversal=!reference&&$('rsi').checked&&reversalView(d,n,scaled)
+ if(!reference&&$('rsi').checked)notifyRSI(d)
  const bands=!reference&&bollinger.box.checked&&bollinger.prepare(d.bars,n,scaled)
  const st=!reference&&$('stToggle').checked&&superTrend.prepare(d,n,scaled,coin,display)
  const liq=!reference&&$('liquidity').checked?liquidityView(d,n):null
@@ -1329,7 +1299,6 @@ function plot(canvas,reference){
  })
  if(st)superTrend.paint(st,ctx,x,y,w,h,false)
  if(bands)for(const band of bands)paintMA(ctx,band.lines,x,y)
- if(reversal)paintMA(ctx,reversal.lines,x,y)
  if(series)paintMA(ctx,series,x,y)
  if(market)sessionFlow.paint({...market,front:true})
  const pointer=reference?crtHover:hover
@@ -1338,7 +1307,6 @@ function plot(canvas,reference){
  if(liq)liquidity.paint(liq,{ctx,w,h,x,y,line,text})
  if(ictOverlay)paintICT(ictOverlay,{ctx,d,w,h,x,y,line,text})
  if(!reference&&$('crtSignal').checked)paintCRT({ctx,d,n,w,h,x,y,line,text})
- if(reversal)paintReversals(reversal,ctx,b,x,y,w,h)
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
  ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)

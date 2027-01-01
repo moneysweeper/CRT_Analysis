@@ -63,7 +63,7 @@ function wilderRSI(closes,length){
 
 const reversalDefaults={strategyMode:'bb',rsiLength:14,oversold:30,overbought:70,extremeLookback:10,
  bbLength:20,bbMult:2,pivotBars:3,divergenceWindow:20,macdFast:12,macdSlow:26,macdSignal:9,
- macdWindow:5,showBands:true,notify:false}
+ macdWindow:5,notify:false}
 
 function rsiReversals(bars,settings,closedCount){
  const p={...reversalDefaults,...settings}
