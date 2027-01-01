@@ -55,7 +55,7 @@ body:has(#charts) header{
 #timer{font-weight:550;color:#b8c8dd}
 #timer b{font-size:16px;letter-spacing:.035em;margin-left:4px}
 #crtSignalInfo,#ictInfo{font-size:13px;line-height:1.45;word-break:keep-all}
-#charts{height:clamp(435px,55vh,850px);background:#0a111c;border-block:1px solid #1a2839}
+#charts{height:clamp(652.5px,82.5vh,1275px);background:#0a111c;border-block:1px solid #1a2839}
 #mainCanvas{height:100%}
 #crtPanel,.layout aside,.orbBox{background:var(--panel)}
 #marketInfo:not([hidden]){margin-block:10px;gap:12px}

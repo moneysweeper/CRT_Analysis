@@ -340,7 +340,7 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  #state,#timer{font-size:12px}
  #ohlc{gap:3px;font-size:clamp(10px,2.85vw,13px);margin:5px 0}
  #legend{font-size:11px}
- #charts{margin:5px -10px 0;height:clamp(360px,52svh,540px);border-block:1px solid var(--edge)}
+ #charts{margin:5px -10px 0;height:clamp(540px,78svh,810px);border-block:1px solid var(--edge)}
  #mainCanvas{height:100%}
  #crtPanel{background:var(--panel)}
  #maLegend:not([hidden]){inset:0 5px auto;gap:3px;height:36px}
