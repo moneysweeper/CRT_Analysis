@@ -1115,7 +1115,7 @@ function drawOscillators(){
   const values=oscCache.get(d.bars)
   const n=Math.min(d.bars.length,Number($('count').value))
   const w=W-72,step=w/(n+($('crtSignal').checked?6:2)),x=i=>(i+.6)*step
-  const index=hover==null?n-1:Math.min(n-1,Math.max(0,Math.round(hover/step-.6)))
+  const index=canvas.guideIndex??(hover==null?n-1:Math.min(n-1,Math.max(0,Math.round(hover/step-.6))))
   const format=v=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:key==='macd'?6:2})
   const hist=key==='macd'?values.histogram.slice(-n):[]
   const difference=stc?null:key==='macd'?hist:values[key].slice(-n).map(v=>v==null?null:v-colorThresholds[key])
@@ -1152,7 +1152,7 @@ function drawOscillators(){
    paintThreshold(ctx,paths[0],x,y,difference)
   }
   if(!paths[0]?.points.length)ctx.fillText('계산할 봉이 부족합니다',10,H/2-7)
-  if(hover!=null){
+  if(canvas.guideIndex!=null||hover!=null){
    ctx.strokeStyle=gray;ctx.setLineDash([3,3]);ctx.beginPath()
    ctx.moveTo(x(index),0);ctx.lineTo(x(index),H);ctx.stroke()
   }
@@ -1189,6 +1189,8 @@ function draw(){
 function plot(canvas,reference){
  const ctx=canvas.getContext('2d')
  canvas.title=""
+ canvas.guideIndex=null
+ canvas.pickGuide=null
  const period=reference?frame:display
  const W=canvas.clientWidth,H=canvas.clientHeight,r=devicePixelRatio
  canvas.width=W*r;canvas.height=H*r;ctx.scale(r,r)
@@ -1301,7 +1303,22 @@ function plot(canvas,reference){
  if(bands)for(const band of bands)paintMA(ctx,band.lines,x,y)
  if(series)paintMA(ctx,series,x,y)
  if(market)sessionFlow.paint({...market,front:true})
- const pointer=reference?crtHover:hover
+ // Keep the selection attached to the candle and price across refreshes.
+ const selected=canvas.guide
+ if(selected){
+  const i=b.findIndex(bar=>bar[0]===selected.time)
+  if(selected.coin===coin&&selected.period===period&&i>=0)canvas.guideIndex=i
+  else canvas.guide=null
+ }
+ canvas.pickGuide=(px,py)=>{
+  if(px<0||px>w||py<0||py>h||h<=46)return
+  const i=Math.max(0,Math.min(n-1,Math.round(px/step-.6)))
+  const price=high-(py-24)*(high-low||1)/(h-46)
+  canvas.guide=canvas.guideIndex===i&&Math.abs(y(selected.price)-py)<8
+   ?null:{coin,period,time:b[i][0],price}
+  draw()
+ }
+ const pointer=canvas.guideIndex!=null?x(canvas.guideIndex):reference?crtHover:hover
  if($('ob').checked)drawBlocks({ctx,d,n,w,W,h,x,y,step,high,low,line,text,pointer,info:reference?null:$('obInfo')})
  if($('fvg').checked)drawGaps({ctx,d,n,w,h,x,y,line,text,pointer})
  if(liq)liquidity.paint(liq,{ctx,w,h,x,y,line,text})
@@ -1329,7 +1346,23 @@ function plot(canvas,reference){
  })
  }else text('저장된 거래량 없음',3,h+14)
  const [t,o,u,l,c]=b[idx]
- if(pointer!=null){
+ if(canvas.guideIndex!=null){
+  const px=x(idx),py=Math.max(0,Math.min(h,y(selected.price)))
+  ctx.save()
+  ctx.lineWidth=1
+  line(px,0,px,bottom,'#d7e4f5',[4,3])
+  line(0,py,w,py,'#d7e4f5',[4,3])
+  ctx.fillStyle='#ffcd45'
+  ctx.beginPath();ctx.arc(px,py,3,0,Math.PI*2);ctx.fill()
+  const left=Math.max(0,Math.min(w-104,px-52)),top=Math.max(0,py-10)
+  ctx.fillRect(left,bottom+2,104,22)
+  ctx.fillRect(w,top,72,20)
+  ctx.font='bold 11px system-ui'
+  ctx.textAlign='center';ctx.fillStyle='#101724'
+  ctx.fillText(time(t,true)+' KST',left+52,bottom+17,98)
+  ctx.fillText(fmt(selected.price),w+36,top+14,68)
+  ctx.restore()
+ }else if(pointer!=null){
  line(x(idx),0,x(idx),bottom,gray,[3,3])
  text(time(t,true),Math.max(0,Math.min(w-83,x(idx)-36)),12)
  }
@@ -1337,6 +1370,15 @@ function plot(canvas,reference){
  $('ohlc').innerHTML=['종 '+fmt(c),pct((c/o-1)*100),'시 '+fmt(o),'고 '+fmt(u),'저 '+fmt(l)].map(s=>'<span>'+s+'</span>').join('')
 }
 let crtHover=null
+for(const chart of [canvas,$('crtCanvas')]){
+ chart.addEventListener('click',e=>chart.pickGuide?.(e.offsetX,e.offsetY))
+}
+window.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||document.querySelector('dialog[open]')||(!canvas.guide&&!$('crtCanvas').guide))return
+ e.stopImmediatePropagation()
+ canvas.guide=$('crtCanvas').guide=null
+ draw()
+},true)
 $('crtCanvas').onpointermove=e=>{e.currentTarget.pointerY=e.offsetY;crtHover=e.offsetX;draw()}
 $('crtCanvas').onpointerleave=()=>{crtHover=null;draw()}
 canvas.onpointermove=e=>{e.currentTarget.pointerY=e.offsetY;hover=e.offsetX;draw()}
