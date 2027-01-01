@@ -166,7 +166,7 @@ function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
    const px=x(i-offset),py=y(closed[i][below?3:2])
    const width=Math.ceil(ctx.measureText(label).width)+10
    const left=Math.max(0,Math.min(w-width,px-width/2))
-   marks.push({px,py,left,width,label,below,long:e.long,entry:i===e.i})
+   marks.push({px,py,left,width,label,below,long:e.long,weak:e.weak,entry:i===e.i&&(!e.weak||label.startsWith("⑥"))})
   }
  }
  // Reserve entry labels first. Stagger adjacent steps, including simultaneous BOS/FVG.
@@ -188,7 +188,11 @@ function drawICTSteps(setups,closed,offset,{ctx,w,h,x,y,line,text}){
    }
   }
  }
- for(const {left,top,width,label,color,entry} of placed){
+ for(const {left,top,width,label,color,entry,weak} of placed){
+  if(weak&&!entry){
+   text(label,left+5,top+12,color)
+   continue
+  }
   ctx.fillStyle=entry?color:'#101520'
   ctx.fillRect(left,top,width,16)
   ctx.fillStyle=color
