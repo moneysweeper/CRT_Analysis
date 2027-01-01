@@ -71,7 +71,9 @@ function schedule(base){
  const hour=timeZone=>Number(new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',hourCycle:'h23'}).format(ref))
  const uk=hour('Europe/London')===10, us=hour('America/New_York')===5
  const l=uk?60:0,n=us?60:0
- const result={opens:[1020-l,1410-n],sessions:[[480,780],[960-l,1140-l],[1350-n,1500-n],[1650-n,1800-n]]}
+ // All three Silver Bullet windows follow New York, including London.
+ const silver=[1020,1440,1680].map(a=>[a-n,a-n+60])
+ const result={silver,opens:[1020-l,1410-n],sessions:[[480,780],[960-l,1140-l],[1350-n,1500-n],[1650-n,1800-n]]}
  calendars.set(base,result)
  return result
 }
@@ -139,6 +141,27 @@ async function update(){
  }
  draw()
 }
+function silverTimes(t){
+ return schedule(dateOf(t)).silver.map(([a,b],i)=>zoneNames[i+1]+' '+hm(a)+'–'+hm(b)).join(' · ')
+}
+function paintSilver({ctx,edge,first,last,h,w,line}){
+ ctx.save()
+ ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
+ ctx.font='bold 10px sans-serif';ctx.textAlign='center'
+ for(let base=dateOf(first);base<=dateOf(last);base+=dayMs){
+  for(const [a,b] of schedule(base).silver){
+   const start=edge(base+(a-540)*minute),end=edge(base+(b-540)*minute)
+   const l=Math.max(0,start),r=Math.min(w,end)
+   if(l>=r)continue
+   ctx.fillStyle='#c6e2ff22'
+   ctx.fillRect(l,0,r-l,h)
+   for(const p of [start,end])line(p,0,p,h,'#c6e2ff88',[3,4])
+   ctx.fillStyle='#e0efff'
+   if(r-l>=16)ctx.fillText(r-l>=58?'실버불릿':'SB',(l+r)/2,h-6)
+  }
+ }
+ ctx.restore()
+}
 function paint({ctx,edge,first,last,h,w,y,line,front,past}){
  if(!visible.some(Boolean))return
  ctx.save()
@@ -178,5 +201,5 @@ function paint({ctx,edge,first,last,h,w,y,line,front,past}){
  }
  ctx.restore()
 }
-return {init,update,paint,schedule,analyze,get visible(){return visible}}
+return {init,update,paint,paintSilver,silverTimes,schedule,analyze,get visible(){return visible}}
 })()

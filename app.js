@@ -159,7 +159,7 @@ function readSettings(){
 }
 function saveSettings(){
  try{
- localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,cryptoPrefs,stockPrefs,coin,display,frame,count:$('count').value,crtSignal:$('crtSignal').checked,liquidity:$('liquidity').checked,ict:$('ict').checked,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
+ localStorage.setItem(storageKey,JSON.stringify({markets:sessionFlow.visible,silver:$('silver').checked,cryptoPrefs,stockPrefs,coin,display,frame,count:$('count').value,crtSignal:$('crtSignal').checked,liquidity:$('liquidity').checked,ict:$('ict').checked,range:$('range').checked,fvg:$('fvg').checked,ob:$('ob').checked,open:!panel.hidden}))
  }catch{/* Storage may be disabled. Keep the dashboard usable. */}
 }
 const saved=readSettings()
@@ -1097,6 +1097,12 @@ function drawOscillators(){
 }
 
 function draw(){
+ const silverInfo=$('silverInfo')
+ silverInfo.hidden=!$('silver').checked||isStock()||display==='1d'
+ if(!silverInfo.hidden){
+  const summary='SB 실버불릿 · KST   '+sessionFlow.silverTimes(chartBars()?.bars.at(-1)[0]??Date.now())
+  if(silverInfo.textContent!==summary)silverInfo.textContent=summary
+ }
  $('bbNote').hidden=true
  $('maLegend').hidden=!$('ma').checked
  const info=$('obInfo')
@@ -1167,8 +1173,9 @@ function plot(canvas,reference){
   const i=b.findIndex(v=>v[6]>=t)
   return x((i<0?n:i+Math.max(0,t-b[i][0])/(b[i][6]+1-b[i][0]))-.5)
  }
- const market=isStock()||period==="1d"?null:{ctx,edge,first:b[0][0],last:z[0],h,w,y,line,past:d.past}
+ const market=isStock()||['1d','1w'].includes(period)?null:{ctx,edge,first:b[0][0],last:z[0],h,w,y,line,past:d.past}
  if(market)sessionFlow.paint(market)
+ if(market&&$('silver').checked)sessionFlow.paintSilver(market)
  const ictOverlay=!reference&&$('ict').checked&&prepareICT(d,n)
  if(ictOverlay)shadeICTSweeps(ictOverlay,ctx,x,step,bottom)
  const left=Math.max(0,edge(start)),right=Math.min(w,edge(end))
@@ -1276,6 +1283,8 @@ window.onresize=draw
 setInterval(clock,1000)
 setInterval(()=>{if(!busy&&!document.hidden)refresh()},10000)
 document.onvisibilitychange=()=>{if(!document.hidden&&!busy)refresh()}
+$('silver').checked=saved.silver!==false
+$('silver').onchange=()=>{saveSettings();draw()}
 sessionFlow.init(saved.markets)
 if(saved.open===true)showCRT(true)
 

@@ -479,7 +479,7 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 
 @media(max-width:920px){
  .periods .overlays label:nth-child(9){grid-column:span 3}
- .periods .overlays label:nth-child(10),.periods .overlays label:nth-child(12),.periods .overlays .stControl:last-child{grid-column:span 2}
+ .periods .overlays label:nth-child(10),.periods .overlays label:nth-child(12),.periods .overlays .stControl:has(#stcToggle){grid-column:span 2}
 }
 
 #swRows [data-period="1d"]{--period-color:#51deb3}
@@ -493,3 +493,5 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 @media(max-width:440px){#maVisibility{grid-template-columns:repeat(2,1fr)}}
 #bbForm fieldset{display:grid;gap:8px}
 #bbForm .bbVisible{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:6px 0;color:#d6e4f6}
+#silverInfo{font-size:11px;color:#c6e2ff;line-height:1.5;margin:3px 10px;font-variant-numeric:tabular-nums;word-break:keep-all}
+@media(max-width:920px){.periods .overlays #silverLabel{grid-column:span 4}}
