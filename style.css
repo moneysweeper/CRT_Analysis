@@ -435,19 +435,19 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 :is(#stEdit,#bbEdit,#stcEdit,#liqEdit){font-size:13px;font-weight:600;padding:5px 0}
 .stControl:has(:checked) :is(#stEdit,#bbEdit,#stcEdit,#liqEdit){color:var(--green)}
 :is(#stEdit,#bbEdit,#stcEdit,#liqEdit):hover{text-decoration:underline}
-:is(#stDialog,#bbDialog,#stcDialog,#liqDialog),#stPicker{margin:auto;width:min(380px,94vw);background:#101a29;color:#e8effa;border:1px solid #354964;border-radius:16px;padding:18px;max-height:92dvh;overflow:auto;box-shadow:0 18px 65px #0008}
-:is(#stDialog,#bbDialog,#stcDialog,#liqDialog)::backdrop,#stPicker::backdrop{background:#030810b8}
-:is(#stForm,#bbForm,#stcForm,#liqForm){display:grid;gap:10px;font-size:13px}
-:is(#stForm,#bbForm,#stcForm,#liqForm) h2{font-size:18px;margin:0 0 5px}
-:is(#stForm,#bbForm,#stcForm,#liqForm) label,:is(#stForm,#bbForm,#stcForm,#liqForm) footer{display:flex;gap:8px;align-items:center}
-:is(#stForm,#bbForm,#stcForm,#liqForm) input[type=checkbox]{accent-color:var(--green);margin:0}
-:is(#stForm,#bbForm,#stcForm,#liqForm) input:not([type=checkbox]),:is(#stForm,#bbForm,#stcForm,#liqForm) select{background:#19273a;border:1px solid #354964;padding:4px 7px;color:white;font:inherit;height:34px;margin:0;width:100%;min-width:0;border-radius:7px}
-:is(#stForm,#bbForm,#stcForm,#liqForm) label input[type=number],:is(#stForm,#bbForm,#stcForm,#liqForm) label select{width:54%;margin-left:auto}
+:is(#stDialog,#bbDialog,#stcDialog,#liqDialog,#revDialog),#stPicker{margin:auto;width:min(380px,94vw);background:#101a29;color:#e8effa;border:1px solid #354964;border-radius:16px;padding:18px;max-height:92dvh;overflow:auto;box-shadow:0 18px 65px #0008}
+:is(#stDialog,#bbDialog,#stcDialog,#liqDialog,#revDialog)::backdrop,#stPicker::backdrop{background:#030810b8}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm){display:grid;gap:10px;font-size:13px}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) h2{font-size:18px;margin:0 0 5px}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) label,:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) footer{display:flex;gap:8px;align-items:center}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) input[type=checkbox]{accent-color:var(--green);margin:0}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) input:not([type=checkbox]),:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) select{background:#19273a;border:1px solid #354964;padding:4px 7px;color:white;font:inherit;height:34px;margin:0;width:100%;min-width:0;border-radius:7px}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) label input[type=number],:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) label select{width:54%;margin-left:auto}
 .stShared{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:center;gap:10px}
 .stStyles{display:grid;grid-template-columns:1fr 1fr 1.5fr;align-items:center;text-align:center;gap:7px;padding:12px 0;border-block:1px solid #293d56}
 .stStyles span{color:#acbbce}
-:is(#stReset,#bbReset,#stcReset,#liqReset){margin-right:auto;padding-inline:4px}
-:is(#stForm,#bbForm,#stcForm,#liqForm) button[type=submit]{background:var(--green);color:#092028;font-weight:700}
+:is(#stReset,#bbReset,#stcReset,#liqReset,#revReset){margin-right:auto;padding-inline:4px}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) button[type=submit]{background:var(--green);color:#092028;font-weight:700}
 @media(max-width:920px){
  .stControl{justify-content:center;background:#131f30;border:1px solid var(--edge);border-radius:8px;height:35px;grid-column:span 4}
  .stControl:has(:checked){background:#113530;border-color:#24635c}
@@ -458,12 +458,12 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  .periods .overlays label:nth-child(7){grid-column:span 3}
  :is(#stEdit,#bbEdit,#stcEdit,#liqEdit){font-size:clamp(10px,3vw,12px)}
 }
-:is(#stForm,#bbForm,#stcForm,#liqForm) fieldset{min-width:0;margin:0;border:1px solid #324762;border-radius:10px;padding:8px 10px 10px}
-:is(#stForm,#bbForm,#stcForm,#liqForm) legend{color:var(--green);padding:0 6px;font-weight:650}
-:is(#stForm,#bbForm,#stcForm,#liqForm) .stStyles{padding:6px 0 0;border:0}
-:is(#stForm,#bbForm,#stcForm,#liqForm) footer{position:sticky;bottom:0;background:#101a29}
-:is(#stForm,#bbForm,#stcForm,#liqForm) .stColor{height:34px;padding:0;background:var(--preview);border:5px solid #19273a;box-shadow:0 0 0 1px #354964}
-:is(#stForm,#bbForm,#stcForm,#liqForm) .stColor:hover{box-shadow:0 0 0 1px var(--green)}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) fieldset{min-width:0;margin:0;border:1px solid #324762;border-radius:10px;padding:8px 10px 10px}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) legend{color:var(--green);padding:0 6px;font-weight:650}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) .stStyles{padding:6px 0 0;border:0}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) footer{position:sticky;bottom:0;background:#101a29}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) .stColor{height:34px;padding:0;background:var(--preview);border:5px solid #19273a;box-shadow:0 0 0 1px #354964}
+:is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) .stColor:hover{box-shadow:0 0 0 1px var(--green)}
 #stPicker{width:min(480px,96vw);padding:14px}
 #stPickerTitle{margin:0;font-size:16px}
 #stPicker footer,#stPreview{display:flex;align-items:center;gap:6px}
@@ -495,3 +495,6 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 #bbForm .bbVisible{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:6px 0;color:#d6e4f6}
 #silverInfo{font-size:11px;color:#c6e2ff;line-height:1.5;margin:3px 10px;font-variant-numeric:tabular-nums;word-break:keep-all}
 @media(max-width:920px){.periods .overlays #silverLabel{grid-column:span 4}}
+
+#revForm fieldset:not([hidden]){display:grid;gap:8px}
+#revForm label input[type=number]{width:38%}#revPermission{color:#ffcc66}

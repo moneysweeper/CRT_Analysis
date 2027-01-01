@@ -40,3 +40,19 @@ test('STC warms up twice, stays bounded and does not use future closes',()=>{
  assert.deepEqual(values.slice(0,120),indicators.schaffCycle(bars.slice(0,120),opts))
  assert.equal(indicators.schaffCycle(series(Array(100).fill(5)),opts).at(-1),0)
 })
+
+const reversalBars=[15,13,10,13,14,11,15].map((c,i,a)=>
+ [i,a[i-1]??15,Math.max(c,a[i-1]??15)+1,[14,12,9,11,12,8,10][i],c])
+for(const long of [true,false])for(const strategyMode of ['bb','div']){
+ test(strategyMode+' RSI '+(long?'long':'short')+' requires a closed engulfing body',()=>{
+  const bars=(long?reversalBars:reversalBars.map(([t,o,h,l,c])=>[t,30-o,30-l,30-h,30-c])).slice(0,strategyMode==='bb'?4:7)
+  const opts={strategyMode,rsiLength:2,bbLength:3,bbMult:1,pivotBars:1,macdFast:2,macdSlow:4,macdSignal:2,macdWindow:0}
+  const run=(rows,count,extra)=>indicators.rsiReversals(rows,{...opts,...extra},count).signals
+  assert.deepEqual(run(bars,bars.length-1),[])
+  assert.deepEqual(run(bars,bars.length),[{i:bars.length-1,long}])
+  const doji=bars.at(-1).slice()
+  doji[1]=doji[4]
+  assert.deepEqual(run(bars.with(-1,doji),bars.length),[])
+  assert.deepEqual(run(bars,bars.length,strategyMode==='bb'?{bbMult:10}:{pivotBars:2}),[])
+ })
+}

@@ -998,6 +998,91 @@ function stcPaths(bars,n,index,head,format){
  }
  return paths
 }
+const revForm=$('revForm')
+let revPrefs={...reversalDefaults,...maPrefs.reversal},revCache,revDraft
+const revSeen=new Map()
+function showRevMode(){
+ const bb=revForm.elements.strategyMode.value==='bb'
+ $('revDiv').hidden=$('revDiv').disabled=bb
+ $('revExtreme').hidden=$('revExtreme').disabled=!bb
+}
+function fillReversal(p){
+ revDraft=p
+ for(const name of Object.keys(reversalDefaults)){
+  const field=revForm.elements[name]
+  field[field.type==='checkbox'?'checked':'value']=p[name]
+ }
+ showRevMode()
+ $('revPermission').hidden=!p.notify||('Notification' in window&&Notification.permission==='granted')
+}
+revForm.elements.strategyMode.onchange=showRevMode
+$('revReset').onclick=()=>fillReversal(reversalDefaults)
+$('revCancel').onclick=()=>$('revDialog').close()
+revForm.onsubmit=async e=>{
+ e.preventDefault()
+ const options={...revDraft}
+ for(const name of Object.keys(reversalDefaults)){
+  const field=revForm.elements[name]
+  if(field.matches(':disabled'))continue
+  options[name]=field.type==='checkbox'?field.checked:field.type==='number'?field.valueAsNumber:field.value
+ }
+ if(options.notify){
+  if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission().catch(()=>{})
+  if(!('Notification' in window)||Notification.permission!=='granted'){
+   $('revPermission').hidden=false
+   revForm.elements.notify.checked=false
+   return
+  }
+ }
+ revPrefs=maPrefs.reversal=options
+ revCache=null
+ oscCache=new WeakMap()
+ $('revDialog').close()
+ saveMA()
+}
+function reversalView(d,n,scaled){
+ const count=d.past?d.bars.length:closedICTBars(d.closed?d.bars:d.bars.slice(0,-1),d.asOf).length
+ if(revCache?.bars!==d.bars||revCache.count!==count){
+  const result=rsiReversals(d.bars,revPrefs,count)
+  revCache={bars:d.bars,count,...result,offsets:new Map()}
+ }
+ const last=revCache.signals.at(-1),end=d.bars[count-1]?.[6]+1
+ const key=[coin,display,revPrefs.strategyMode].join('/')
+ if(!d.past&&Number.isFinite(end)){
+  const prior=revSeen.get(key)
+  revSeen.set(key,end)
+  if(prior&&end>prior&&last?.i===count-1&&revPrefs.notify&&'Notification' in window&&Notification.permission==='granted'){
+   try{new Notification(last.long?'RSI LONG':'RSI SHORT',{body:coin+' · '+frames[display]+' · '+time(end,true)+' KST 마감 · 차트와 위험을 확인하세요.'})}catch{}
+  }
+ }
+ const offset=d.bars.length-n
+ if(!revCache.offsets.has(offset)){
+  const lines=revPrefs.showBands?['upper','middle','lower'].map((name,j)=>({
+   style:{type:'solid',width:1,color:j===1?'#4285ffb3':'#9ba3afda'},
+   points:revCache.bands.slice(offset).flatMap((b,i)=>b?[[i,b[name]]]:[])
+  })):[]
+  revCache.offsets.set(offset,{lines,signals:revCache.signals.filter(s=>s.i>=offset),offset})
+ }
+ const view=revCache.offsets.get(offset)
+ if(view.lines.length)for(const band of revCache.bands.slice(offset))if(band)scaled.push([0,0,band.upper,band.lower])
+ return view
+}
+function paintReversals(view,ctx,bars,x,y,w,h){
+ ctx.save()
+ ctx.font='bold 9px sans-serif';ctx.textAlign='center'
+ for(const {i,long} of view.signals){
+  const j=i-view.offset,label=long?'RSI LONG':'RSI SHORT'
+  const width=ctx.measureText(label).width+8,mid=Math.max(width/2,Math.min(w-width/2,x(j)))
+  const tip=y(bars[j][long?3:2])+(long?2:-2)
+  const top=Math.max(0,Math.min(h-14,tip+(long?4:-18)))
+  ctx.fillStyle=long?'#69ef55':'#e53945'
+  ctx.fillRect(mid-width/2,top,width,14)
+  const base=long?top:top+14
+  ctx.beginPath();ctx.moveTo(x(j),tip);ctx.lineTo(x(j)-3,base);ctx.lineTo(x(j)+3,base);ctx.fill()
+  ctx.fillStyle=long?'#000':'#fff';ctx.fillText(label,mid,top+10)
+ }
+ ctx.restore()
+}
 const oscillatorPanels=[
  ['cci','CCI 20',[['cci','CCI','#46dfc0']],[-100,0,100]],
  ['macd','MACD 12 · 26 · 9',[['macd','MACD','#64bcff'],['signal','Signal','#ffc15c']],[0]],
@@ -1015,6 +1100,13 @@ const oscillatorPanels=[
   line.button.append(value)
   return {...line,id,value}
  })
+ if(key==='rsi'){
+  const edit=document.createElement('button')
+  edit.type='button';edit.textContent='반전 전략 설정'
+  edit.setAttribute('aria-haspopup','dialog')
+  edit.onclick=()=>{fillReversal(revPrefs);$('revDialog').showModal()}
+  head.append(edit)
+ }
  if(key==='stc'){
   const button=document.createElement('button')
   button.type='button'
@@ -1030,12 +1122,13 @@ const oscillatorPanels=[
  plot.onpointerleave=()=>{hover=null;draw()}
  return {key,box,plot,series,levels,input}
 })
-const oscCache=new WeakMap()
+let oscCache=new WeakMap()
 function drawOscillators(){
  const d=chartBars()
  for(const {key,box,plot,series,levels:baseLevels,input} of oscillatorPanels){
+  if(key==='rsi')box.firstChild.firstChild.textContent='RSI '+revPrefs.rsiLength
   const stc=key==='stc'
-  const levels=stc?[stcSettings.prefs.lower,50,stcSettings.prefs.upper]:baseLevels
+  const levels=stc?[stcSettings.prefs.lower,50,stcSettings.prefs.upper]:key==='rsi'?[revPrefs.oversold,50,revPrefs.overbought]:baseLevels
   box.hidden=!input.checked
   if(box.hidden)continue
   box.style.marginLeft=canvas.offsetLeft+'px'
@@ -1048,7 +1141,7 @@ function drawOscillators(){
    for(const line of series)line.value.textContent='—'
    continue
   }
-  if(!oscCache.has(d.bars))oscCache.set(d.bars,oscillatorValues(d.bars))
+  if(!oscCache.has(d.bars))oscCache.set(d.bars,oscillatorValues(d.bars,revPrefs.rsiLength))
   const values=oscCache.get(d.bars)
   const n=Math.min(d.bars.length,Number($('count').value))
   const w=W-72,step=w/(n+($('crtSignal').checked?6:2)),x=i=>(i+.6)*step
@@ -1138,6 +1231,7 @@ function plot(canvas,reference){
  const boxes=baseBars.slice(0,-1).filter((bar,i)=>baseBars[i+1][0]>b[0][0])
  const scaled=[...b,...boxes,a]
  const series=!reference&&!$('maLegend').hidden?movingAverages(d.bars,n,scaled):null
+ const reversal=!reference&&$('rsi').checked&&reversalView(d,n,scaled)
  const bands=!reference&&bollinger.box.checked&&bollinger.prepare(d.bars,n,scaled)
  const st=!reference&&$('stToggle').checked&&superTrend.prepare(d,n,scaled,coin,display)
  const liq=!reference&&$('liquidity').checked?liquidityView(d,n):null
@@ -1235,6 +1329,7 @@ function plot(canvas,reference){
  })
  if(st)superTrend.paint(st,ctx,x,y,w,h,false)
  if(bands)for(const band of bands)paintMA(ctx,band.lines,x,y)
+ if(reversal)paintMA(ctx,reversal.lines,x,y)
  if(series)paintMA(ctx,series,x,y)
  if(market)sessionFlow.paint({...market,front:true})
  const pointer=reference?crtHover:hover
@@ -1243,6 +1338,7 @@ function plot(canvas,reference){
  if(liq)liquidity.paint(liq,{ctx,w,h,x,y,line,text})
  if(ictOverlay)paintICT(ictOverlay,{ctx,d,w,h,x,y,line,text})
  if(!reference&&$('crtSignal').checked)paintCRT({ctx,d,n,w,h,x,y,line,text})
+ if(reversal)paintReversals(reversal,ctx,b,x,y,w,h)
  const color=z[4]>=z[1]?green:red
  line(0,y(z[4]),w,y(z[4]),color,[2,4])
  ctx.fillStyle='#0c0e13';ctx.fillRect(w,y(z[4])-10,72,20)

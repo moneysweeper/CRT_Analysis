@@ -80,6 +80,33 @@
 <div><button id="swPrev" aria-label="ICT 스윕 이전 페이지">‹</button><span id="swPage"></span><button id="swNext" aria-label="ICT 스윕 다음 페이지">›</button></div></div>
 </section>
 </main>
+<dialog id="revDialog" aria-labelledby="revTitle">
+<form id="revForm">
+<h2 id="revTitle">RSI 반전 전략</h2>
+<select name="strategyMode" aria-label="신호 모델"><option value="bb">RSI + BB + Engulfing</option><option value="div">RSI Divergence + MACD</option></select>
+<label>RSI 기간<input type="number" name="rsiLength" min="2" required></label>
+<fieldset id="revExtreme"><legend>장악형 반전</legend>
+<label>과매도<input type="number" name="oversold" min="1" max="49" step="any" required></label>
+<label>과매수<input type="number" name="overbought" min="51" max="99" step="any" required></label>
+<label>극단값·밴드 이탈 조회 봉 수<input type="number" name="extremeLookback" min="2" required></label>
+</fieldset>
+<fieldset id="revDiv"><legend>다이버전스와 MACD</legend>
+<label>피벗 좌우 봉 수<input type="number" name="pivotBars" min="1" max="20" required></label>
+<label>다이버전스 유효 봉 수<input type="number" name="divergenceWindow" min="1" required></label>
+<label>MACD 단기<input type="number" name="macdFast" min="1" required></label>
+<label>MACD 장기<input type="number" name="macdSlow" min="2" required></label>
+<label>MACD 신호 기간<input type="number" name="macdSignal" min="1" required></label>
+<label>교차 유효 봉 수<input type="number" name="macdWindow" min="0" required></label>
+</fieldset>
+<fieldset><legend>전략용 볼린저 밴드</legend>
+<label>기간<input type="number" name="bbLength" min="2" required></label>
+<label>표준편차 배수<input type="number" name="bbMult" min="0.1" step="0.1" required></label>
+<label><input type="checkbox" name="showBands">차트에 밴드 표시</label>
+</fieldset>
+<label><input type="checkbox" name="notify">봉 마감 시 브라우저 알림</label>
+<small id="revPermission" hidden>브라우저 알림 권한을 확인하세요.</small>
+<footer><button type="button" id="revReset">기본값</button><button type="button" id="revCancel">취소</button><button type="submit">적용</button></footer>
+</form></dialog>
 <dialog id="maDialog" aria-labelledby="maTitle">
 <form id="maForm">
 <h2 id="maTitle"></h2>
