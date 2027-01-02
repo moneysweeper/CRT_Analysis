@@ -1304,7 +1304,10 @@ function plot(canvas,reference){
  if(series)paintMA(ctx,series,x,y)
  if(market)sessionFlow.paint({...market,front:true})
  // Keep the selection attached to the candle and price across refreshes.
- const selected=canvas.guide
+ const mouse=canvas.mousePoint
+ const selected=mouse&&mouse.x<=w&&mouse.y<=h&&h>46
+  ?{coin,period,time:b[Math.min(n-1,Math.max(0,Math.round(mouse.x/step-.6)))][0],price:high-(mouse.y-24)*(high-low||1)/(h-46)}
+  :canvas.guide
  if(selected){
   const i=b.findIndex(bar=>bar[0]===selected.time)
   if(selected.coin===coin&&selected.period===period&&i>=0)canvas.guideIndex=i
@@ -1371,7 +1374,28 @@ function plot(canvas,reference){
 }
 let crtHover=null
 for(const chart of [canvas,$('crtCanvas')]){
- chart.addEventListener('click',e=>chart.pickGuide?.(e.offsetX,e.offsetY))
+ const followMouse=e=>desktopTools.matches&&e.pointerType==='mouse'
+ chart.onpointermove=e=>{
+  if(!followMouse(e))return
+  chart.guide=null
+  chart.pointerY=e.offsetY
+  chart.mousePoint={x:e.offsetX,y:e.offsetY}
+  if(chart===canvas)hover=e.offsetX
+  else crtHover=e.offsetX
+  draw()
+ }
+ chart.onpointerleave=()=>{
+  chart.mousePoint=null
+  if(chart===canvas)hover=null
+  else crtHover=null
+  draw()
+ }
+ chart.addEventListener('click',e=>{
+  if(followMouse(e))return
+  chart.mousePoint=null
+  chart.pointerY=e.offsetY
+  chart.pickGuide?.(e.offsetX,e.offsetY)
+ })
 }
 window.addEventListener('keydown',e=>{
  if(e.key!=='Escape'||document.querySelector('dialog[open]')||(!canvas.guide&&!$('crtCanvas').guide))return
@@ -1379,10 +1403,6 @@ window.addEventListener('keydown',e=>{
  canvas.guide=$('crtCanvas').guide=null
  draw()
 },true)
-$('crtCanvas').onpointermove=e=>{e.currentTarget.pointerY=e.offsetY;crtHover=e.offsetX;draw()}
-$('crtCanvas').onpointerleave=()=>{crtHover=null;draw()}
-canvas.onpointermove=e=>{e.currentTarget.pointerY=e.offsetY;hover=e.offsetX;draw()}
-canvas.onpointerleave=()=>{hover=null;draw()}
 $('refresh').onclick=refresh
 $('count').onchange=()=>{saveSettings();draw()}
 window.onresize=draw
