@@ -5,7 +5,7 @@ main,header{max-width:1240px;margin:auto}
 header{padding:20px;background:#14161d;border-bottom:1px solid var(--edge)}
 .flex,aside button{display:flex;align-items:center;justify-content:space-between;gap:10px}
 strong{letter-spacing:3px;font-size:21px}
-strong span,.up,#timer b,a{color:var(--green)}
+strong span,.up,a{color:var(--green)}
 .down{color:var(--red)}
 small,#status,#legend,a{font-size:14px;color:#9da7be}
 #status{margin-top:10px}
@@ -30,6 +30,7 @@ aside{border-top:1px solid var(--edge);background:#11141b}
 h1,h2{margin:0;font-size:21px}
 h2{font-size:16px;margin-bottom:3px}
 #price{font-size:25px}
+.quoteInfo #state{margin-left:auto}
 .quoteInfo>.flex,#legend{line-height:1.2}
 #legend{margin:0 0 2px}
 canvas{width:100%;height:435px;display:block;touch-action:pan-y}
@@ -81,9 +82,8 @@ aside{line-height:1.2;padding-block:8px}
 #marketInfo:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px;color:#c2c9d8;font-size:12px}
 .orbBox{background:#151a24;padding:6px 8px;border-radius:6px}
 @media(max-width:375px){#markets{padding-inline:4px;gap:2px}#markets small{font-size:10px}}
-#ictInfo{font-size:12px;color:#ffc665;padding:4px 0}.overlays{flex-wrap:wrap;column-gap:8px}
+.overlays{flex-wrap:wrap;column-gap:8px}
 #markets[hidden],#marketInfo[hidden]{display:none}
-#crtSignalInfo{font-size:12px;color:#80dfd0;padding:3px 0}
 @media(max-width:800px){nav#coins{grid-template-columns:repeat(5,20%) repeat(2,minmax(82px,22%))}nav#coins button{font-size:clamp(10px,3vw,13px)}}
 
 @media (min-width:921px){
@@ -103,10 +103,9 @@ aside{line-height:1.2;padding-block:8px}
  #markets button[aria-pressed=true]::before{content:"✓ ";font-size:11px}
  .periods{grid-area:periods}
  main:has(>#coins)>.layout{grid-column:1/-1;min-width:0}
- .chartSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+ .chartSummary:has(.signalInfo>:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+ .signalInfo:not(:has(>:not([hidden]))){display:none}
  .signalInfo{align-self:start;padding-left:24px;overflow-wrap:anywhere}
- .signalInfo #timer{display:block}
- .quoteInfo #state{margin-left:auto}
  #charts{margin-inline:-20px}
  .layout aside{
   display:grid;
@@ -332,7 +331,7 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  #pair,#price{font-size:clamp(16px,4.7vw,22px);overflow-wrap:anywhere}
  #price{white-space:nowrap}
  #toggleCRT{flex:none}
- #state,#timer{font-size:12px}
+ #state{font-size:12px}
  #legend{font-size:11px}
  #charts{margin:5px -10px 0;height:clamp(540px,78svh,810px);border-block:1px solid var(--edge)}
  #mainCanvas{height:100%}

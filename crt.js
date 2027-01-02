@@ -98,9 +98,6 @@ function paintCRT({ctx,d,n,w,h,x,y,line}){
  }
  ctx.restore()
  const closed=closedCount-1,key=coin+'/'+display
- const last=signals.at(-1)
- const status='CRT'+(showEq&&eq!==null?' · 50% '+fmt(eq):'')+' · '+(last?last.name+' '+time(bars[last.i][0],true)+' KST 확정':'신호 대기')
- if($('crtStatus').textContent!==status)$('crtStatus').textContent=status
  if(d.past||closed<0)return
  if(crtLast?.key===key){
   for(const {i,name} of signals){

@@ -339,7 +339,7 @@ function render(){
  $('source').textContent=isStock()?provider:'Binance · 현물'
  $('status').innerHTML=isStock()?provider+(fallback?' · 한국투자증권 조회 실패':kisMode?(stockData[coin]?.history?' · 이전 시간봉 Yahoo':' · 최근 거래일 시간봉'):'')+' · 전 거래일 대비 · 지연 가능'+(stockData[coin]?.stale?' · 재조회 실패':''):cryptoStatus
  $('pair').textContent=coin+(isStock()?' · 원 · ':'/USDT · ')+frames[display]
- for(const id of ['price','state','legend','timer'])$(id).textContent=''
+ for(const id of ['price','state','legend'])$(id).textContent=''
  const d=data[coin]
  if(d){
  const b=d.bars,last=b.at(-1)
@@ -424,17 +424,6 @@ function clock(){
   const age=signalAge(Number(stamp.dataset.start),now)
   if(stamp.textContent!==age)stamp.textContent=age
  }
- const d=chartBars()
- if(!d){
- $('timer').textContent=isStock()&&!stockData[coin]?stockSource+' 시세 확인 중':loading||busy?'조회 중':data[coin]?.past?'과거 자료는 동일 시간봉만 지원':'차트 연결 실패'
- return
- }
- if(isStock()){
-  $('timer').textContent=time(d.asOf,true)+' KST 기준'
-  return
- }
- const s=Math.max(0,Math.ceil((d.end+1-Date.now())/1000))
- $('timer').innerHTML=d.past?'과거 자료 · '+time(d.bars.at(-1)[0],true)+' KST':s?'봉 마감까지 <b>'+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')+'</b>':'새 봉 조회 대기'
 }
 async function api(path){
  for(const host of ['data-api.binance.vision','api.binance.com']){
@@ -1189,8 +1178,6 @@ function draw(){
  $('bbNote').hidden=true
  $('maLegend').hidden=!$('ma').checked
  const info=$('obInfo')
- $('crtSignalInfo').hidden=!$('crtSignal').checked||!chartBars()||!data[coin]
- $('ictInfo').hidden=!$('ict').checked||!chartBars()||!data[coin]
  $('liqInfo').hidden=!$('liquidity').checked||!chartBars()||!data[coin]
  info.hidden=!$('ob').checked
  if(!chartBars()||!data[coin]||chartBars().past){
@@ -1479,8 +1466,6 @@ if(saved.open===true)showCRT(true)
 function positionIndicators(){
  const row=document.querySelector('.periods')
  row.append(document.querySelector('.overlays'))
- const timerRow=desktopTools.matches?document.querySelector('.signalInfo'):$('state').parentElement
- timerRow.prepend($('timer'))
  if(desktopTools.matches)$('price').before($('legend'))
  else document.querySelector('.obTools').prepend($('legend'))
  draw()

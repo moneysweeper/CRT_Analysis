@@ -232,21 +232,6 @@ function shadeICTSweeps({original,offset},ctx,x,step,bottom){
 function paintICT({closed,original,video,offset},{ctx,d,w,h,x,y,line,text}){
  const entries=original.entries.concat(video.entries).sort((a,b)=>a.i-b.i)
  const pending=original.pending.concat(video.pending)
- const stage=original.pending.map(ictStage).join(' / ')||'고점·저점 스윕 대기'
- const last=entries.at(-1)
- let label=(d.past?'과거 · ':'')+'ICT '+stage
- if(last && last.i>=offset){
-  const bar=closed[last.i]
-  const stamp=bar[6]!=null?bar[6]+1:bar[0]+900000
-  label+=' · 최근 '+(last.long?'롱 ':'숏 ')+time(stamp,true)+' KST · 종가 '+fmt(last.price)+' · 손절 기준 '+fmt(last.stop)+(last.long?' 미만':' 초과')
-  if(last.target!=null)label+=(last.long?" · 목표 고점 ":" · 목표 저점 ")+fmt(last.target)
- }
- const recent=video.entries.at(-1)
- const progress=video.pending.map(e=>(e.long?'롱 ':'숏 ')+weakStage(e)+' · 목표 '+fmt(e.target))
- if(recent&&recent.i>=offset)progress.push('⑥ '+(recent.long?'롱':'숏')+' 반전 '+time(closed[recent.i][0],true)+' 봉')
- label+=' | 약한 유동성 · '+(progress.join(' / ')||'① 스윙 쌍 대기')
- const info=$('ictInfo')
- if(info.textContent!==label)info.textContent=label
  ctx.save()
  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
  for(const e of entries.concat(pending.filter(e=>e.gap))){
