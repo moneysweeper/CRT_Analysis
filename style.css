@@ -432,9 +432,9 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 :is(#scan,#obMatrix) td small,#ictBoard td small{display:block;margin-top:3px;font-size:11px;font-weight:500;color:#bbcbdf;font-variant-numeric:tabular-nums}
 #liqInfo{white-space:pre-line;font-size:10px;line-height:1.55;word-break:keep-all;color:#c4ccf6;padding:4px 0}
 .stControl{display:flex;align-items:center;gap:4px;white-space:nowrap}
-:is(#stEdit,#bbEdit,#stcEdit,#liqEdit,#crtEdit){font-size:13px;font-weight:600;padding:5px 0}
-.stControl:has(:checked) :is(#stEdit,#bbEdit,#stcEdit,#liqEdit,#crtEdit){color:var(--green)}
-:is(#stEdit,#bbEdit,#stcEdit,#liqEdit,#crtEdit):hover{text-decoration:underline}
+:is(#stEdit,#bbEdit,#stcEdit,#liqEdit,#crtEdit,#rsiEdit){font-size:13px;font-weight:600;padding:5px 0}
+.stControl:has(:checked) :is(#stEdit,#bbEdit,#stcEdit,#liqEdit,#crtEdit,#rsiEdit){color:var(--green)}
+:is(#stEdit,#bbEdit,#stcEdit,#liqEdit,#crtEdit,#rsiEdit):hover{text-decoration:underline}
 :is(#stDialog,#bbDialog,#stcDialog,#liqDialog,#revDialog),#stPicker{margin:auto;width:min(380px,94vw);background:#101a29;color:#e8effa;border:1px solid #354964;border-radius:16px;padding:18px;max-height:92dvh;overflow:auto;box-shadow:0 18px 65px #0008}
 :is(#stDialog,#bbDialog,#stcDialog,#liqDialog,#revDialog)::backdrop,#stPicker::backdrop{background:#030810b8}
 :is(#stForm,#bbForm,#stcForm,#liqForm,#revForm){display:grid;gap:10px;font-size:13px}
@@ -456,7 +456,7 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
  .periods .overlays label:nth-child(n+5){grid-column:span 3}
  .periods .overlays label:nth-child(6){grid-column:span 2}
  .periods .overlays label:nth-child(7){grid-column:span 3}
- :is(#stEdit,#bbEdit,#stcEdit,#liqEdit,#crtEdit){font-size:clamp(10px,3vw,12px)}
+ :is(#stEdit,#bbEdit,#stcEdit,#liqEdit,#crtEdit,#rsiEdit){font-size:clamp(10px,3vw,12px)}
 }
 :is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) fieldset{min-width:0;margin:0;border:1px solid #324762;border-radius:10px;padding:8px 10px 10px}
 :is(#stForm,#bbForm,#stcForm,#liqForm,#revForm) legend{color:var(--green);padding:0 6px;font-weight:650}

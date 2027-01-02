@@ -24,7 +24,7 @@
 <div class="flex"><div class="flex"><button id="toggleCRT" aria-controls="crtPanel" aria-expanded="false" aria-label="CRT 기준봉 차트 열기" title="CRT 기준봉 차트 열기">→</button><h1 id="pair"></h1></div><b id="price"></b></div>
 <div class="flex"><small id="timer"></small><b id="state"></b></div>
 <div id="ohlc"></div>
-<div class="obTools"><div id="legend"></div><div class="overlays"><div class="stControl"><input type="checkbox" id="crtSignal" aria-label="CRT 표시"><button type="button" id="crtEdit" aria-haspopup="dialog" aria-controls="crtOptions" title="CRT 설정">CRT</button></div><label><input type="checkbox" id="ict"> ICT</label><div class="stControl"><input type="checkbox" id="liquidity" aria-label="Liquidity 표시"><button type="button" id="liqEdit" aria-haspopup="dialog">Liquidity</button></div><div class="stControl"><input type="checkbox" id="stToggle" aria-label="SuperTrend 표시"><button type="button" id="stEdit" aria-haspopup="dialog" title="SuperTrend 설정">SuperTrend</button></div><div class="stControl"><input type="checkbox" id="bbToggle" aria-label="볼린저 표시"><button type="button" id="bbEdit" aria-haspopup="dialog" title="볼린저 밴드 설정">볼린저</button></div><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><label><input type="checkbox" id="rsi"> RSI</label><div class="stControl"><input type="checkbox" id="stcToggle" aria-label="STC 표시"><button type="button" id="stcEdit" aria-haspopup="dialog" title="STC 설정">STC</button></div><label id="silverLabel" title="실버불릿 (Silver Bullet)"><input type="checkbox" id="silver"> S/B</label></div></div>
+<div class="obTools"><div id="legend"></div><div class="overlays"><div class="stControl"><input type="checkbox" id="crtSignal" aria-label="CRT 표시"><button type="button" id="crtEdit" aria-haspopup="dialog" aria-controls="crtOptions" title="CRT 설정">CRT</button></div><label><input type="checkbox" id="ict"> ICT</label><div class="stControl"><input type="checkbox" id="liquidity" aria-label="Liquidity 표시"><button type="button" id="liqEdit" aria-haspopup="dialog">Liquidity</button></div><div class="stControl"><input type="checkbox" id="stToggle" aria-label="SuperTrend 표시"><button type="button" id="stEdit" aria-haspopup="dialog" title="SuperTrend 설정">SuperTrend</button></div><div class="stControl"><input type="checkbox" id="bbToggle" aria-label="볼린저 표시"><button type="button" id="bbEdit" aria-haspopup="dialog" title="볼린저 밴드 설정">볼린저</button></div><label id="maLabel"><input type="checkbox" id="ma"> MA</label><label><input type="checkbox" id="range" checked> RANGE</label><label><input type="checkbox" id="fvg"> FVG</label><label><input type="checkbox" id="ob"> 오더블록</label><label><input type="checkbox" id="cci"> CCI</label><label><input type="checkbox" id="macd"> MACD</label><div class="stControl"><input type="checkbox" id="rsi" aria-label="RSI 표시"><button type="button" id="rsiEdit" aria-haspopup="dialog" aria-controls="revDialog" title="RSI 지표 및 반전 전략 설정">RSI</button></div><div class="stControl"><input type="checkbox" id="stcToggle" aria-label="STC 표시"><button type="button" id="stcEdit" aria-haspopup="dialog" title="STC 설정">STC</button></div><label id="silverLabel" title="실버불릿 (Silver Bullet)"><input type="checkbox" id="silver"> S/B</label></div></div>
 </div><div class="signalInfo">
 <div id="crtSignalInfo" hidden><span id="crtStatus" role="status"></span></div>
 <div id="ictInfo" role="status" hidden></div>
@@ -82,12 +82,21 @@
 </main>
 <dialog id="revDialog" aria-labelledby="revTitle">
 <form id="revForm">
-<h2 id="revTitle">RSI 반전 전략</h2>
-<select name="strategyMode" aria-label="신호 모델"><option value="bb">RSI + BB + Engulfing</option><option value="div">RSI Divergence + MACD</option></select>
+<h2 id="revTitle">RSI 설정</h2>
+<fieldset><legend>RSI 지표</legend>
 <label>RSI 기간<input type="number" name="rsiLength" min="2" required></label>
-<fieldset id="revExtreme"><legend>장악형 반전</legend>
 <label>과매도<input type="number" name="oversold" min="1" max="49" step="any" required></label>
 <label>과매수<input type="number" name="overbought" min="51" max="99" step="any" required></label>
+<label>선 굵기<select name="rsiWidth"><option>1</option><option>1.5</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>선 종류<select name="rsiType"><option value="solid">실선</option><option value="dashed">파선</option><option value="dotted">점선</option></select></label>
+<small>50 이상은 녹색, 50 미만은 빨간색으로 표시됩니다.</small>
+</fieldset>
+<fieldset><legend>반전 전략</legend>
+<select name="strategyMode" aria-label="신호 모델"><option value="bb">RSI + BB + Engulfing</option><option value="div">RSI Divergence + MACD</option></select>
+</fieldset>
+<fieldset id="revExtreme"><legend>장악형 반전</legend>
+<label>볼린저밴드 기간<input type="number" name="bbLength" min="2" required></label>
+<label>표준편차 배수<input type="number" name="bbMult" min="0.1" step="0.1" required></label>
 <label>극단값·밴드 이탈 조회 봉 수<input type="number" name="extremeLookback" min="2" required></label>
 </fieldset>
 <fieldset id="revDiv"><legend>다이버전스와 MACD</legend>
@@ -97,10 +106,6 @@
 <label>MACD 장기<input type="number" name="macdSlow" min="2" required></label>
 <label>MACD 신호 기간<input type="number" name="macdSignal" min="1" required></label>
 <label>교차 유효 봉 수<input type="number" name="macdWindow" min="0" required></label>
-</fieldset>
-<fieldset><legend>전략용 볼린저 밴드</legend>
-<label>기간<input type="number" name="bbLength" min="2" required></label>
-<label>표준편차 배수<input type="number" name="bbMult" min="0.1" step="0.1" required></label>
 </fieldset>
 <label><input type="checkbox" name="notify">봉 마감 시 브라우저 알림</label>
 <small id="revPermission" hidden>브라우저 알림 권한을 확인하세요.</small>

@@ -864,7 +864,7 @@ function lineControl(period,label,defaultColor,legend){
   }
   $('maDialog').showModal()
  }
- return {period,button,style}
+ return {period,button,style,swatch}
 }
 const averages=maPeriods.map((period,i)=>lineControl(period,'MA '+period,
  ['#ffcf54','#46ceff','#f283bc','#ac96ff'][i],$('maLegend')))
@@ -1006,7 +1006,14 @@ function showRevMode(){
  $('revDiv').hidden=$('revDiv').disabled=bb
  $('revExtreme').hidden=$('revExtreme').disabled=!bb
 }
-function fillReversal(p){
+$('rsiEdit').onclick=()=>{
+ fillReversal(revPrefs)
+ $('revDialog').showModal()
+ $('revDialog').scrollTop=0
+}
+function fillReversal(p,line=maPrefs.rsi){
+ revForm.elements.rsiWidth.value=line.width
+ revForm.elements.rsiType.value=line.type
  revDraft=p
  for(const name of Object.keys(reversalDefaults)){
   const field=revForm.elements[name]
@@ -1016,7 +1023,7 @@ function fillReversal(p){
  $('revPermission').hidden=!p.notify||('Notification' in window&&Notification.permission==='granted')
 }
 revForm.elements.strategyMode.onchange=showRevMode
-$('revReset').onclick=()=>fillReversal(reversalDefaults)
+$('revReset').onclick=()=>fillReversal(reversalDefaults,{width:1.5,type:'solid'})
 $('revCancel').onclick=()=>$('revDialog').close()
 revForm.onsubmit=async e=>{
  e.preventDefault()
@@ -1034,6 +1041,9 @@ revForm.onsubmit=async e=>{
    return
   }
  }
+ Object.assign(maPrefs.rsi,{width:Number(revForm.elements.rsiWidth.value),type:revForm.elements.rsiType.value})
+ const rsiLine=oscillatorPanels.find(panel=>panel.key==='rsi').series[0]
+ rsiLine.swatch()
  revPrefs=maPrefs.reversal=options
  oscCache=new WeakMap()
  $('revDialog').close()
@@ -1070,13 +1080,6 @@ const oscillatorPanels=[
   line.button.append(value)
   return {...line,id,value}
  })
- if(key==='rsi'){
-  const edit=document.createElement('button')
-  edit.type='button';edit.textContent='반전 전략 설정'
-  edit.setAttribute('aria-haspopup','dialog')
-  edit.onclick=()=>{fillReversal(revPrefs);$('revDialog').showModal()}
-  head.append(edit)
- }
  if(key==='stc'){
   const button=document.createElement('button')
   button.type='button'
