@@ -92,7 +92,7 @@ aside{line-height:1.2;padding-block:8px}
  main:has(>#coins){
   display:grid;
   grid-template-columns:minmax(0,7fr) minmax(0,4fr);
-  grid-template-areas:"symbols sessions" "periods periods";
+  grid-template-areas:"symbols sessions" "quote quote" "periods periods";
  }
  #coins{grid-area:symbols;background:#10131a}
  #coins button{font-size:12px;line-height:1.4;padding:7px 0}
@@ -498,3 +498,14 @@ header strong span:after{width:1px;height:15px;left:9.5px;top:11px}
 
 #revForm fieldset:not([hidden]){display:grid;gap:8px}
 #revForm label input[type=number]{width:38%}#revPermission{color:#ffcc66}
+
+#dailyQuote{grid-area:quote;display:flex;align-items:center;gap:clamp(16px,2vw,36px);padding:8px 14px;background:#101a29;border-bottom:1px solid var(--edge);color:#a8b9ce;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-x:auto;min-width:0}
+#dailyQuote strong{font-size:16px;color:#ffda78}
+#dailyOpen{color:#edf4ff}
+#dailyHigh{color:var(--green)}
+#dailyLow{color:var(--red)}
+@media(max-width:600px){
+ #dailyQuote{font-size:clamp(10px,2.8vw,13px);gap:7px;justify-content:space-between;padding:7px 6px;letter-spacing:-.025em}
+ #dailyQuote strong{font-size:1.12em}
+ #dailyQuote>span>span:first-child{display:none}
+}

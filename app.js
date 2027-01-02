@@ -180,11 +180,11 @@ function pct(n){
 }
 async function loadClose(c){
  const day=Math.floor(Date.now()/86400000)*86400000
- if(previousClose[c]?.day===day)return
+ if(previousClose[c]?.day===day&&c!==coin)return
  const rows=await api('klines?symbol='+c+'USDT&interval=1d&limit=2')
  const prev=rows[0],close=Number(prev[4])
  if(rows[1]?.[0]===day && prev[6]===day-1 && close>0 && Number.isFinite(close)){
- previousClose[c]={day,close}
+ previousClose[c]={day,close,bar:rows[1].slice(0,5).map(Number)}
  }
 }
 function sweep(a,b){
@@ -286,7 +286,23 @@ function appendSignalAge(cell,start,description,event='시작'){
 
 
 
+function renderDailyQuote(){
+ const stock=stockData[coin]?.series['1d']
+ const ref=previousClose[coin]
+ const today=Math.floor(Date.now()/86400000)*86400000
+ const bar=isStock()?stock?.at(-1):ref?.day===today?ref.bar:null
+ const prev=isStock()?stock?.at(-2)?.[4]:ref?.close
+ const current=data[coin]
+ const price=isStock()?bar?.[4]:current?.past?null:current?.bars.at(-1)?.[4]??bar?.[4]
+ const value=v=>Number.isFinite(v)?fmt(v):'—'
+ $('dailyPrice').textContent=value(price)
+ $('dailyChange').innerHTML=price&&prev&&bar?pct((price-prev)/prev*100):'—'
+ $('dailyOpen').textContent=value(bar?.[1])
+ $('dailyHigh').textContent=value(bar&&price?Math.max(bar[2],price):bar?.[2])
+ $('dailyLow').textContent=value(bar&&price?Math.min(bar[3],price):bar?.[3])
+}
 function render(){
+ renderDailyQuote()
  const labels=coins.map(c=>{
  if(krx[c]){
   const daily=stockData[c]?.series['1d']
@@ -303,6 +319,7 @@ function render(){
   if(isStock())stockPrefs=[display,frame]
   else cryptoPrefs=[display,frame]
   coin=coins[i]
+  if(!isStock()&&!switchMarket)loadClose(coin).then(renderDailyQuote).catch(()=>{})
   if(switchMarket){
    ;[display,frame]=isStock()?stockPrefs:cryptoPrefs
    setOptions()
