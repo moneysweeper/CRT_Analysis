@@ -1377,6 +1377,10 @@ function plot(canvas,reference){
   line(0,py,w,py,'#d7e4f5',[4,3])
   ctx.fillStyle='#ffcd45'
   ctx.beginPath();ctx.arc(px,py,3,0,Math.PI*2);ctx.fill()
+  if(mouse){
+   const previousClose=d.bars[d.bars.length-n+idx-1]?.[4]
+   drawPriceTooltip(ctx,mouse,W,H,selected.price,b[idx],previousClose)
+  }else{
   const left=Math.max(0,Math.min(w-104,px-52)),top=Math.max(0,py-10)
   ctx.fillRect(left,bottom+2,104,22)
   ctx.fillRect(w,top,72,20)
@@ -1384,6 +1388,7 @@ function plot(canvas,reference){
   ctx.textAlign='center';ctx.fillStyle='#101724'
   ctx.fillText(time(t,true)+' KST',left+52,bottom+17,98)
   ctx.fillText(fmt(selected.price),w+36,top+14,68)
+  }
   ctx.restore()
  }else if(pointer!=null){
  line(x(idx),0,x(idx),bottom,gray,[3,3])
@@ -1391,6 +1396,44 @@ function plot(canvas,reference){
  }
  if(reference)return
  $('ohlc').innerHTML=['종 '+fmt(c),pct((c/o-1)*100),'시 '+fmt(o),'고 '+fmt(u),'저 '+fmt(l)].map(s=>'<span>'+s+'</span>').join('')
+}
+function drawPriceTooltip(ctx,point,W,H,price,[t,o,u,l,c],previousClose){
+ const change=previousClose>0?Number(((c/previousClose-1)*100).toFixed(2)):null
+ const rate=change===null?'—':(change>0?'+':'')+change.toFixed(2)+'%'
+ const rows=[['포인터 가격',fmt(price)],['시가',fmt(o)],['고가',fmt(u)],['저가',fmt(l)],['종가',fmt(c)]]
+ rows.push(['이전 봉 대비',rate])
+ const stamp=time(t,true)+' KST'
+ ctx.font='600 12px Pretendard, sans-serif'
+ const width=Math.min(W-8,Math.ceil(Math.max(158,ctx.measureText(stamp).width+24,
+  ...rows.map(([key,value])=>ctx.measureText(key+value).width+42))))
+ const height=33+rows.length*21
+ const right=point.x+width+18<=W
+ const left=Math.max(4,right?point.x+14:point.x-width-14)
+ const top=Math.max(4,Math.min(point.y-height/2,H-height-4))
+ const edge=right?left:left+width
+ const tip=Math.max(top+14,Math.min(top+height-14,point.y))
+ ctx.setLineDash([])
+ ctx.fillStyle='#151e2d'
+ ctx.strokeStyle='#53647b'
+ ctx.beginPath()
+ ctx.roundRect(left,top,width,height,8)
+ ctx.fill();ctx.stroke()
+ ctx.beginPath()
+ ctx.moveTo(edge,tip-6);ctx.lineTo(edge+(right?-7:7),tip);ctx.lineTo(edge,tip+6)
+ ctx.stroke();ctx.fill()
+ ctx.textAlign='left'
+ ctx.fillStyle='#c3cede'
+ ctx.fillText(stamp,left+12,top+20,width-24)
+ rows.forEach(([key,value],i)=>{
+  const y=top+43+i*21
+  ctx.textAlign='left'
+  ctx.fillStyle=i?'#aebdd1':'#ffcd45'
+  ctx.fillText(key,left+12,y)
+  ctx.textAlign='right'
+  ctx.fillStyle=i===0?'#ffcd45':i===4?(c>=o?green:red):'#f1f5fc'
+  if(i===5&&change)ctx.fillStyle=change>0?green:red
+  ctx.fillText(value,left+width-12,y,width-32-ctx.measureText(key).width)
+ })
 }
 let crtHover=null
 for(const chart of [canvas,$('crtCanvas')]){
