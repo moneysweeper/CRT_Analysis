@@ -50,7 +50,6 @@ body:has(#charts) header{
 #pair{font-weight:670;letter-spacing:-.025em}
 #price{font-weight:720;letter-spacing:-.025em}
 #state{font-size:13px;font-weight:600}
-#ohlc{font-weight:500;color:#bdcbe0;margin:5px 0 0}
 .signalInfo{border-left:1px solid var(--edge);margin-left:20px;min-height:76px}
 #timer{font-weight:550;color:#b8c8dd}
 #timer b{font-size:16px;letter-spacing:.035em;margin-left:4px}
@@ -69,9 +68,8 @@ body:has(#charts) header{
 @media(max-width:1100px){
  #status{font-size:11px;margin-right:105px}
  #markets{padding-inline:5px;gap:4px}
- #markets small,#ohlc{font-size:11px}
+ #markets small{font-size:11px}
  #coins span{font-size:13px}
- #ohlc{gap:3px}
  .signalInfo{padding-left:14px;margin-left:14px}
 }
 

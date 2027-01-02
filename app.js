@@ -339,7 +339,7 @@ function render(){
  $('source').textContent=isStock()?provider:'Binance · 현물'
  $('status').innerHTML=isStock()?provider+(fallback?' · 한국투자증권 조회 실패':kisMode?(stockData[coin]?.history?' · 이전 시간봉 Yahoo':' · 최근 거래일 시간봉'):'')+' · 전 거래일 대비 · 지연 가능'+(stockData[coin]?.stale?' · 재조회 실패':''):cryptoStatus
  $('pair').textContent=coin+(isStock()?' · 원 · ':'/USDT · ')+frames[display]
- for(const id of ['price','state','legend','ohlc','timer'])$(id).textContent=''
+ for(const id of ['price','state','legend','timer'])$(id).textContent=''
  const d=data[coin]
  if(d){
  const b=d.bars,last=b.at(-1)
@@ -1368,7 +1368,7 @@ function plot(canvas,reference){
  ctx.fillRect(x(i)-step*.32,bottom-size,step*.64,size)
  })
  }else text('저장된 거래량 없음',3,h+14)
- const [t,o,u,l,c]=b[idx]
+ const t=b[idx][0]
  if(canvas.guideIndex!=null){
   const px=x(idx),py=Math.max(0,Math.min(h,y(selected.price)))
   ctx.save()
@@ -1394,8 +1394,6 @@ function plot(canvas,reference){
  line(x(idx),0,x(idx),bottom,gray,[3,3])
  text(time(t,true),Math.max(0,Math.min(w-83,x(idx)-36)),12)
  }
- if(reference)return
- $('ohlc').innerHTML=['종 '+fmt(c),pct((c/o-1)*100),'시 '+fmt(o),'고 '+fmt(u),'저 '+fmt(l)].map(s=>'<span>'+s+'</span>').join('')
 }
 function drawPriceTooltip(ctx,point,W,H,price,[t,o,u,l,c],previousClose){
  const change=previousClose>0?Number(((c/previousClose-1)*100).toFixed(2)):null
